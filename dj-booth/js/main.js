@@ -48,6 +48,9 @@ async function step(what, fn) {
   }
 }
 
+// "ResizeObserver loop completed with undelivered notifications" is a benign browser warning (a canvas resized
+// inside an observer callback). Stop it before the safety net reports it to the user as "Something went wrong".
+window.addEventListener('error', e => { if (/ResizeObserver loop/.test(e?.message || '')) e.stopImmediatePropagation(); }, true);
 installSafety();   // global error handlers + log ring buffer, before anything else can fail
 const SAFE = isSafeMode();   // #safe: no session restore, no MIDI mappings
 let bootDone = () => {};

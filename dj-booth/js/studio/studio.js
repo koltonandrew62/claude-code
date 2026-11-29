@@ -878,7 +878,7 @@ export function mountStudio(root, engine, library, sampler = null) {
       undo.length = 0; graph.apply(project); renderAll(); autosave();
       samplePanel.restore(); playAlong.restore();
       toast(`Loaded "${project.name}"`, 'ok');
-    } catch (e) { toast(`That file is not a Studio project (${e.message})`, 'error'); }
+    } catch (e) { console.warn('[studio] project load failed', e); toast('That file is not an Afterhours Studio project (.json). Choose a project you saved with Save.', 'error'); }
   }
   function askNew() {
     confirmBox('Start a new project?', 'Your current beat is replaced. Save it first if you want to keep it.', 'New project', () => {

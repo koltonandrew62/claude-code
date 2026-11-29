@@ -93,6 +93,8 @@ export function installSafety() {
       push('warn', [`resource failed: ${e.target.src || e.target.href || e.target.tagName}`]);
       return;
     }
+    // Benign browser notice (a resize callback caused another layout); not an app error.
+    if (/ResizeObserver loop/.test(e.message || '')) { push('warn', [e.message]); e.preventDefault(); return; }
     push('error', [`uncaught: ${e.message} @ ${e.filename || '?'}:${e.lineno || 0}`, e.error || '']);
     reportError(e.error || e.message, 'uncaught');
     e.preventDefault();   // keep going (the default only prints)

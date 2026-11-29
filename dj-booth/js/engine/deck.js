@@ -812,8 +812,13 @@ export class Deck {
       if (s.loopBeats === beats) { this.exitLoop(); return; }
       if (s.loopBeats != null) { this._setLoop(s.loop.in, s.loop.in + len, beats); return; }
     }
-    const inT = this._loopStart(this._extrapolate());
-    this._setLoop(inT, Math.min(inT + len, s.duration), beats);
+    let inT = this._loopStart(this._extrapolate());
+    // Near the end of the track, move the loop back by whole beats so it keeps its full length
+    // (like a CDJ) instead of being cut short while still claiming `beats`.
+    const bl = this.beatLen || 0.5;
+    if (inT + len > s.duration) inT = Math.max(0, inT - Math.ceil((inT + len - s.duration) / bl - 1e-6) * bl);
+    const out = Math.min(inT + len, s.duration);
+    this._setLoop(inT, out, out - inT >= len - 1e-3 ? beats : null);
   }
 
   _resizeLoop(f) {

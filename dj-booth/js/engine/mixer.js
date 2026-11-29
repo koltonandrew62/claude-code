@@ -26,6 +26,7 @@ const METER_FFT = 1024;                    // ~21 ms at 48 kHz: covers one anima
 // lifts everything under the threshold by about this much. Undo it so the limiter is
 // level-neutral until it actually limits (measured in .dev tests).
 const LIMITER_MAKEUP_DB = 0.86;
+const MASTER_HEADROOM = dbToGain(-3);  // see setMasterLevel
 
 const BANDS = ['low', 'mid', 'high'];
 
@@ -260,7 +261,9 @@ export class Mixer {
   get crossfader() { return this._xf; }
 
   /** 0..1, audio taper, unity at 1. */
-  setMasterLevel(v) { this._masterLevel = num(v, 0, 1, this._masterLevel ?? 1); setGain(this.masterGain.gain, this._masterLevel ** 2, this.ctx); }
+  // The master bus keeps 3 dB of summing headroom, like a club mixer's master at 0 dB, so two
+  // loud tracks overlapping in a blend don't drive the limiter on every beat.
+  setMasterLevel(v) { this._masterLevel = num(v, 0, 1, this._masterLevel ?? 1); setGain(this.masterGain.gain, this._masterLevel ** 2 * MASTER_HEADROOM, this.ctx); }
   get masterLevelValue() { return this._masterLevel; }
 
   /** Headphone blend: 0 = cue only … 1 = master only. Persisted in settings. */

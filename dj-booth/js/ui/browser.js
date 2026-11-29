@@ -622,7 +622,7 @@ export function mountBrowser(root, library, engine) {
     const n = deckCount();
     info.replaceChildren(
       art,
-      h('div', { class: 'br-info-title' }, t.title || t.fileName || 'Untitled'),
+      h('div', { class: 'br-info-title', title: t.title || t.fileName || '' }, t.title || t.fileName || 'Untitled'),
       h('div', { class: 'br-info-artist' }, t.artist || 'Unknown artist'),
       h('div', { class: 'br-info-big num' },
         h('span', null, h('small', null, 'BPM'), t.bpm ? t.bpm.toFixed(1) : '—'),

@@ -23,7 +23,7 @@ const BANDS = [['high', 'Hi'], ['mid', 'Mid'], ['low', 'Low']];
 const COLOR_FX_LABELS = { filter: 'Filter', dubecho: 'Dub Echo', space: 'Space', noise: 'Noise', crush: 'Crush', pitch: 'Pitch' };
 const XF_CURVES = ['smooth', 'linear', 'sharp', 'cut'];
 const PEAK_HOLD_MS = 1200;
-const LIMIT_LIGHT_DB = 0.5;     // gain reduction above this lights the LIMIT lamp
+const LIMIT_LIGHT_DB = 1.5;     // gain reduction above this lights the LIMIT lamp (brief sub-dB catches are normal)
 
 const icon = name => { const e = h('span', { class: 'mx-ico' }); e.innerHTML = ICONS[name]; return e; };
 const signed = (v, d = 1) => `${v > 0 ? '+' : ''}${v.toFixed(d)}`;
