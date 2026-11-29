@@ -777,6 +777,10 @@ class Song:
             for b in (self.M0, self.D0):
                 self.add('fx', rc, b * 4 - rc.shape[1] / self.spb, 0.22 * gain)
         if roll is not None:
+            # short fill at the end of every 8-bar phrase while the groove runs, so phrases are audible
+            for b in list(range(15, self.B0, 8)) + list(range(self.D0 + 7, self.END - 8, 8)):
+                for bt, g in ((3.5, 0.18), (3.75, 0.26)):
+                    self.add('drums', roll, b * 4 + bt, g * gain, rev=0.15)
             b0 = self.D0 - 4
             for i in range(64):
                 beat = b0 * 4 + i * 0.25
@@ -956,7 +960,7 @@ def t_deep(s):
     s.sweep('music', M0, M0 + 8, 350, 18000, curve=1.5)
     s.sweep('music', D0 - 8, D0, 600, 18000, curve=2.5)
     s.sweep('music', O0 + 4, O0 + 16, 18000, 300, curve=0.6)
-    s.fx_transitions(0.9, roll=None)
+    s.fx_transitions(0.9, roll=rim(1600))
     return dict(duck_depth=0.6, duck_rel=0.6, rev_ir=reverb_ir(3.0, 0.03, 4500), rev_gain=0.4, dly_beats=0.75,
                 dly_fb=0.42)
 
@@ -964,7 +968,7 @@ def t_deep(s):
 def t_tech(s):
     """Tech House, E minor (9A), 126."""
     M0, B0, D0, O0, E = s.M0, s.B0, s.D0, s.O0, s.END
-    k = kick(49.0, 200, 0.03, 0.27, 0.015, 0.5, 2.2, 0.5)
+    k = kick(41.2, 200, 0.03, 0.27, 0.015, 0.5, 2.2, 0.5)
     s.pat('kick', k, rng_bars(0, B0), 'x...x...x...x...', 1.0, is_kick=True)
     s.pat('kick', k, rng_bars(D0, E), 'x...x...x...x...', 1.0, is_kick=True)
     s.pat('kick', k, [B0 + 12, B0 + 13, B0 + 14, B0 + 15], 'x...x...x...x...', 0.55, is_kick=True)
@@ -996,8 +1000,8 @@ def t_tech(s):
             s.play('bass', bass, m, b * 4 + st / 4 + (0.025 if st % 2 else 0), ln / 4 * 0.9,
                    0.8 + 0.2 * (st in (3, 11)), 0.6, bright=1.0 + 0.6 * ((b % 8) / 8))
     stab = Poly(voices=3, detune=7, cut=380, env=10, fdec=0.07, res=1.1, a=0.002, d=0.15, s=0.0, r=0.12, width=0.9)
-    em9 = [52, 55, 59, 62, 66]
-    cmaj = [48, 52, 55, 59, 62]
+    em9 = [52, 55, 59, 62, 64]
+    cmaj = [48, 52, 55, 59, 64]
     for b in list(rng_bars(M0 + 8, B0)) + list(rng_bars(D0, O0)):
         if b % 2 == 1:
             s.play('music', stab, em9, b * 4 + 1.5, 0.35, 0.85, 0.3, 0.15, rev=0.2, dly=0.4)
@@ -1072,7 +1076,7 @@ def t_piano(s):
 def t_prog(s):
     """Progressive House, E-flat minor (2A), 128."""
     M0, B0, D0, O0, E = s.M0, s.B0, s.D0, s.O0, s.END
-    k = kick(46.25, 190, 0.032, 0.3, 0.018, 0.4, 2.0, 0.55)
+    k = kick(58.27, 190, 0.032, 0.3, 0.018, 0.4, 2.0, 0.55)
     s.pat('kick', k, rng_bars(0, B0), 'x...x...x...x...', 0.98, is_kick=True)
     s.pat('kick', k, rng_bars(D0, E), 'x...x...x...x...', 0.98, is_kick=True)
     ch = hat(0.03, 9000, 0.5)
@@ -1106,7 +1110,7 @@ def t_prog(s):
     for b in list(rng_bars(B0, D0)) + list(rng_bars(D0, O0)):
         if b % 2 == 0:
             c = (b // 2) % 4
-            s.play('music', pad, prog[c] + [prog[c][0] - 12], b * 4, 8, 0.8, 0.16, rev=0.35)
+            s.play('music', pad, prog[c] + [roots[c] + 12], b * 4, 8, 0.8, 0.16, rev=0.35)
     lead = Poly(voices=7, detune=18, cut=2600, env=1.5, fdec=0.3, res=0.8, a=0.01, d=0.5, s=0.75, r=0.35, width=1.0)
     mel = [[(0, 70, 2), (2, 73, 1), (3, 75, 1), (4, 73, 2), (6, 70, 2)],
            [(0, 71, 2), (2, 70, 1), (3, 66, 1), (4, 68, 4)],
