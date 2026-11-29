@@ -5,9 +5,13 @@
 // Any control created with an `id` is put in `registry`, which MIDI learn and
 // keyboard mapping use:
 //   registry.get(id) -> {id, kind:'knob'|'fader'|'button', label, el,
-//                        setNorm(0..1) (knob/fader), press()/release() (button), getNorm()}
+//                        setNorm(0..1) (knob/fader/select), press()/release() (button), getNorm()}
+// set()/setNorm() ignore NaN / Infinity / non-numbers (a bad MIDI value or a bug elsewhere
+// cannot push NaN into the audio graph through a control's onChange).
 
 import { clamp } from './util.js';
+
+const finite = x => typeof x === 'number' && Number.isFinite(x);
 
 export const registry = new Map();
 const reg = (id, entry) => { if (id) { entry.id = id; registry.set(id, entry); entry.el.dataset.ctl = id; } };
@@ -51,6 +55,7 @@ export function knob(o = {}) {
     el.classList.toggle('is-off-center', bipolar && Math.abs(v) > 1e-3);
   };
   const set = (x, silent) => {
+    if (!finite(x)) return;
     x = clamp(x, min, max);
     if (bipolar && Math.abs(x) < (max - min) * 0.012) x = 0; // centre detent
     if (x === v && !silent) { render(); return; }
@@ -70,7 +75,7 @@ export function knob(o = {}) {
     if (d) { e.preventDefault(); set(v + d * (max - min) / (e.shiftKey ? 200 : 40)); }
   });
   render();
-  const api = { el, kind: 'knob', label: o.label, set, get: () => v, setNorm: t => set(min + t * (max - min)), getNorm: () => norm(v), reset: () => set(def) };
+  const api = { el, kind: 'knob', label: o.label, set, get: () => v, setNorm: t => finite(t) && set(min + clamp(t, 0, 1) * (max - min)), getNorm: () => norm(v), reset: () => set(def) };
   reg(o.id, api);
   return api;
 }
@@ -102,7 +107,7 @@ export function fader(o = {}) {
     el.setAttribute('aria-valuenow', v.toFixed(3));
     el.title = (o.label ? o.label + ': ' : '') + (o.fmt ? o.fmt(v) : v.toFixed(2));
   };
-  const set = (x, silent) => { x = clamp(x, min, max); if (x === v && !silent) return render(); v = x; render(); if (!silent) o.onChange?.(v); };
+  const set = (x, silent) => { if (!finite(x)) return; x = clamp(x, min, max); if (x === v && !silent) return render(); v = x; render(); if (!silent) o.onChange?.(v); };
   const tAt = e => {
     const r = el.getBoundingClientRect(), capPx = orient === 'v' ? capEl.offsetHeight : capEl.offsetWidth;
     const scale = orient === 'v' ? r.height / (el.offsetHeight || r.height) : r.width / (el.offsetWidth || r.width);
@@ -128,7 +133,7 @@ export function fader(o = {}) {
     if (d) { e.preventDefault(); set(fromT(clamp(toT(v) + d / (e.shiftKey ? 400 : 50), 0, 1))); }
   });
   render();
-  const api = { el, kind: 'fader', label: o.label, set, get: () => v, setNorm: t => set(fromT(o.invert ? 1 - t : t)), getNorm: () => (v - min) / (max - min), reset: () => set(def) };
+  const api = { el, kind: 'fader', label: o.label, set, get: () => v, setNorm: t => finite(t) && set(fromT(o.invert ? 1 - clamp(t, 0, 1) : clamp(t, 0, 1))), getNorm: () => (v - min) / (max - min), reset: () => set(def) };
   reg(o.id, api);
   return api;
 }
@@ -167,7 +172,7 @@ export function button(o = {}) {
   el.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); release(); } });
   el.addEventListener('click', e => e.preventDefault());
   setOn(on);
-  const api = { el, kind: 'button', label: o.label, press, release, setOn, isOn: () => on, setNorm: t => (t > 0.5 ? press() : release()), getNorm: () => (on ? 1 : 0) };
+  const api = { el, kind: 'button', label: o.label, press, release, setOn, isOn: () => on, setNorm: t => (finite(t) ? (t > 0.5 ? press() : release()) : undefined), getNorm: () => (on ? 1 : 0) };
   reg(o.id, api);
   return api;
 }
@@ -188,9 +193,22 @@ export function segmented(o) {
     return [opt.value, b];
   });
   const render = () => btns.forEach(([val, b]) => { b.classList.toggle('is-on', val === v); b.setAttribute('aria-checked', String(val === v)); });
-  const set = (x, silent) => { const ch = x !== v; v = x; render(); if (ch && !silent) o.onChange?.(v); };
+  const values = o.options.map(opt => opt.value);
+  const set = (x, silent) => {
+    if (x === undefined || (typeof x === 'number' && !Number.isFinite(x))) return;   // guards NaN / Infinity
+    const ch = x !== v; v = x; render(); if (ch && !silent) o.onChange?.(v);
+  };
   render();
-  const api = { el, kind: 'select', set, get: () => v };
+  const n = values.length;
+  const api = {
+    el, kind: 'select', label: o.label || o.aria, set, get: () => v,
+    /** 0..1 → option index (so a MIDI CC can step through the options). */
+    setNorm: t => { if (!finite(t) || !n) return; set(values[Math.min(n - 1, Math.floor(clamp(t, 0, 1) * n))]); },
+    getNorm: () => (n > 1 ? Math.max(0, values.indexOf(v)) / (n - 1) : 0),
+    /** Note / button press: next option. */
+    press: () => { if (n) set(values[(Math.max(0, values.indexOf(v)) + 1) % n]); },
+    release: () => {},
+  };
   reg(o.id, api);
   return api;
 }

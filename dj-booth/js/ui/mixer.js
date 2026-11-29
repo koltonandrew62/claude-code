@@ -1,11 +1,15 @@
-// Four-channel club mixer panel, mounted into #mixer.
+// Four-channel club mixer panel, mounted into #mixer, in the order of a club mixer:
 //
-//   [ colour FX type selector ......................................... ]
-//   [ CH1 ][ CH2 ][ CH3 ][ CH4 ]  [ MASTER / HEADPHONES ]
-//   [ A ════════════ crossfader ════════════ B ]
+//   [ legend ][ CH1 ][ CH2 ][ CH3 ][ CH4 ]  [ MASTER: level · meter · limit ]
+//   [ Trim   ]  each channel, top to bottom:   [                              ]
+//   [ Hi     ]  trim, hi, mid, low, colour,    [ PHONES: mix · level · split  ]
+//   [ Mid    ]  cue, fader beside its meter,   [                              ]
+//   [ Low    ]  crossfader assign              [                              ]
+//   [ Color  ]
+//   [ sound colour FX selectors ..................................... ]
+//   [ A ════════════ crossfader ════════════ B · curve ]
 //
-// Each channel: TRIM, HI/MID/LOW (+ kill lamps in isolator mode), COLOR, CUE,
-// pre-fader stereo meter with peak hold, channel fader, crossfader assign.
+// Isolator mode adds kill lamps beside HI/MID/LOW.
 // The UI is the source of truth for knob positions: every control pushes its value
 // into engine.mixer on change, and MIDI learn drives the same controls via the registry.
 // In 2-deck mode (#app[data-decks="2"]) channels 3/4 are hidden by CSS and not metered.
@@ -13,6 +17,7 @@
 import { knob, fader, button, segmented, meterPos } from '../core/controls.js';
 import { h, setText, setClass, onFrame, DECK_COLORS } from '../core/util.js';
 import { settings } from '../core/store.js';
+import { ICONS } from './icons.js';
 
 const BANDS = [['high', 'Hi'], ['mid', 'Mid'], ['low', 'Low']];
 const COLOR_FX_LABELS = { filter: 'Filter', dubecho: 'Dub Echo', space: 'Space', noise: 'Noise', crush: 'Crush', pitch: 'Pitch' };
@@ -20,6 +25,7 @@ const XF_CURVES = ['smooth', 'linear', 'sharp', 'cut'];
 const PEAK_HOLD_MS = 1200;
 const LIMIT_LIGHT_DB = 0.5;     // gain reduction above this lights the LIMIT lamp
 
+const icon = name => { const e = h('span', { class: 'mx-ico' }); e.innerHTML = ICONS[name]; return e; };
 const signed = (v, d = 1) => `${v > 0 ? '+' : ''}${v.toFixed(d)}`;
 const levelDb = g => (g > 1e-4 ? `${signed(40 * Math.log10(g))} dB` : '-inf');   // audio taper: gain = v²
 
@@ -86,8 +92,9 @@ function channelStrip(i, ch, colorFx) {
   const color = colorFx ? knob({ id: id('color'), label: 'Color', size: 'sm', color: 'var(--accent)',
     fmt: v => (v === 0 ? 'off' : `${signed(v * 100, 0)} %`), onChange: v => colorFx.set(i, v) }) : null;
 
-  const cue = button({ id: id('cue'), label: 'Cue', mode: 'toggle', cls: 'mx-cue', color: DECK_COLORS[i],
-    title: `Headphone cue, channel ${n}`, onToggle: on => ch.setCue(on) });
+  const cue = button({ id: id('cue'), html: `${ICONS.phones}<span class="ico-t">Cue</span>`, mode: 'toggle', cls: 'mx-cue ico-btn', color: DECK_COLORS[i],
+    aria: `Headphone cue, channel ${n}`, title: `Headphone cue, channel ${n}`, onToggle: on => ch.setCue(on) });
+  cue.label = 'Cue';
 
   const meter = peakMeter(true);
   const fad = fader({ id: id('fader'), label: `Channel ${n}`, value: 1, def: 1, ticks: true, cls: 'mx-chfader',
@@ -98,14 +105,14 @@ function channelStrip(i, ch, colorFx) {
       { value: 'B', label: 'B', title: 'Crossfader side B' }],
     onChange: v => ch.setXfAssign(v) });
 
-  // knobs in a column beside a full-height meter + fader: the long fader throw matters
-  // more than club-mixer geometry on a laptop screen.
+  // club order, top to bottom; the legend column on the left prints the knob names once.
   strip.append(
     h('div', { class: 'mx-ch-head num' }, String(n)),
-    h('div', { class: 'mx-ch-main' },
-      h('div', { class: 'mx-knobs' }, trim.el, ...bandRows, color ? color.el : []),
-      meter.el, fad.el),
+    h('div', { class: 'mx-row mx-r-trim' }, trim.el),
+    ...bandRows.map(r => h('div', { class: 'mx-row' }, r)),
+    h('div', { class: 'mx-row mx-r-color' }, color ? color.el : []),
     cue.el,
+    h('div', { class: 'mx-faderrow' }, meter.el, fad.el),
     assign.el,
   );
   return { el: strip, meter, ch };
@@ -131,7 +138,7 @@ function masterSection(mixer) {
     title: 'Split cue: cue in the left ear, master in the right (on the main output)', onToggle: on => mixer.setSplitCue(on) });
 
   const phones = h('div', { class: 'mx-phones' },
-    h('span', { class: 'ctl-label mx-sec' }, 'Phones'),
+    h('span', { class: 'ctl-label mx-sec mx-sec-ico' }, icon('phones'), 'Phones'),
     h('div', { class: 'mx-pair' }, cueMix.el, cueLevel.el),
     split.el);
 
@@ -186,7 +193,7 @@ function colorFxSelector(colorFx) {
   const render = () => btns.forEach(([t, b]) => b.setOn(colorFx.type === t));
   render();
   return h('div', { class: 'mx-cfxrow', role: 'group', 'aria-label': 'Sound colour FX type' },
-    h('span', { class: 'ctl-label mx-sec' }, 'Color FX'), ...btns.map(([, b]) => b.el));
+    h('span', { class: 'ctl-label mx-sec' }, 'Colour FX'), ...btns.map(([, b]) => b.el));
 }
 
 function crossfaderSection(mixer) {
@@ -208,17 +215,22 @@ export function mountMixer(root, engine, colorFx) {
   const master = masterSection(mixer);
   const xf = crossfaderSection(mixer);
 
+  const legend = h('div', { class: 'mx-legend', 'aria-hidden': 'true' },
+    h('span', { class: 'mx-ch-head' }, ''),
+    ...['Trim', 'Hi', 'Mid', 'Low', 'Colour'].map(t => h('span', { class: 'mx-row' }, t)));
   root.replaceChildren(
+    h('div', { class: 'mx-body' }, h('div', { class: 'mx-chs' }, legend, ...strips.map(s => s.el)), master.el),
     ...(colorFx ? [colorFxSelector(colorFx)] : []),
-    h('div', { class: 'mx-body' }, h('div', { class: 'mx-chs' }, ...strips.map(s => s.el)), master.el),
     xf.el,
   );
   root.classList.toggle('is-iso', settings.get('eqMode') === 'isolator');
   const offMode = settings.on('eqMode', v => root.classList.toggle('is-iso', v === 'isolator'));
 
+  // Visibility from the app's own state, never from layout (offsetParent forces a reflow per frame).
+  const app = document.getElementById('app');
   const update = () => {
-    if (root.offsetParent === null) return;           // hidden (studio view): skip analyser reads
-    const visible = settings.get('deckCount') === 2 ? 2 : 4;
+    if (app && app.dataset.view === 'studio') return;   // hidden: skip analyser reads
+    const visible = app?.dataset.decks === '2' ? 2 : 4;
     for (let i = 0; i < visible; i++) {
       const lv = strips[i].ch.level();
       strips[i].meter.set(lv.l, lv.r);
