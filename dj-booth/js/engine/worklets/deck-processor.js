@@ -1,0 +1,481 @@
+// Afterhours deck playback processor (AudioWorklet).
+//
+// Holds a track's PCM and renders it at any signed speed. The playback position
+// `pos` (in source samples) is the single clock for everything: the direct
+// resampler, the time-stretcher, loops, slip and position reports all derive
+// from it, so the deck can never drift away from what the main thread thinks.
+//
+// Render paths
+//   direct  : 4-point Hermite resampling at `rate` (vinyl behaviour; scratch,
+//             reverse, brake and spinback always use this path).
+//   stretch : WSOLA time-stretch with resampled grains, used while key lock is
+//             on or a key shift is set. Time advances at `rate`, pitch is
+//             scaled by `pitchStep()` independently.
+// Every discontinuity (seek, loop toggle, slip return, reverse, path switch) is
+// covered by an equal-power crossfade from a snapshot of the old path's next
+// few milliseconds ("tail") into the new one. Loop wraps are sample-accurate and
+// click-free thanks to a short seam crossfade before the loop-out point.
+//
+// Messages in (all positions/durations in seconds of source audio):
+//   {type:'load', L, R?, sr, seq}  {type:'unload'}
+//   {type:'play', on, tseq}        {type:'speed', tempo, keylock, shift}
+//   {type:'dir', reverse}          {type:'seek', pos, keepGhost, seq}
+//   {type:'loop', active, in, out, seq}   {type:'slip', hold, ret, seq}
+//   {type:'scratch', on}  {type:'scratchMove', sec}  {type:'nudge', sec}
+//   {type:'brake', sec, tseq}  {type:'spin', tseq}
+// Messages out:
+//   {type:'pos', seq, pos, ghost, t, playing, rate}   every ~16 ms
+//   {type:'stopped', tseq, reason:'end'|'start'|'brake'|'spin'}
+
+const FADE_SEC = 0.004;          // play / pause amplitude ramp
+const XF_SEC = 0.006;            // crossfade on jumps and path switches
+const SEAM_SEC = 0.004;          // loop seam crossfade
+const TAU_TEMPO = 0.012;         // smoothing of tempo changes
+const TAU_MOTOR = 0.09;          // platter spin-up after a scratch / brake cancel
+const TAU_FOLLOW = 0.018;        // scratch: how fast the platter catches the hand
+const TAU_SCRATCH = 0.004;       // scratch: rate smoothing
+const MAX_SCRATCH_RATE = 12;
+const NUDGE_TAU = 0.06;          // nudges are spread over roughly this long
+const NUDGE_MAX = 0.1;           // and never bend the speed more than 10 %
+const SPIN_RATE = -3.2;          // spinback initial speed
+const SPIN_TAU = 0.28;
+const SPIN_SEC = 1.1;
+const GRAIN_SEC = 0.045;         // WSOLA grain (50 % overlap)
+const SEARCH_SEC = 0.010;        // WSOLA cross-correlation search radius
+const REPORT_SEC = 0.016;
+
+const NORMAL = 0, BRAKE = 1, SPIN = 2;
+
+class DeckProcessor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    const sr = sampleRate;
+    this.L = null; this.R = null; this.N = 0;
+    this.srcSR = sr; this.srcRatio = 1;
+
+    // transport / motion
+    this.pos = 0; this.ghost = 0;
+    this.playing = false; this.frozen = true; this.amp = 0; this.ampStep = 1 / (FADE_SEC * sr);
+    this.tempo = 1; this.dir = 1; this.keylock = false; this.shift = 1;
+    this.rate = 0;
+    this.kTempo = coef(TAU_TEMPO, sr); this.kMotor = coef(TAU_MOTOR, sr); this.kScratch = coef(TAU_SCRATCH, sr);
+    this.k = this.kTempo;
+    this.scratching = false; this.scratchTarget = 0;
+    this.motion = NORMAL; this.motionT = 0; this.motionLen = 0; this.motionRate0 = 0;
+    this.nudgeLeft = 0;
+    this.pendingJump = null;       // jump requested while fading out: applied once silent
+
+    // loop
+    this.loopOn = false; this.loopIn = 0; this.loopOut = 0; this.loopLen = 0; this.seam = 0;
+    this.slipHold = false;
+
+    // jump crossfade
+    const xn = Math.round(XF_SEC * sr);
+    this.xfLen = xn; this.xfPos = xn;
+    this.tailL = new Float32Array(xn); this.tailR = new Float32Array(xn);
+    this.tmpL = new Float32Array(xn); this.tmpR = new Float32Array(xn);
+    this.xfIn = new Float32Array(xn); this.xfOut = new Float32Array(xn);
+    for (let i = 0; i < xn; i++) { const a = (i + 0.5) / xn * Math.PI / 2; this.xfIn[i] = Math.sin(a); this.xfOut[i] = Math.cos(a); }
+
+    // WSOLA
+    const G = 2 * Math.round(GRAIN_SEC * sr / 2), H = G / 2;
+    this.G = G; this.H = H;
+    this.win = new Float32Array(G);
+    for (let i = 0; i < G; i++) this.win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / G); // periodic Hann: sums to 1 at 50 %
+    this.olaL = new Float32Array(G); this.olaR = new Float32Array(G);
+    this.readyL = new Float32Array(H); this.readyR = new Float32Array(H);
+    this.readyIdx = H; this.prevG = 0; this.stretchOn = false;
+    this.refStride = 8; this.ref = new Float32Array(Math.ceil(H / this.refStride));
+
+    // reporting
+    this.seq = 0; this.tseq = 0;
+    this.reportEvery = Math.max(1, Math.round(REPORT_SEC * sr / 128)); this.blocks = 0;
+    this.sL = 0; this.sR = 0; // current sample (avoids allocating per read)
+
+    this.port.onmessage = e => this.onMessage(e.data);
+  }
+
+  // ---------------------------------------------------------------- messages
+
+  onMessage(m) {
+    switch (m.type) {
+      case 'load': {
+        this.L = m.L; this.R = m.R || m.L; this.N = this.L.length;
+        this.srcSR = m.sr; this.srcRatio = m.sr / sampleRate;
+        this.pos = 0; this.ghost = 0; this.rate = 0;
+        this.playing = false; this.frozen = true; this.amp = 0;
+        this.scratching = false; this.motion = NORMAL; this.nudgeLeft = 0; this.pendingJump = null;
+        this.loopOn = false; this.slipHold = false; this.stretchOn = false; this.xfPos = this.xfLen;
+        this.seq = m.seq;
+        break;
+      }
+      case 'unload':
+        this.L = this.R = null; this.N = 0;
+        this.playing = false; this.frozen = true; this.amp = 0; this.rate = 0; this.loopOn = false;
+        break;
+      case 'play':
+        this.tseq = m.tseq;
+        if (m.on) {
+          if (this.motion !== NORMAL) { this.motion = NORMAL; this.k = this.kMotor; }
+          this.playing = true;
+          if (this.frozen) { this.frozen = false; this.rate = this.dir * this.tempo; this.k = this.kTempo; }
+        } else {
+          this.playing = false; this.motion = NORMAL;
+        }
+        break;
+      case 'speed':
+        this.tempo = m.tempo; this.keylock = !!m.keylock; this.shift = Math.pow(2, (m.shift || 0) / 12);
+        break;
+      case 'dir': {
+        const d = m.reverse ? -1 : 1;
+        if (d === this.dir) break;
+        this.dir = d;
+        // Direction flips are instant (like a CDJ), crossfaded instead of slewed through zero.
+        if (!this.frozen && this.playing && !this.scratching && this.motion === NORMAL) {
+          this.captureTail(); this.rate = -this.rate;
+        }
+        break;
+      }
+      case 'seek':
+        this.seq = m.seq;
+        this.requestJump(m.pos * this.srcSR, !!m.keepGhost);
+        break;
+      case 'loop': {
+        this.seq = m.seq;
+        if (!this.frozen) this.captureTail();
+        const a = m.in * this.srcSR, b = m.out * this.srcSR;
+        this.loopOn = !!m.active && b - a >= 2;
+        if (this.loopOn) {
+          this.loopIn = a; this.loopOut = b; this.loopLen = b - a;
+          this.seam = Math.min(SEAM_SEC * this.srcSR, this.loopLen / 4);
+          if (this.pos >= this.loopOut && this.pos >= this.loopIn) {
+            this.pos = this.loopIn + (this.pos - this.loopIn) % this.loopLen;
+            if (this.stretchOn) this.stretchInit(this.pos);
+          }
+        }
+        break;
+      }
+      case 'slip':
+        this.seq = m.seq;
+        if (m.hold && !this.slipHold) { this.slipHold = true; this.ghost = this.pos; }
+        else if (!m.hold && this.slipHold) {
+          this.slipHold = false;
+          if (m.ret) this.requestJump(this.ghost, false);
+        }
+        break;
+      case 'scratch':
+        if (m.on && !this.scratching) {
+          this.scratching = true; this.scratchTarget = this.pos; this.motion = NORMAL; this.nudgeLeft = 0;
+          if (this.frozen) { this.frozen = false; this.rate = 0; }
+        } else if (!m.on && this.scratching) {
+          this.scratching = false; this.k = this.kMotor;
+        }
+        break;
+      case 'scratchMove':
+        if (this.scratching) this.scratchTarget = clampN(this.scratchTarget + m.sec * this.srcSR, 0, this.N);
+        break;
+      case 'nudge':
+        if (this.playing && !this.frozen) this.nudgeLeft += m.sec * this.srcSR;
+        break;
+      case 'brake':
+      case 'spin':
+        this.tseq = m.tseq;
+        if (!this.playing || this.frozen) break;
+        this.motion = m.type === 'brake' ? BRAKE : SPIN;
+        this.motionT = 0;
+        this.motionLen = Math.max(1, (m.type === 'brake' ? m.sec : SPIN_SEC) * sampleRate);
+        this.motionRate0 = m.type === 'brake' ? this.rate : SPIN_RATE * Math.max(0.5, Math.abs(this.tempo));
+        break;
+    }
+  }
+
+  /** Jumps while the deck is fading out wait until it is silent, so the fade plays the old audio. */
+  requestJump(p, keepGhost) {
+    p = clampN(p, 0, this.N);
+    if (!this.frozen && !this.playing && !this.scratching) { this.pendingJump = { p, keepGhost }; return; }
+    this.jump(p, keepGhost);
+  }
+
+  jump(p, keepGhost) {
+    if (!this.frozen) this.captureTail();
+    if (this.scratching) this.scratchTarget += p - this.pos;
+    this.pos = p;
+    if (!keepGhost) this.ghost = p;
+    if (this.stretchOn) this.stretchInit(p);
+  }
+
+  // ------------------------------------------------------------ sample reads
+
+  /** Map a position that ran past an active loop's out point back into the loop. */
+  map(x) {
+    return this.loopOn && x >= this.loopOut ? this.loopIn + (x - this.loopIn) % this.loopLen : x;
+  }
+
+  /** Hermite-interpolated stereo read at raw source position x into sL/sR. */
+  readRaw(x) {
+    const L = this.L, R = this.R, N = this.N;
+    const i = Math.floor(x), f = x - i;
+    let a0, a1, a2, a3, b0, b1, b2, b3;
+    if (i >= 1 && i < N - 2) {
+      a0 = L[i - 1]; a1 = L[i]; a2 = L[i + 1]; a3 = L[i + 2];
+      b0 = R[i - 1]; b1 = R[i]; b2 = R[i + 1]; b3 = R[i + 2];
+    } else {
+      if (i < -2 || i >= N + 1) { this.sL = 0; this.sR = 0; return; }
+      const g = (d, j) => (j >= 0 && j < N ? d[j] : 0);
+      a0 = g(L, i - 1); a1 = g(L, i); a2 = g(L, i + 1); a3 = g(L, i + 2);
+      b0 = g(R, i - 1); b1 = g(R, i); b2 = g(R, i + 1); b3 = g(R, i + 2);
+    }
+    this.sL = hermite(a0, a1, a2, a3, f);
+    this.sR = hermite(b0, b1, b2, b3, f);
+  }
+
+  /** Stereo read with loop mapping and the loop seam crossfade. */
+  read(x) {
+    x = this.map(x);
+    if (this.loopOn && x >= this.loopOut - this.seam && x >= this.loopIn) {
+      // Blend into the audio just before loop-in so that reaching loop-out lands exactly on loop-in.
+      const t = (x - (this.loopOut - this.seam)) / this.seam;
+      this.readRaw(x - this.loopLen);
+      const bl = this.sL, br = this.sR;
+      this.readRaw(x);
+      this.sL += (bl - this.sL) * t; this.sR += (br - this.sR) * t;
+      return;
+    }
+    this.readRaw(x);
+  }
+
+  /** Cheap mono read (nearest sample) used by the WSOLA similarity search. */
+  mono(x) {
+    const i = Math.floor(this.map(x));
+    return i >= 0 && i < this.N ? this.L[i] + this.R[i] : 0;
+  }
+
+  // ------------------------------------------------------------- WSOLA path
+
+  pitchStep() {
+    return (this.keylock ? this.shift : Math.abs(this.rate) * this.shift) * this.srcRatio;
+  }
+
+  /** Start the stretcher at p with a pre-rolled half grain so output begins at full level. */
+  stretchInit(p) {
+    this.olaL.fill(0); this.olaR.fill(0);
+    const step = this.pitchStep();
+    this.prevG = p - this.H * step;
+    this.addGrain(this.prevG, step);
+    this.shiftOla();
+    this.readyIdx = this.H;
+  }
+
+  addGrain(g, step) {
+    const G = this.G, w = this.win, oL = this.olaL, oR = this.olaR;
+    for (let i = 0; i < G; i++) {
+      this.read(g + i * step);
+      oL[i] += w[i] * this.sL; oR[i] += w[i] * this.sR;
+    }
+  }
+
+  shiftOla() {
+    const H = this.H;
+    this.olaL.copyWithin(0, H); this.olaR.copyWithin(0, H);
+    this.olaL.fill(0, H); this.olaR.fill(0, H);
+  }
+
+  makeGrain() {
+    const step = this.pitchStep(), H = this.H;
+    const best = this.search(this.pos, this.prevG + H * step, step);
+    this.addGrain(best, step);
+    this.readyL.set(this.olaL.subarray(0, H)); this.readyR.set(this.olaR.subarray(0, H));
+    this.shiftOla();
+    this.readyIdx = 0;
+    this.prevG = best;
+  }
+
+  /**
+   * Find the grain start near `target` whose opening best matches the natural
+   * continuation of the previous grain (normalised cross-correlation, mono,
+   * decimated; coarse pass then a sample-accurate refinement).
+   */
+  search(target, nat, step) {
+    const ref = this.ref, M = ref.length, ds = this.refStride * step;
+    let refE = 0;
+    for (let j = 0; j < M; j++) { const v = this.mono(nat + j * ds); ref[j] = v; refE += v * v; }
+    if (refE < 1e-9) return target; // silence: nothing to align to
+    const S = Math.round(SEARCH_SEC * this.srcSR);
+    let best = 0, bestS = this.similarity(target, ds) + 1e-6; // slight preference for the exact target
+    for (let d = -S; d <= S; d += 6) {
+      if (d === 0) continue;
+      const s = this.similarity(target + d, ds);
+      if (s > bestS) { bestS = s; best = d; }
+    }
+    const coarse = best;
+    for (let d = coarse - 5; d <= coarse + 5; d++) {
+      if (d === coarse) continue;
+      const s = this.similarity(target + d, ds);
+      if (s > bestS) { bestS = s; best = d; }
+    }
+    return target + best;
+  }
+
+  similarity(c, ds) {
+    const ref = this.ref, M = ref.length;
+    let xy = 0, yy = 1e-9;
+    for (let j = 0; j < M; j++) { const v = this.mono(c + j * ds); xy += ref[j] * v; yy += v * v; }
+    return xy / Math.sqrt(yy);
+  }
+
+  // ------------------------------------------------------------- rendering
+
+  /** Snapshot what the current path would play next, mixed with any crossfade still in progress. */
+  captureTail() {
+    const n = this.xfLen, tL = this.tmpL, tR = this.tmpR;
+    if (this.stretchOn) {
+      const left = this.H - this.readyIdx;
+      for (let k = 0; k < n; k++) {
+        if (k < left) { tL[k] = this.readyL[this.readyIdx + k]; tR[k] = this.readyR[this.readyIdx + k]; }
+        else { const j = k - left; tL[k] = j < this.G ? this.olaL[j] : 0; tR[k] = j < this.G ? this.olaR[j] : 0; }
+      }
+    } else {
+      const adv = this.rate * this.srcRatio;
+      for (let k = 0; k < n; k++) { this.read(this.pos + k * adv); tL[k] = this.sL; tR[k] = this.sR; }
+    }
+    for (let k = 0, p = this.xfPos; k < n && p < n; k++, p++) {
+      tL[k] = tL[k] * this.xfIn[p] + this.tailL[p] * this.xfOut[p];
+      tR[k] = tR[k] * this.xfIn[p] + this.tailR[p] * this.xfOut[p];
+    }
+    this.tailL.set(tL); this.tailR.set(tR);
+    this.xfPos = 0;
+  }
+
+  /** Pick direct or stretch path for this block; switching is crossfaded. */
+  choosePath() {
+    const want = (this.keylock || this.shift !== 1) && !this.scratching &&
+      this.motion === NORMAL && this.rate > 0.05;
+    if (want === this.stretchOn) return;
+    if (!this.frozen) this.captureTail();
+    this.stretchOn = want;
+    if (want) this.stretchInit(this.pos);
+  }
+
+  stopMotion(reason) {
+    this.playing = false; this.motion = NORMAL;
+    this.port.postMessage({ type: 'stopped', tseq: this.tseq, reason });
+  }
+
+  /** Advance the speed model by one output sample. */
+  stepRate() {
+    if (this.scratching) {
+      let want = (this.scratchTarget - this.pos) / (this.srcRatio * TAU_FOLLOW * sampleRate);
+      want = want > MAX_SCRATCH_RATE ? MAX_SCRATCH_RATE : want < -MAX_SCRATCH_RATE ? -MAX_SCRATCH_RATE : want;
+      this.rate += (want - this.rate) * this.kScratch;
+    } else if (this.motion === BRAKE) {
+      this.motionT++;
+      this.rate = this.motionRate0 * (1 - this.motionT / this.motionLen);
+      if (this.motionT >= this.motionLen) { this.rate = 0; this.stopMotion('brake'); }
+    } else if (this.motion === SPIN) {
+      this.motionT++;
+      this.rate = this.motionRate0 * Math.exp(-this.motionT / (SPIN_TAU * sampleRate));
+      if (this.motionT >= this.motionLen) { this.rate = 0; this.stopMotion('spin'); }
+    } else if (this.playing) {
+      let target = this.dir * this.tempo;
+      if (this.nudgeLeft !== 0) {
+        let nr = this.nudgeLeft / (this.srcRatio * NUDGE_TAU * sampleRate);
+        nr = nr > NUDGE_MAX ? NUDGE_MAX : nr < -NUDGE_MAX ? -NUDGE_MAX : nr;
+        this.nudgeLeft -= nr * this.srcRatio;
+        if (Math.abs(this.nudgeLeft) < 0.5) this.nudgeLeft = 0;
+        target += nr;
+      }
+      this.rate += (target - this.rate) * this.k;
+      if (this.k !== this.kTempo && Math.abs(target - this.rate) < 0.003) this.k = this.kTempo;
+    }
+  }
+
+  /** Render one sample of the current path into sL/sR and advance the clock. */
+  step() {
+    this.stepRate();
+    if (this.stretchOn) {
+      if (this.readyIdx >= this.H) this.makeGrain();
+      this.sL = this.readyL[this.readyIdx]; this.sR = this.readyR[this.readyIdx]; this.readyIdx++;
+    } else {
+      this.read(this.pos);
+    }
+
+    const prev = this.pos;
+    this.pos += this.rate * this.srcRatio;
+    if (this.loopOn) {
+      if (this.pos >= this.loopOut && prev >= this.loopIn) this.pos = this.loopIn + (this.pos - this.loopIn) % this.loopLen;
+      else if (this.pos < this.loopIn && prev >= this.loopIn && prev < this.loopOut) this.pos += this.loopLen;
+    }
+    if (this.pos >= this.N) {
+      this.pos = this.N;
+      if (this.scratching) this.rate = Math.min(this.rate, 0);
+      else if (this.playing) this.stopMotion('end');
+    } else if (this.pos < 0) {
+      this.pos = 0;
+      if (this.scratching) this.rate = Math.max(this.rate, 0);
+      else if (this.playing) this.stopMotion('start');
+    }
+
+    if (this.slipHold) {
+      if (this.playing) this.ghost = Math.min(this.N, this.ghost + this.tempo * this.srcRatio);
+    } else {
+      this.ghost = this.pos;
+    }
+  }
+
+  process(_inputs, outputs) {
+    const out = outputs[0], oL = out[0], oR = out[1] || out[0], n = oL.length;
+    if (!this.L) { oL.fill(0); if (oR !== oL) oR.fill(0); this.report(n); return true; }
+
+    this.choosePath();
+    const xfIn = this.xfIn, xfOut = this.xfOut, xfLen = this.xfLen;
+    for (let i = 0; i < n; i++) {
+      if (this.frozen) { oL[i] = 0; oR[i] = 0; continue; }
+      this.step();
+      let l = this.sL, r = this.sR;
+      if (this.xfPos < xfLen) {
+        const p = this.xfPos++;
+        l = l * xfIn[p] + this.tailL[p] * xfOut[p];
+        r = r * xfIn[p] + this.tailR[p] * xfOut[p];
+      }
+      const target = this.playing || this.scratching ? 1 : 0;
+      if (this.amp !== target) {
+        this.amp = target > this.amp ? Math.min(1, this.amp + this.ampStep) : Math.max(0, this.amp - this.ampStep);
+        if (this.amp === 0 && !this.playing && !this.scratching) {
+          this.frozen = true; this.rate = 0; this.nudgeLeft = 0; this.xfPos = xfLen;
+          if (this.pendingJump) { this.jump(this.pendingJump.p, this.pendingJump.keepGhost); this.pendingJump = null; }
+        }
+      }
+      oL[i] = l * this.amp; oR[i] = r * this.amp;
+    }
+
+    // Defensive: a non-finite value must never reach the mixer (it would silence the whole graph).
+    if (!Number.isFinite(this.pos) || !Number.isFinite(this.rate) || !Number.isFinite(oL[n - 1] + oR[n - 1])) {
+      this.pos = Number.isFinite(this.pos) ? this.pos : 0; this.rate = 0;
+      this.olaL.fill(0); this.olaR.fill(0); this.xfPos = xfLen;
+      oL.fill(0); if (oR !== oL) oR.fill(0);
+    }
+    this.report(n);
+    return true;
+  }
+
+  report(n) {
+    if (++this.blocks < this.reportEvery) return;
+    this.blocks = 0;
+    const s = this.srcSR;
+    this.port.postMessage({
+      type: 'pos', seq: this.seq, pos: this.pos / s, ghost: this.ghost / s,
+      t: currentTime + n / sampleRate, playing: this.playing, rate: this.frozen ? 0 : this.rate,
+    });
+  }
+}
+
+function coef(tau, sr) { return 1 - Math.exp(-1 / (tau * sr)); }
+function clampN(x, a, b) { return x < a ? a : x > b ? b : x; }
+function hermite(xm1, x0, x1, x2, t) {
+  const c1 = 0.5 * (x1 - xm1);
+  const c2 = xm1 - 2.5 * x0 + 2 * x1 - 0.5 * x2;
+  const c3 = 0.5 * (x2 - xm1) + 1.5 * (x0 - x1);
+  return ((c3 * t + c2) * t + c1) * t + x0;
+}
+
+registerProcessor('deck-processor', DeckProcessor);
