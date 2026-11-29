@@ -184,6 +184,7 @@ function wireEvents() {
   }
 
   settings.on('deckCount', applyDeckCount);
+  settings.on('view', v => { if (app.dataset.view !== v) setView(v); });
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', releaseHeldKeys);

@@ -2,7 +2,7 @@
 // Runs as a (module) Web Worker. The same module is imported on the main thread as a fallback when
 // workers are unavailable, so it has no imports and no DOM access.
 //
-// Message in:  {id, mono: Float32Array, sampleRate, channels, hintBpm?}
+// Message in:  {id, mono: Float32Array, side: Float32Array|null, sampleRate, hintBpm?}
 // Message out: {id, ok: true, analysis} | {id, ok: false, error}
 
 const WAVE_RATE = 150;          // waveform frames per second
@@ -208,14 +208,14 @@ function tempoSalience(on, R, bpm, H = 4) {
 
 /**
  * The comb can't tell a tempo from related metrical levels (x1/2, x2/3, x3/2 ...) when off-beats are strong.
- * Pick among them by beat contrast: how much stronger the onsets are on the best-phase grid than on average
+ * Pick among them by beat contrast: how much stronger the beat strength is on the best-phase grid than on average
  * (central 60 s, so a coarse tempo doesn't drift). Faster wins near-ties via the same prior.
  */
-function chooseMetricalLevel(on, R, c0) {
-  const N = Math.min(on.length, Math.round(60 * R)), o0 = (on.length - N) >> 1;
-  const sm = new Float32Array(N);
+function chooseMetricalLevel(strength, R, c0) {
+  const N = Math.min(strength.length, Math.round(60 * R)), o0 = (strength.length - N) >> 1;
+  const sm = strength.subarray(o0, o0 + N);
   let mean = 0;
-  for (let i = 1; i < N - 1; i++) { sm[i] = 0.25 * on[o0 + i - 1] + 0.5 * on[o0 + i] + 0.25 * on[o0 + i + 1]; mean += sm[i]; }
+  for (let i = 0; i < N; i++) mean += sm[i];
   mean = mean / N || 1;
   let best = c0, bestS = -1;
   for (const r of [0.5, 2 / 3, 0.75, 1, 4 / 3, 1.5, 2]) {
@@ -262,6 +262,10 @@ export async function analyzeSignal(mono, sampleRate, opts = {}) {
   const hpHi = [new Biquad('hp', 2500, sr), new Biquad('hp', 2500, sr)];
   const midHp = new Biquad('hp', 200, sr), midLp = new Biquad('lp', 2500, sr);
   const kHp = new Biquad('hp', 38.14, sr, 0.5003), kShelf = new Biquad('shelf', 1681.97, sr, 0.7072, 4.0);
+  // Loudness sums channel powers: L^2 + R^2 = 2(M^2 + S^2), so with the side signal (L-R)/2 a stereo track
+  // measures right even when it is wide. Without it (mono source) the mid signal is the only channel.
+  const side = opts.side || null, sHp = new Biquad('hp', 38.14, sr, 0.5003), sShelf = new Biquad('shelf', 1681.97, sr, 0.7072, 4.0);
+  const S = side ? new Float32Array(CHUNK) : null;
   const dsFactor = Math.max(1, Math.round(sr / KEY_RATE)), dsRate = sr / dsFactor;
   const dsLp = [new Biquad('lp', dsRate * 0.42, sr), new Biquad('lp', dsRate * 0.42, sr)];
 
@@ -282,6 +286,7 @@ export async function analyzeSignal(mono, sampleRate, opts = {}) {
     hpHi[0].run(x, A, len); hpHi[1].run(A, Hi, len);
     midHp.run(x, A, len); midLp.run(A, Mi, len);
     kHp.run(x, A, len); kShelf.run(A, K, len);
+    if (side) { sHp.run(side.subarray(start, start + len), A, len); sShelf.run(A, S, len); }
     dsLp[0].run(x, A, len); dsLp[1].run(A, B, len);
     let pk = wPeak[wf], lo = wLow[wf], mi = wMid[wf], hi = wHigh[wf];
     for (let i = 0; i < len; i++) {
@@ -297,7 +302,7 @@ export async function analyzeSignal(mono, sampleRate, opts = {}) {
       if (av > pk) pk = av; if (al > lo) lo = al; if (am > mi) mi = am; if (ah > hi) hi = ah;
       const f = g >> 7; // ONSET_HOP = 128
       eLo[f] += l * l; eMid[f] += m * m; eHi[f] += hh * hh;
-      blocks[(g / blockLen) | 0] += K[i] * K[i];
+      blocks[(g / blockLen) | 0] += side ? 2 * (K[i] * K[i] + S[i] * S[i]) : K[i] * K[i];
       if (g % dsFactor === 0) ds[dsN++] = B[i];
     }
     wPeak[wf] = pk; wLow[wf] = lo; wMid[wf] = mi; wHigh[wf] = hi;
@@ -307,8 +312,7 @@ export async function analyzeSignal(mono, sampleRate, opts = {}) {
   // --- loudness: K-weighted, 400 ms blocks (from 100 ms sub-blocks), absolute + relative gating
   const nb = Math.floor(n / blockLen), pow400 = [];
   for (let i = 0; i + 3 < nb; i++) pow400.push((blocks[i] + blocks[i + 1] + blocks[i + 2] + blocks[i + 3]) / (4 * blockLen));
-  const stereo = (opts.channels || 1) > 1 ? 2 : 1; // mono mix of a stereo file: count both channels
-  const lufs = p => -0.691 + 10 * Math.log10(stereo * p + 1e-20);
+  const lufs = p => -0.691 + 10 * Math.log10(p + 1e-20);
   let gated = pow400.filter(p => lufs(p) > -70);
   let loudnessDb = -70;
   if (gated.length) {
@@ -345,7 +349,22 @@ export async function analyzeSignal(mono, sampleRate, opts = {}) {
   let bpm = 0, beatOffset = 0, bpmConfidence = 0;
   const peakMax = wPeak.reduce((a, b) => (b > a ? b : a), 0);
   if (F > R * 4 && peakMax > 1e-4) {
-    let coarse = chooseMetricalLevel(on, R, coarseTempo(on, R));
+    // Beat-strength envelope: linear (not log) full-band energy flux makes the kick dominate, so off-beat
+    // bass lines and hats can't pass for the beat; a little log flux keeps kick-less music workable.
+    let sum = 0;
+    for (let i = 0; i < F; i++) sum += on[i];
+    const sm = new Float32Array(F), lin = new Float32Array(F);
+    let linSum = 0;
+    for (let i = 1; i < F; i++) {
+      const d = (eLo[i] + eMid[i] + eHi[i]) - (eLo[i - 1] + eMid[i - 1] + eHi[i - 1]);
+      if (d > 0) { lin[i] = d; linSum += d; }
+    }
+    const kl = F / (linSum || 1), ko = 0.25 / (sum / F || 1);
+    for (let i = 1; i < F - 1; i++) {
+      sm[i] = 0.25 * (lin[i - 1] * kl + on[i - 1] * ko) + 0.5 * (lin[i] * kl + on[i] * ko) + 0.25 * (lin[i + 1] * kl + on[i + 1] * ko);
+    }
+
+    let coarse = chooseMetricalLevel(sm, R, coarseTempo(on, R));
     if (pause) await pause();
     // Tag/producer BPM resolves octave errors (e.g. 87 vs 174) but never overrides the measurement.
     const hint = +opts.hintBpm;
@@ -359,10 +378,7 @@ export async function analyzeSignal(mono, sampleRate, opts = {}) {
     }
     while (coarse < 85) coarse *= 2;
     while (coarse > 175) coarse /= 2;
-    const zm = new Float32Array(F);
-    let mean = 0, sum = 0;
-    for (let i = 0; i < F; i++) { mean += on[i]; sum += on[i]; }
-    mean /= F;
+    const zm = new Float32Array(F), mean = sum / F;
     for (let i = 0; i < F; i++) zm[i] = on[i] - mean;
     const fine = refineTempo(zm, R, coarse);
     bpm = fine.bpm;
@@ -371,18 +387,8 @@ export async function analyzeSignal(mono, sampleRate, opts = {}) {
     bpm = Math.abs(bpm - r) < 0.05 ? r : Math.round(bpm * 100) / 100;
     if (pause) await pause();
 
-    // --- beat phase: offset maximising an onset sum along the grid. Linear (not log) full-band energy flux
-    // makes the kick dominate, so off-beat bass lines and hats don't pull the grid half a beat out.
-    const P = 60 * R / bpm, sm = new Float32Array(F), lin = new Float32Array(F);
-    let linSum = 0;
-    for (let i = 1; i < F; i++) {
-      const d = (eLo[i] + eMid[i] + eHi[i]) - (eLo[i - 1] + eMid[i - 1] + eHi[i - 1]);
-      if (d > 0) { lin[i] = d; linSum += d; }
-    }
-    const kl = F / (linSum || 1), ko = 0.25 / (sum / F || 1);
-    for (let i = 1; i < F - 1; i++) {
-      sm[i] = 0.25 * (lin[i - 1] * kl + on[i - 1] * ko) + 0.5 * (lin[i] * kl + on[i] * ko) + 0.25 * (lin[i + 1] * kl + on[i + 1] * ko);
-    }
+    // --- beat phase: the offset maximising beat strength along the grid
+    const P = 60 * R / bpm;
     let bestP = 0, bestS = -1;
     for (let p = 0; p < P; p += 0.25) {
       let s = 0;
@@ -422,7 +428,6 @@ export async function analyzeSignal(mono, sampleRate, opts = {}) {
     d -= Math.floor((d - (firstAudible - 0.25 * beat)) / bar) * bar;
     if (d < 0 && d > -0.03) d = 0; // a downbeat right at the start (decoder padding can put it a hair early)
     while (d < 0) d += bar;
-    if (opts.debug) opts.debug({ t0, firstAudible, score, down, attackP, bestP });
     beatOffset = Math.round(d * 10000) / 10000;
   }
 
@@ -446,9 +451,9 @@ export async function analyzeSignal(mono, sampleRate, opts = {}) {
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   self.onmessage = async ({ data }) => {
-    const { id, mono, sampleRate, channels, hintBpm } = data;
+    const { id, mono, side, sampleRate, hintBpm } = data;
     try {
-      const analysis = await analyzeSignal(mono, sampleRate, { channels, hintBpm });
+      const analysis = await analyzeSignal(mono, sampleRate, { side, hintBpm });
       const w = analysis.wave;
       self.postMessage({ id, ok: true, analysis }, [w.peak.buffer, w.low.buffer, w.mid.buffer, w.high.buffer]);
     } catch (e) {

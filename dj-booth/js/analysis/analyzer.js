@@ -13,16 +13,20 @@ let running = 0;
 const queue = [];
 let seq = 0;
 
-/** Mono mix in a fresh (transferable) buffer: never transfer an AudioBuffer's own channel memory. */
-function monoOf(buf) {
-  const n = buf.length, ch = buf.numberOfChannels, out = new Float32Array(n);
-  if (ch === 1) { out.set(buf.getChannelData(0)); return out; }
-  const k = 1 / ch;
-  for (let c = 0; c < ch; c++) {
+/**
+ * Mid (L+R)/2 and side (L-R)/2 in fresh, transferable buffers: never transfer an AudioBuffer's own channel
+ * memory. Side is null for mono sources; extra channels beyond two are folded into the mid signal.
+ */
+function midSide(buf) {
+  const n = buf.length, ch = buf.numberOfChannels, mid = new Float32Array(n);
+  if (ch === 1) { mid.set(buf.getChannelData(0)); return { mid, side: null }; }
+  const L = buf.getChannelData(0), R = buf.getChannelData(1), side = new Float32Array(n);
+  for (let i = 0; i < n; i++) { mid[i] = 0.5 * (L[i] + R[i]); side[i] = 0.5 * (L[i] - R[i]); }
+  for (let c = 2; c < ch; c++) {
     const d = buf.getChannelData(c);
-    for (let i = 0; i < n; i++) out[i] += d[i] * k;
+    for (let i = 0; i < n; i++) mid[i] += 0.5 * d[i];
   }
-  return out;
+  return { mid, side };
 }
 
 async function spawnWorker() {
@@ -54,8 +58,9 @@ function runInWorker(worker, job) {
     const onErr = e => { e.preventDefault?.(); done(); reject(Object.assign(new Error(e.message || 'worker failed'), { load: true })); };
     worker.addEventListener('message', onMsg);
     worker.addEventListener('error', onErr);
-    const mono = monoOf(job.buffer);
-    worker.postMessage({ id, mono, sampleRate: job.buffer.sampleRate, channels: job.buffer.numberOfChannels, hintBpm: job.hintBpm }, [mono.buffer]);
+    const { mid, side } = midSide(job.buffer);
+    worker.postMessage({ id, mono: mid, side, sampleRate: job.buffer.sampleRate, hintBpm: job.hintBpm },
+      side ? [mid.buffer, side.buffer] : [mid.buffer]);
   });
 }
 
@@ -63,8 +68,8 @@ let mainModule = null;
 async function runOnMainThread(job) {
   mainModule ||= await import(WORKER_URL.href);
   const pause = () => new Promise(r => setTimeout(r, 0));
-  return mainModule.analyzeSignal(monoOf(job.buffer), job.buffer.sampleRate,
-    { channels: job.buffer.numberOfChannels, hintBpm: job.hintBpm, pause });
+  const { mid, side } = midSide(job.buffer);
+  return mainModule.analyzeSignal(mid, job.buffer.sampleRate, { side, hintBpm: job.hintBpm, pause });
 }
 
 async function execute(job) {

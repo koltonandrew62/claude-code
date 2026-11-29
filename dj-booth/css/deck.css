@@ -51,7 +51,7 @@
 /* ------------------------------------------------------------------ body grid */
 .d-body {
   position: relative; flex: 1; min-height: 0; display: grid; gap: 4px 8px;
-  grid-template-columns: calc(var(--jog) + 6px) minmax(0, 1fr) 164px 30px;
+  grid-template-columns: calc(max(var(--jog), 76px) + 6px) minmax(0, 1fr) 164px 30px;
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas: "jog pads ctl tempo" "jog loop loop tempo";
 }
@@ -59,6 +59,8 @@
 .d-ctl { grid-area: ctl; display: flex; flex-direction: column; gap: 3px; align-items: stretch; }
 .d-ctl .grp > .ctl-btn { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: clip; }
 .d-loop { grid-area: loop; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+#app[data-decks="4"] .d-loop { flex-wrap: nowrap; overflow: hidden; gap: 8px; }
+#app[data-decks="4"] .d-loop .grp-cap { display: none; }
 .d-pads { grid-area: pads; display: flex; flex-direction: column; gap: 3px; min-height: 0; }
 .d-tempo { grid-area: tempo; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 0; }
 .grp { display: flex; align-items: center; gap: 2px; }
@@ -172,7 +174,17 @@
   #app[data-decks="4"] .deck .ctl-btn { min-height: 18px; padding: 3px 5px; }
   #app[data-decks="4"] .deck .d-trans .ctl-btn { min-height: 22px; }
   #app[data-decks="4"] .d-ov { height: 16px; }
+  #app[data-decks="4"] .d-head { min-height: 24px; }
+  #app[data-decks="4"] .d-bend { display: none; }
   #app[data-decks="4"] .d-ctl { gap: 2px; }
+}
+
+@media (min-width: 1100px) and (max-width: 1439px) {
+  #app[data-decks="4"] .d-body { grid-template-columns: calc(max(var(--jog), 72px) + 4px) minmax(0, 1fr) 140px 28px; gap: 3px 6px; }
+  #app[data-decks="4"] .d-padmode button { font-size: 7.5px; letter-spacing: 0; padding: 4px 0; }
+  #app[data-decks="4"] .d-ctl .ctl-btn { padding-left: 3px; padding-right: 3px; letter-spacing: .02em; }
+  #app[data-decks="4"] .d-ctl .ctl-btn.sq { min-width: 17px; }
+  #app[data-decks="4"] .d-keyshift { min-width: 13px; }
 }
 
 /* ------------------------------------------------------------------ stacked (< 1100 px): decks size to content */
@@ -193,4 +205,24 @@
   .d-head .d-flags { display: none; }
   .deck .ctl-btn { min-height: 28px; }
   .d-tempo .ctl-fader.v { min-height: 110px; }
+}
+
+/* Short desktop screens in 2-deck mode: the compact column template, with roomier sizes. */
+@media (min-width: 1100px) and (max-height: 860px) {
+  #app[data-decks="2"] .deck { padding: 8px 10px 10px; gap: 6px; }
+  #app[data-decks="2"] .d-body {
+    --jog: clamp(76px, min(calc(100cqh - 150px), 20cqw), 112px);
+    grid-template-columns: calc(max(var(--jog), 76px) + 6px) minmax(0, 1fr) 156px 34px;
+    grid-template-areas: "jog pads ctl tempo" "jog loop loop tempo"; grid-template-rows: minmax(0, 1fr) auto; gap: 4px 8px;
+  }
+  #app[data-decks="2"] .d-ctl { flex-direction: column; flex-wrap: nowrap; gap: 3px; }
+  #app[data-decks="2"] .d-loop { flex-wrap: nowrap; overflow: hidden; gap: 8px; }
+  #app[data-decks="2"] .d-loop .grp-cap { display: none; }
+  #app[data-decks="2"] .deck .d-trans .ctl-btn { min-height: 28px; }
+  #app[data-decks="2"] .d-ov { height: 24px; }
+  #app[data-decks="2"] .d-bend { display: none; }
+  #app[data-decks="2"] .d-padmode button { font-size: 8px; letter-spacing: .02em; padding: 4px 1px; }
+  #app[data-decks="2"] .d-ctl .ctl-btn { padding-left: 3px; padding-right: 3px; font-size: 8.5px; letter-spacing: .02em; }
+  #app[data-decks="2"] .d-ctl .ctl-btn.sq { min-width: 18px; }
+  #app[data-decks="2"] .d-keyshift { min-width: 13px; }
 }

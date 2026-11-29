@@ -34,7 +34,8 @@ import numpy as np
 SR = 44100
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, 'audio', 'demo')
-BITRATE = '128k'
+BITRATE = '160k'
+MAX_TRUE_PEAK = -0.6   # dBTP of the decoded MP3
 ARTIST = 'Afterhours Sessions'
 ALBUM = 'Afterhours Demo Crate'
 COMMENT = 'Original demo track made for Afterhours. Free to use in your mixes.'
@@ -1427,10 +1428,10 @@ def cover(i, hue, path, size=500):
             a = np.maximum(a, band(y - (0.2 + 0.1 * k) - 0.05 * np.sin(x * 2 * np.pi * (2 + k * 0.5) + k), 0.004))
     shade = 0.75 + 0.25 * (1 - y)
     img = bg[None, None, :] * (1 - a[..., None]) + (acc * shade[..., None]) * a[..., None]
-    # thin frame and grain keep it from looking computer-flat
+    # thin frame and a soft vignette keep it from looking computer-flat (no grain: it bloats the PNG)
     frame = np.maximum(band(np.maximum(np.abs(x - 0.5), np.abs(y - 0.5)) - 0.47, 0.0015), 0)
     img = img * (1 - 0.6 * frame[..., None]) + 0.6 * frame[..., None] * np.array([0.85, 0.83, 0.8])
-    img += rng.normal(0, 0.012, img.shape)
+    img *= (1.0 - 0.35 * np.clip(r - 0.3, 0, 1) ** 1.5)[..., None]
     write_png(path, (np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8))
 
 
@@ -1438,6 +1439,12 @@ def cover(i, hue, path, size=500):
 
 # Target level of each dry bus relative to the kick (dB, active-section RMS). Tracks can offset them.
 BALANCE = dict(kick=0.0, bass=-3.5, music=-7.0, lead=-9.5, drums=-8.5, fx=-13.0)
+
+
+def decode(path):
+    p = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-f', 'f32le', '-ac', '2', '-'], capture_output=True,
+                       check=True)
+    return np.frombuffer(p.stdout, np.float32).reshape(-1, 2).T.astype(np.float64)
 
 
 def render(i):
@@ -1460,7 +1467,7 @@ def render(i):
     spec['fn'](s)
     mix = s.mix(**mixargs)
     del s
-    out = master(mix)
+    out = master(mix, ceiling=-1.6)
     dur = out.shape[1] / SR
     os.makedirs(OUT_DIR, exist_ok=True)
     dst = os.path.join(OUT_DIR, spec['file'])
@@ -1476,9 +1483,15 @@ def render(i):
                '-metadata', f"genre={spec['genre']}", '-metadata', f'TBPM={bpm}',
                '-metadata', f"TKEY={spec['key']}", '-metadata', f'comment={COMMENT}',
                '-metadata', 'date=2026', '-metadata', f'track={i + 1}/{len(TRACKS)}', dst]
-        p = subprocess.run(cmd, input=np.ascontiguousarray(out.T).tobytes(), capture_output=True)
-        if p.returncode:
-            raise RuntimeError(p.stderr.decode())
+        # MP3 quantisation overshoots on transients: decode, measure the true peak, trim and re-encode if needed
+        for _ in range(4):
+            p = subprocess.run(cmd, input=np.ascontiguousarray(out.T).tobytes(), capture_output=True)
+            if p.returncode:
+                raise RuntimeError(p.stderr.decode())
+            tp = 20 * np.log10(true_peak(decode(dst)).max())
+            if tp <= MAX_TRUE_PEAK:
+                break
+            out *= db(MAX_TRUE_PEAK - tp - 0.1)
     print(f"[{i + 1}] {spec['title']}: {dur:.1f}s rendered in {time.time() - t0:.1f}s", flush=True)
     return dict(file=spec['file'], title=spec['title'], artist=ARTIST, genre=spec['genre'], bpm=bpm,
                 key=spec['camelot'], duration=round(dur, 2))

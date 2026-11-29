@@ -171,7 +171,7 @@ export async function openLibrary() {
     return a;
   }
 
-  function runAnalysis(id, buffer) {
+  function runAnalysis(id, buffer, priority = !!buffer) {
     if (inflight.has(id)) return inflight.get(id);
     const p = (async () => {
       try {
@@ -187,7 +187,7 @@ export async function openLibrary() {
             return null;
           }
         }
-        return await analyzeBuffer(id, buf, !!buffer);
+        return await analyzeBuffer(id, buf, priority);
       } catch (e) {
         console.warn('[library] analysis failed', id, e);
         return null;
@@ -363,6 +363,17 @@ export async function openLibrary() {
       }
       if (!track.duration) track.duration = buffer.duration;
       return { track, buffer, analysis };
+    },
+
+    /** Throw away the stored analysis and analyse again now. Resolves with the new Analysis. */
+    async reanalyze(id) {
+      if (!tracks.has(id)) throw new Error('Track not found in the library.');
+      if (inflight.has(id)) await inflight.get(id);
+      analysisCache.delete(id);
+      await del('analysis', id);
+      const a = await runAnalysis(id, null, true);
+      if (!a) throw new Error('the file could not be decoded');
+      return a;
     },
 
     /** Cached analysis for a track, or null if it hasn't been analysed yet (does not trigger analysis). */

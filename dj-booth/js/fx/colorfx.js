@@ -54,16 +54,16 @@ export function noiseBuffer(ctx) {
 export function reverbIR(ctx, seconds = 3, { bright = 0.5, predelay = 0.012 } = {}) {
   const sr = ctx.sampleRate, n = Math.round(sr * (seconds + predelay)), pre = Math.round(sr * predelay);
   const b = ctx.createBuffer(2, n, sr);
-  const k = Math.log(1000) / (seconds * sr);  // -60 dB at `seconds`
+  const fall = Math.exp(-Math.log(1000) / (seconds * sr));  // per-sample decay: -60 dB at `seconds`
+  const damp0 = 0.08 + 0.85 * bright, dampStep = (0.6 + 0.3 * bright) / (seconds * sr), onsetN = 0.008 * sr;
   for (let c = 0; c < 2; c++) {
     const d = b.getChannelData(c);
-    let lp = 0;
-    for (let i = pre; i < n; i++) {
-      const t = (i - pre) / sr;
-      const damp = clamp(0.08 + 0.85 * bright - t / seconds * (0.6 + 0.3 * bright), 0.03, 0.95);
+    let lp = 0, env = 1;
+    for (let i = pre, j = 0; i < n; i++, j++) {
+      const damp = clamp(damp0 - j * dampStep, 0.03, 0.95);
       lp += damp * ((Math.random() * 2 - 1) - lp);
-      const onset = Math.min(1, t / 0.008);
-      d[i] = lp * Math.exp(-k * (i - pre)) * onset;
+      d[i] = lp * env * (j < onsetN ? j / onsetN : 1);
+      env *= fall;
     }
     // sparse early reflections, different per side for width
     for (let r = 0; r < 6; r++) {

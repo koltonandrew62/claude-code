@@ -148,7 +148,7 @@ const fmtBeats = b => (b < 1 ? `1/${Math.round(1 / b)}` : String(b));
 const SETTINGS_GROUPS = [
   { title: 'Layout', rows: [
     { key: 'deckCount', label: 'Decks', type: 'seg', options: [opt(2, '2 decks'), opt(4, '4 decks')] },
-    { key: 'view', label: 'View', type: 'seg', options: [opt('mix', 'Mix'), opt('studio', 'Studio')], apply: v => bus.emit('view', { view: v }) },
+    { key: 'view', label: 'View', type: 'seg', options: [opt('mix', 'Mix'), opt('studio', 'Studio')] },
     { key: 'showTips', label: 'Show tips', type: 'toggle', hint: 'The hint bar about adding your own music.' },
   ] },
   { title: 'Waveforms', rows: [
@@ -189,7 +189,7 @@ const SETTINGS_GROUPS = [
 function settingRow(r, updaters) {
   const id = `set-${r.key}`;
   let ctl;
-  const set = v => { settings.set(r.key, v); r.apply?.(v); };
+  const set = v => settings.set(r.key, v);
   switch (r.type) {
     case 'toggle': {
       const b = h('button', { type: 'button', id, class: 'sw', role: 'switch', onclick: () => set(!settings.get(r.key)) }, h('i'));

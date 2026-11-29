@@ -458,16 +458,22 @@ export function createSampler(engine) {
   };
   sampler.setVolume(1);
 
-  // Render every built-in sound in parallel; a pad becomes playable as soon as its sound exists.
-  const sr = ctx.sampleRate;
-  sampler.ready = Promise.all(BUILTIN.flatMap((defs, bi) => defs.map(async (def, i) => {
-    try {
-      const buf = def.render ? await def.render(sr) : await render(sr, def.len, def.build);
-      const s = banks[bi][i];
-      if (!s.user) s.buffer = buf;
-    } catch (e) {
-      console.error(`[sampler] could not render "${def.name}"`, e);
+  // Render every built-in sound. Graph building runs on the main thread, so each sound
+  // is set up in its own task (keeps the UI responsive at startup); the renders
+  // themselves then run in parallel. A pad is playable as soon as its sound exists.
+  const sr = ctx.sampleRate, yieldTask = () => new Promise(r => setTimeout(r, 0));
+  sampler.ready = (async () => {
+    const jobs = [];
+    for (const [bi, defs] of BUILTIN.entries()) {
+      for (const [i, def] of defs.entries()) {
+        await yieldTask();
+        jobs.push((def.render ? def.render(sr) : render(sr, def.len, def.build)).then(buf => {
+          const s = banks[bi][i];
+          if (!s.user) s.buffer = buf;
+        }, e => console.error(`[sampler] could not render "${def.name}"`, e)));
+      }
     }
-  })));
+    await Promise.all(jobs);
+  })();
   return sampler;
 }

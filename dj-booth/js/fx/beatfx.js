@@ -420,6 +420,8 @@ export function createBeatFx(engine) {
   mx.channels.forEach((c, i) => { inserts[i] = new Insert(ctx, c.beatIn, c.beatOut, fxIn, fxOut); });
 
   let proc = null;  // {def, node, send, wet}
+  // Fade a processor in only once its (re)started LFO is running (SyncedLfo starts 10 ms ahead).
+  const LFO_START = () => ctx.currentTime + 0.012;
   let lastBpm = 0;
 
   const unit = {
@@ -467,7 +469,7 @@ export function createBeatFx(engine) {
       unit.on = b;
       if (b) proc.node.setTime(unit.beats, clock.beatSec());
       const at = proc.node.engage?.(b);
-      applyMix(at);
+      applyMix(b ? at ?? LFO_START() : at);
     },
     setOnMomentary(down) { unit.setOn(down); },
   };
@@ -506,7 +508,7 @@ export function createBeatFx(engine) {
     proc = { def, node, send, wet };
     node.setTime(unit.beats, clock.beatSec());
     node.setLevel(unit.level);
-    const at = unit.on ? node.engage?.(true) : undefined;
+    const at = unit.on ? node.engage?.(true) ?? LFO_START() : undefined;
     applyMix(at);
   }
 
