@@ -6,8 +6,16 @@ import { bus, toast } from '../core/bus.js';
 import { settings, DEFAULTS } from '../core/store.js';
 import { registry } from '../core/controls.js';
 import { h } from '../core/util.js';
+import { ICONS } from './icons.js';
+
+export const VERSION = '1.0';
+export const BUILD = '2026.11.29';
 
 let root = null;
+let library = null;      // set by the browser panel once the library is open
+
+/** Give the settings dialog the library (backup, restore, storage line). */
+export function setLibrary(lib) { library = lib || null; }
 let openDialog = null;   // {el, close}
 let openMenuEl = null;
 
@@ -184,7 +192,44 @@ const SETTINGS_GROUPS = [
   { title: 'MIDI', rows: [
     { key: 'midiMappings', label: 'Mappings', type: 'midi' },
   ] },
+  { title: 'Library', rows: [
+    { key: '_libBackup', label: 'Backup', type: 'libbackup', hint: 'Tags, cues, loops, crates and history. The audio files themselves are not included.' },
+    { key: '_libRestore', label: 'Restore', type: 'librestore', hint: 'Merge a backup into this library. Tracks are matched by file.' },
+    { key: '_libStorage', label: 'Storage', type: 'libstorage' },
+  ] },
+  { title: 'About', rows: [
+    { key: '_diag', label: 'Diagnostics', type: 'diag', hint: 'Copies a short technical report to the clipboard, handy for bug reports.' },
+    { key: '_about', label: 'Version', type: 'about' },
+  ] },
 ];
+
+const pad2 = n => String(n).padStart(2, '0');
+const fmtBytes = b => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(0, Math.round((b || 0) / 1e3))} KB`);
+
+async function backupLibrary(btn) {
+  if (!library?.exportBackup) { toast('The library is not available, so there is nothing to back up.', 'warn'); return; }
+  btn.disabled = true;
+  try {
+    const json = await library.exportBackup();
+    const d = new Date();
+    const name = `afterhours-backup-${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}.json`;
+    await saveFile(name, new Blob([json], { type: 'application/json' }));
+  } catch (e) { console.error('[backup]', e); toast(`Backup failed: ${e?.message || e}`, 'error'); }
+  btn.disabled = false;
+}
+
+async function restoreLibrary(file) {
+  if (!file) return;
+  if (!library?.importBackup) { toast('The library is not available right now.', 'warn'); return; }
+  try {
+    const r = await library.importBackup(await file.text());
+    const parts = [`${r?.updated ?? 0} tracks updated`];
+    if (r?.cratesAdded) parts.push(`${r.cratesAdded} crate${r.cratesAdded > 1 ? 's' : ''} added`);
+    if (r?.history) parts.push(`${r.history} history entries`);
+    if (r?.unmatched) parts.push(`${r.unmatched} not in this library (add those files, then restore again)`);
+    toast(`Backup restored: ${parts.join(', ')}.`, 'ok');
+  } catch (e) { console.error('[restore]', e); toast(`Could not restore that backup: ${e?.message || e}`, 'error'); }
+}
 
 function settingRow(r, updaters) {
   const id = `set-${r.key}`;
@@ -231,6 +276,34 @@ function settingRow(r, updaters) {
       const inp = h('input', { id, class: 'inp', type: 'text', maxlength: 40, onchange: () => set(inp.value.trim() || DEFAULTS[r.key]) });
       updaters.push(() => { if (document.activeElement !== inp) inp.value = settings.get(r.key); });
       ctl = inp; break;
+    }
+    case 'libbackup': {
+      const b = h('button', { type: 'button', id, class: 'ctl-btn', onclick: () => backupLibrary(b) }, 'Back up library');
+      ctl = b; break;
+    }
+    case 'librestore': {
+      const inp = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => { restoreLibrary(inp.files?.[0]); inp.value = ''; } });
+      ctl = h('div', null, h('button', { type: 'button', id, class: 'ctl-btn', onclick: () => inp.click() }, 'Restore from backup…'), inp); break;
+    }
+    case 'libstorage': {
+      const out = h('span', { id, class: 'set-out num' }, library?.storageInfo ? 'Checking…' : 'Not available');
+      if (library?.storageInfo) {
+        Promise.resolve().then(() => library.storageInfo()).then(i => {
+          if (!i) { out.textContent = 'Not available in this browser'; return; }
+          const used = i.usage != null ? fmtBytes(i.usage) : '?';
+          out.textContent = `${used}${i.quota ? ` of ${fmtBytes(i.quota)}` : ''} used · ${i.persisted ? 'persistent' : 'may be cleared by the browser'}`;
+        }).catch(() => { out.textContent = 'Not available in this browser'; });
+      }
+      ctl = out; break;
+    }
+    case 'diag': {
+      ctl = h('button', { type: 'button', id, class: 'ctl-btn', onclick: () => { bus.emit('diagnostics:copy'); toast('Diagnostics copied. Paste them into your bug report.', 'ok'); } }, 'Copy diagnostics');
+      break;
+    }
+    case 'about': {
+      ctl = h('div', { class: 'set-about' }, h('span', { id, class: 'set-out num' }, `Afterhours ${VERSION} · build ${BUILD}`),
+        h('button', { type: 'button', class: 'ctl-btn sm', onclick: () => openAbout() }, 'About'));
+      break;
     }
     case 'midi': {
       const list = h('div', { class: 'midi-maps' });
@@ -279,7 +352,7 @@ async function openSettings() {
   const off = settings.on('*', refresh);
   refresh();
   dialog({ title: 'Settings', cls: 'dlg-settings', body: h('div', { class: 'set-wrap' }, nav, scroller),
-    footer: [reset, h('span', { class: 'set-saved' }, 'Changes apply immediately and are saved on this device.'),
+    footer: [reset, h('span', { class: 'set-saved' }, h('span', { class: 'set-ver num' }, `v${VERSION} · ${BUILD}`), 'Changes apply right away and are saved on this device.'),
       h('button', { type: 'button', class: 'ctl-btn primary', autofocus: true, onclick: () => closeDialog() }, 'Done')],
     onClose: off });
 }
@@ -298,10 +371,61 @@ function openShortcuts(keymap) {
 function firstRunHint() {
   if (!settings.get('showTips') || root.querySelector('.hint')) return;
   const bar = h('div', { class: 'hint', role: 'note' },
-    h('span', null, h('b', null, 'Your music: '), 'drop audio files onto the library (or a deck), or use ', h('b', null, 'Add music'), '. Press ', h('kbd', null, '?'), ' for shortcuts.'),
+    h('span', { class: 'hint-ico' }, h('i')),
+    h('span', null, h('b', null, 'Two demo tracks are ready. Press play and have a go.'), h('br'),
+      'Drop your own music on the library, or use ', h('b', null, 'Add music'), '. ', h('kbd', null, '?'), ' lists shortcuts.'),
     h('button', { type: 'button', class: 'ctl-btn sm', onclick: () => { settings.set('showTips', false); bar.remove(); } }, 'Got it'));
+  bar.querySelector('.hint-ico').innerHTML = ICONS.info;
   root.append(bar);
   settings.on('showTips', v => { if (!v) bar.remove(); });
+}
+
+function openAbout() {
+  dialog({ title: 'About', cls: 'dlg-about', body: h('div', { class: 'about' },
+    h('div', { class: 'about-mark' }, h('span', { class: 'wordmark' }, 'AFTERHOURS')),
+    h('p', { class: 'about-ver num' }, `Afterhours ${VERSION}`, h('span', null, ` · build ${BUILD}`)),
+    h('p', { class: 'about-lede' }, 'A four-deck DJ booth and a little studio for making the tracks you play, right in the browser.'),
+    h('p', { class: 'about-credits' }, 'Made with care by the Afterhours crew: engine, effects, library, studio and interface. Demo music is original and bundled with the app. Type set in Inter and JetBrains Mono.'),
+    h('p', { class: 'about-small' }, 'No accounts, no tracking. Your music stays on this device.')) });
+}
+
+// ------------------------------------------------------------------ tooltips
+// One styled tooltip for every [title] in the app. A trailing "[keys]" in a title is shown as key caps,
+// so buttons can say what they do and how to do it from the keyboard.
+function mountTooltips() {
+  const tipEl = h('div', { class: 'tip', role: 'tooltip', hidden: true });
+  root.append(tipEl);
+  let target = null, timer = 0;
+  const hide = () => {
+    clearTimeout(timer); timer = 0;
+    if (target) { if (!target.getAttribute('title') && target._tip) target.setAttribute('title', target._tip); target = null; }
+    tipEl.hidden = true;
+  };
+  const show = () => {
+    if (!target?.isConnected) return;
+    const text = target._tip || '';
+    const m = /^(.*?)\s*\[([^\]]+)\]$/.exec(text);
+    tipEl.replaceChildren(h('span', null, m ? m[1] : text), ...(m ? [h('span', { class: 'tip-keys' }, m[2].split(/\s+or\s+/).map((k, i) => [i ? h('span', { class: 'tip-or' }, 'or') : null, h('kbd', null, k)]))] : []));
+    tipEl.hidden = false;
+    const r = target.getBoundingClientRect(), t = tipEl.getBoundingClientRect();
+    let x = r.left + r.width / 2 - t.width / 2, y = r.top - t.height - 6;
+    if (y < 4) y = r.bottom + 6;
+    tipEl.style.left = Math.round(Math.max(4, Math.min(x, innerWidth - t.width - 4))) + 'px';
+    tipEl.style.top = Math.round(y) + 'px';
+  };
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType === 'touch') return;
+    const el = e.target.closest?.('[title]');
+    if (!el || el === target) return;
+    hide();
+    const text = el.getAttribute('title');
+    if (!text) return;
+    target = el; el._tip = text; el.setAttribute('title', '');
+    timer = setTimeout(show, 450);
+  });
+  document.addEventListener('pointerout', e => { if (target && !target.contains(e.relatedTarget)) hide(); });
+  document.addEventListener('pointerdown', hide, true);
+  window.addEventListener('blur', hide);
 }
 
 function fatal(title, msg) {
@@ -311,11 +435,12 @@ function fatal(title, msg) {
 export function mountOverlays(el) {
   root = el;
   mountToasts();
+  mountTooltips();
   const keys = new Set(SETTINGS_GROUPS.flatMap(g => g.rows.map(r => r.key)));
   const missing = Object.keys(DEFAULTS).filter(k => !keys.has(k));
   if (missing.length) console.error('[settings] keys without a control:', missing);
   return {
-    openSettings, openShortcuts, firstRunHint, fatal, dialog, openMenu, closeMenu, saveFile, canSave,
+    openSettings, openShortcuts, openAbout, firstRunHint, fatal, dialog, openMenu, closeMenu, saveFile, canSave,
     isOpen: () => !!openDialog,
   };
 }

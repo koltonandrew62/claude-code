@@ -15,6 +15,7 @@ import { h, setText, setClass, onFrame, fmtTime, clamp, debounce, HOTCUE_COLORS 
 import { bus, toast } from '../core/bus.js';
 import { settings } from '../core/store.js';
 import { parseKey } from '../analysis/library.js';
+import { setLibrary } from './overlays.js';
 
 export const TRACK_MIME = 'application/x-afterhours-track';
 const ROW_H = 24, HEAD_H = 24, OVERSCAN = 4;
@@ -150,6 +151,7 @@ const confirmBox = (title, text, okLabel) => dialog({ title, okLabel, danger: tr
 
 export function mountBrowser(root, library, engine) {
   root.classList.add('br');
+  setLibrary(library);   // settings → Library (backup / restore / storage)
   const widths = Object.assign(Object.fromEntries(COLS.map(c => [c.key, c.w])), local.get(WIDTHS_KEY, {}));
   let sort = local.get(SORT_KEY, null);                  // {key, dir: 1|-1} | null = natural order
   let prepare = local.get(PREP_KEY, []);
@@ -351,8 +353,11 @@ export function mountBrowser(root, library, engine) {
     cells[1].append(img);
     cells[8].className += ' br-stars';
     cells[8].append(...[1, 2, 3, 4, 5].map(n => h('i', { dataset: { star: n } }, '★')));
+    const warn = h('span', { class: 'br-warn', 'aria-hidden': 'true' }, '!');
+    const ttl = h('span', { class: 'br-ttl' });
+    cells[2].append(warn, ttl);
     const el = h('div', { class: 'br-row', role: 'row', draggable: 'true' }, cells);
-    const r = { el, cells, img, id: null, idx: -1, art: null };
+    const r = { el, cells, img, warn, ttl, id: null, idx: -1, art: null };
     body.append(el);
     pool.push(r);
     return r;
@@ -367,7 +372,13 @@ export function mountBrowser(root, library, engine) {
     setText(c[0], String(idx + 1));
     const art = t.artworkUrl || null;
     if (r.art !== art) { r.art = art; if (art) r.img.src = art; else r.img.removeAttribute('src'); setClass(c[1], 'has-art', !!art); }
-    setText(c[2], t.title || t.fileName || 'Untitled');
+    setText(r.ttl, t.title || t.fileName || 'Untitled');
+    const problem = t.fileMissing ? 'The audio file is no longer stored. Add the file again to play it.'
+      : t.unplayable ? 'This file could not be decoded, so it cannot be played.'
+        : t.analysisError ? `Analysis failed (${t.analysisError}). It still plays; right-click → Re-analyse to try again.` : '';
+    setClass(r.el, 'has-problem', !!problem);
+    setClass(r.el, 'is-dead', !!(t.fileMissing || t.unplayable));
+    if (r.warn.title !== problem) { r.warn.title = problem; c[2].title = problem; }
     setText(c[3], t.artist || '');
     setText(c[4], t.bpm ? t.bpm.toFixed(1) : t.analyzed ? '—' : '');
     const kc = t.key?.camelot;
@@ -383,7 +394,7 @@ export function mountBrowser(root, library, engine) {
     setText(c[11], t.comment || '');
     setClass(r.el, 'is-odd', idx & 1);   // stripe by list index, not pool slot, so stripes scroll with rows
     setClass(r.el, 'is-sel', t.id === selected);
-    setClass(r.el, 'is-analyzing', !t.analyzed);
+    setClass(r.el, 'is-analyzing', !t.analyzed && !t.analysisError && !t.unplayable && !t.fileMissing);
     setClass(r.el, 'is-played', t.playCount > 0);
     const deck = onDeck.indexOf(t.id);
     setClass(r.el, 'on-deck', deck >= 0);
@@ -543,7 +554,7 @@ export function mountBrowser(root, library, engine) {
       { label: 'Edit tags…', action: () => editTags(id) },
       { swatches: [{ color: null, title: 'No colour', action: () => library.updateTrack(id, { color: null }) },
         ...HOTCUE_COLORS.map(c => ({ color: c, title: `Colour ${c}`, action: () => library.updateTrack(id, { color: c }) }))] },
-      typeof library.reanalyze === 'function' ? { label: 'Re-analyse', disabled: !t?.analyzed, action: () => reanalyse(id) } : null,
+      typeof library.reanalyze === 'function' ? { label: 'Re-analyse', disabled: !t || t.fileMissing, action: () => reanalyse(id) } : null,
       '-',
       { label: 'Remove from library…', danger: true, action: () => removeTrack(id) },
     ].filter(Boolean);
@@ -602,7 +613,7 @@ export function mountBrowser(root, library, engine) {
   function renderInfo() {
     const t = selected && library.get(selected);
     if (!t) {
-      info.replaceChildren(h('div', { class: 'br-info-empty' }, 'Select a track to see its details. Double-click or press Enter to load it onto the first stopped deck.'));
+      info.replaceChildren(h('div', { class: 'br-info-empty' }, 'Pick a track to see its details here. Double-click it, or press Enter, to load it onto the first stopped deck.'));
       return;
     }
     const art = t.artworkUrl ? h('img', { class: 'br-info-art', src: t.artworkUrl, alt: '' })

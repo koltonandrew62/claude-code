@@ -18,7 +18,7 @@
 /* ---------------- tree */
 .br-tree { min-height: 0; overflow-y: auto; border-right: 1px solid var(--line); padding: 6px 0; scrollbar-width: thin; scrollbar-color: var(--bg-4) transparent; }
 .br-tree-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 4px;
-  font: 600 var(--fs-xs)/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+  font: 600 var(--fs-xs)/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
 .br-tree-head:first-child { padding-top: 2px; }
 .br-tree-add { width: 18px; height: 18px; border: 1px solid var(--line-2); border-radius: 3px; background: transparent; color: var(--text-2);
   font: 500 13px/1 var(--font-ui); cursor: pointer; padding: 0; }
@@ -60,7 +60,8 @@
 .br-head, .br-row { display: grid; grid-template-columns: var(--cols); min-width: var(--tablew); }
 .br-head { position: sticky; top: 0; z-index: 2; height: 24px; background: var(--bg-2); border-bottom: 1px solid var(--line); }
 .br-hcell { position: relative; display: flex; align-items: center; gap: 4px; padding: 0 6px; min-width: 0; cursor: pointer;
-  font: 600 var(--fs-xs)/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); user-select: none; }
+  font: 600 var(--fs-sm)/1 var(--font-ui); color: var(--text-2); user-select: none; transition: color .12s; }
+.br-hcell:hover { color: var(--text-0); }
 .br-hcell.r { justify-content: flex-end; }
 .br-hcell:hover { color: var(--text-0); }
 .br-hcell.is-sorted { color: var(--text-0); }
@@ -88,7 +89,13 @@
 .br-row.on-deck .c-idx { color: var(--deck); font-weight: 700; }
 .br-row.on-deck .c-idx::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--deck);
   margin-right: 4px; vertical-align: 1px; }
-.c-title { color: var(--text-0); font-weight: 500; }
+.c-title { color: var(--text-0); font-weight: 500; display: flex; align-items: center; gap: 6px; }
+.br-ttl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.br-warn { display: none; flex: none; width: 14px; height: 14px; border-radius: 50%; font: 700 10px/14px var(--font-ui); text-align: center;
+  color: #0b0c0e; background: var(--yellow); cursor: help; }
+.br-row.has-problem .br-warn { display: inline-block; }
+.br-row.is-dead .br-warn { background: var(--red); }
+.br-row.is-dead .c-title .br-ttl, .br-row.is-dead .c-artist { color: var(--text-3); text-decoration: line-through; text-decoration-color: rgba(255,255,255,.18); }
 .br-row.is-played .c-title { color: var(--text-1); }
 .c-art { padding: 0 2px; height: 22px; }
 .c-art img { display: block; width: 20px; height: 20px; border-radius: 2px; object-fit: cover; background: var(--bg-3); }
@@ -130,9 +137,9 @@
 .br-info-big span { display: flex; flex-direction: column; gap: 2px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 3px;
   padding: 4px 6px; font-size: 12px; color: var(--text-0); }
 .br-info-big span.key-match { color: var(--green); }
-.br-info-big small { font: 600 8px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.br-info-big small { font: 600 10px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
 .br-info-tags { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; margin: 0; font-size: 10.5px; }
-.br-info-tags dt { color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; font-size: 8.5px; padding-top: 2px; }
+.br-info-tags dt { color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; font-size: 10px; padding-top: 2px; }
 .br-info-tags dd { margin: 0; color: var(--text-1); word-break: break-word; }
 .br-info-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .br-info-actions .ctl-btn { flex: 1 1 auto; padding: 5px 6px; }
@@ -155,7 +162,7 @@
 .br-menu-item:hover:not(:disabled), .br-menu-item:focus-visible { background: var(--bg-4); color: var(--text-0); }
 .br-menu-item:disabled { color: var(--text-3); cursor: default; }
 .br-menu-item.danger { color: #ff8080; }
-.br-menu-hint { font-size: 9.5px; color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; }
+.br-menu-hint { font-size: 10px; color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; }
 .br-menu-item.has-sub::after { content: ""; border: 3.5px solid transparent; border-left: 4px solid var(--text-2); border-right-width: 0; }
 .br-submenu { display: none; position: absolute; left: 100%; top: -4px; margin-left: 2px; }
 .br-menu.subs-left .br-submenu { left: auto; right: 100%; margin: 0 2px 0 0; }

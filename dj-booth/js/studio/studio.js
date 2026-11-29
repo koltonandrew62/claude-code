@@ -14,6 +14,11 @@ import { INSTRUMENTS, KITS, variationName, variationCount, levelOf } from './dru
 import { PRESETS, presetIndex } from './synth.js';
 import { newProject, normalizeProject, applyKit, randomize, clonePattern, songSteps, PATTERN_NAMES, MAX_STEPS } from './project.js';
 import { createGraph, Sequencer, renderSteps, bounceSteps, stepDur } from './sequencer.js';
+import { GROOVES, grooveParts } from './grooves.js';
+import { Arp, snap, chordFor, transposeNote, sameKey, keyName } from './fit.js';
+import { CHOP_BASE } from './sampleinst.js';
+import { mountSamplePanel } from './sampleui.js';
+import { mountPlayAlong } from './playalong.js';
 
 const STORE_KEY = 'afterhours.studio.project.v1';
 const PAGE = 16;
@@ -42,19 +47,23 @@ async function saveFile(filename, blob) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-export function mountStudio(root, engine, library) {
+/** sampler (optional): the DJ sampler from fx/sampler.js, so its pads can become a sample instrument. */
+export function mountStudio(root, engine, library, sampler = null) {
   const ctx = engine.ctx;
   const saved = loadSaved(settings.get('studioBpm'));
   let project = saved || newProject(settings.get('studioBpm'));
   if (!saved) project.synth.preset = PRESETS[presetIndex(settings.get('synthPreset'))].name;
   const graph = createGraph(ctx, engine.inputs.studio, project);
-  const seq = new Sequencer(graph, () => project);
+  const seq = new Sequencer(graph, () => project, info => arpClock(info));
+  const arp = new Arp();
   const pat = () => project.patterns[project.current];
 
   let shown = false, page = 0, clipboard = null;
-  let recArmed = false, takeOpen = false, quantize = true, target = 'synth', keysInMix = false;
+  let recArmed = false, takeOpen = false, target = 'synth', keysInMix = false;
   const undo = [];
-  const pending = new Map();   // live note -> recording in progress
+  const pending = new Map();   // live input note -> recording in progress
+  const sounding = new Map();  // live input note -> pitches it started (after scale lock / chords)
+  const pitchCount = new Map(); // pitch -> how many held inputs sound it
   const lit = new Set();       // notes currently held (any source) for the piano display
   const kbHeld = new Map();    // key code -> note (computer keyboard)
   let lastVel = 0.8;
@@ -202,24 +211,38 @@ export function mountStudio(root, engine, library) {
   const modKnob = knob({ id: 'studio.mod', label: 'Mod', min: 0, max: 1, value: 0, def: 0, size: 'sm', fmt: pct, onChange: v => graph.synth.setMod(v) });
   const octVal = h('span', { class: 'st-oct-val num' });
   const octave = d => { project.synth.octave = clamp(project.synth.octave + d, -3, 3); changed(); renderKeys(); };
-  const susBtn = button({ id: 'studio.sustain', label: 'Sus', mode: 'toggle', cls: 'outline', color: 'var(--accent)', title: 'Sustain (or use your sustain pedal)', onToggle: on => graph.synth.setSustain(on) });
+  const setSustain = on => { graph.synth.setSustain(on); graph.sampler.setSustain(on); };
+  const susBtn = button({ id: 'studio.sustain', label: 'Sus', mode: 'toggle', cls: 'outline', color: 'var(--accent)', title: 'Sustain (or use your sustain pedal)', onToggle: on => setSustain(on) });
+  const instSeg = segmented({ id: 'studio.inst', aria: 'Instrument', options: [{ value: 'synth', label: 'Synth', title: 'Play the synth presets' }, { value: 'sample', label: 'Sample', title: 'Play an uploaded or grabbed sound across the keys' }],
+    value: project.inst, onChange: v => { graph.inst(project).allNotesOff(); project.inst = v; changed(); renderInst(); } });
   const targetSeg = segmented({ id: 'studio.target', aria: 'Keys play', options: [{ value: 'synth', label: 'Synth', title: 'Keys play the synth' }, { value: 'drums', label: 'Drums', title: 'Keys play the drum rows (C = kick, D = snare, D# = clap, F# = hat …)' }],
     value: target, onChange: v => { target = v; renderKeys(); } });
   const mixBtn = button({ id: 'studio.keysInMix', label: 'Keys in Mix', mode: 'toggle', cls: 'outline', color: 'var(--accent)', title: 'Keep your MIDI keyboard playing the synth while the MIX view is open',
     onToggle: on => { keysInMix = on; } });
-  const quantBtn = button({ id: 'studio.quantize', label: 'Quant 1/16', mode: 'toggle', on: true, cls: 'outline', color: 'var(--accent)', title: 'Snap recorded notes to 16ths', onToggle: on => { quantize = on; } });
+  const quantSeg = segmented({ id: 'studio.quantize', aria: 'Record quantize', options: [[0, 'Off'], [2, '1/8'], [1, '1/16'], [0.5, '1/32']].map(([v, l]) => ({ value: v, label: l, title: v ? `Snap recorded notes to ${l} notes` : 'Record exactly as played' })),
+    value: project.fit.quant, onChange: v => { project.fit.quant = v; autosave(); } });
+  const qStrength = knob({ id: 'studio.quantize.strength', label: '', aria: 'Quantize strength', min: 0, max: 1, value: project.fit.qStrength, def: 1, size: 'sm', fmt: v => `Strength ${Math.round(v * 100)}%`,
+    onChange: v => { project.fit.qStrength = v; autosave(); } });
   const clearNotes = button({ label: 'Clear notes', title: 'Remove all notes from this pattern', onPress: () => { pushUndo(); pat().notes = []; renderRoll(); changed(); } });
   const midiLed = h('i', { class: 'st-led' });
   const midiText = h('span', { class: 'st-midi-text' });
   const bendBar = h('i', { class: 'st-bendbar' }), modBar = h('i', { class: 'st-modbar' });
 
-  const synthPanel = h('div', { class: 'st-synth' },
+  const synthGroup = h('div', { class: 'st-synth-group' },
     h('div', { class: 'st-bar' },
-      h('span', { class: 'st-lbl' }, 'Sound'),
       button({ id: 'studio.preset.prev', label: '◀', cls: 'st-arrow', title: 'Previous preset ([)', onPress: () => stepPreset(-1) }).el,
       presetSel,
       button({ id: 'studio.preset.next', label: '▶', cls: 'st-arrow', title: 'Next preset (])', onPress: () => stepPreset(1) }).el),
-    h('div', { class: 'st-knobrow' }, ...Object.values(synthKnobs).map(k => k.el), modKnob.el),
+    h('div', { class: 'st-knobrow' }, ...Object.values(synthKnobs).map(k => k.el), modKnob.el));
+  const samplePanel = mountSamplePanel({
+    ctx, engine, library, sampler, graph, get: () => project, changed: () => changed(), onInst: () => renderInst(),
+    // slices start at C2: shift the on-screen keys down an octave so they reach them
+    onMode: m => { if (m === 'chop' && project.synth.octave === 0) octave(-1); },
+    dialog: (title, body, ok, onOk) => confirmBox(title, body, ok, onOk),
+  });
+  const synthPanel = h('div', { class: 'st-synth' },
+    h('div', { class: 'st-bar' }, h('span', { class: 'st-lbl' }, 'Sound'), instSeg.el),
+    synthGroup, samplePanel.el,
     h('div', { class: 'st-bar' },
       h('span', { class: 'st-lbl' }, 'Octave'),
       button({ label: '−', cls: 'st-mini', title: 'Octave down (Z)', onPress: () => octave(-1) }).el, octVal,
@@ -234,7 +257,7 @@ export function mountStudio(root, engine, library) {
   const rollInfo = h('span', { class: 'st-roll-info num' });
   const rollBox = h('div', { class: 'st-roll' }, roll, rollHead);
   const rollPanel = h('div', { class: 'st-rollpanel' },
-    h('div', { class: 'st-bar' }, h('span', { class: 'st-lbl' }, 'Notes'), rollInfo, h('div', { class: 'st-spacer' }), quantBtn.el,
+    h('div', { class: 'st-bar' }, h('span', { class: 'st-lbl' }, 'Notes'), rollInfo, h('div', { class: 'st-spacer' }), h('span', { class: 'st-lbl' }, 'Rec quantize'), quantSeg.el, qStrength.el,
       button({ label: 'Undo', title: 'Undo (Ctrl+Z)', onPress: () => doUndo() }).el, clearNotes.el),
     rollBox);
 
@@ -258,8 +281,12 @@ export function mountStudio(root, engine, library) {
   const songInfo = h('span', { class: 'st-song-info num' });
   const songBtn = button({ id: 'studio.song', label: 'Song mode', mode: 'toggle', cls: 'outline', color: 'var(--accent)', title: 'Play the chain instead of looping one pattern',
     on: project.songMode, onToggle: on => { project.songMode = on; changed(); if (seq.playing) { stop(); play(); } } });
-  const songPanel = h('div', { class: 'st-song' },
-    h('div', { class: 'st-bar' }, h('span', { class: 'st-lbl' }, 'Song'), songInfo, h('div', { class: 'st-spacer' }), songBtn.el),
+  const playAlong = mountPlayAlong({
+    ctx, library, graph, get: () => project, changed: () => changed(), setBpm: b => setBpm(b), setKey: (k, fromBacking) => setKey(k, fromBacking),
+    restart: () => { if (seq.playing && !seq.clockOnly) { stop(); play(); } }, loadGroove: i => loadGroove(i), fitNotes: () => fitNotes(), arpChanged: () => arpChanged(),
+  });
+  const songBody = h('div', { class: 'st-song-body' },
+    h('div', { class: 'st-bar' }, songInfo, h('div', { class: 'st-spacer' }), songBtn.el),
     songList,
     button({ label: '+ Add pattern', cls: 'st-add', title: 'Append the current pattern to the song', onPress: () => {
       if (project.song.length >= 64) return; project.song.push({ p: project.current, n: 1 }); renderSong(); changed();
@@ -268,6 +295,10 @@ export function mountStudio(root, engine, library) {
     h('div', { class: 'st-project' },
       h('span', { class: 'st-lbl' }, 'Project'), nameIn,
       h('div', { class: 'st-group' }, newBtn.el, saveBtn.el, loadBtn.el, fileIn)));
+  const tabSeg = segmented({ id: 'studio.sidetab', aria: 'Side panel', options: [{ value: 'play', label: 'Play along' }, { value: 'song', label: 'Song · Project' }], value: 'play',
+    onChange: v => { playAlong.el.hidden = v !== 'play'; songBody.hidden = v !== 'song'; } });
+  songBody.hidden = true;
+  const songPanel = h('div', { class: 'st-song' }, tabSeg.el, playAlong.el, songBody);
 
   root.append(transport,
     h('div', { class: 'st-main' }, h('div', { class: 'st-drums' }, kitBar, grid), songPanel),
@@ -288,7 +319,43 @@ export function mountStudio(root, engine, library) {
   function setBpm(b) {
     const v = Math.round(clamp(b, 60, 200) * 10) / 10;
     if (v === project.bpm) return;
-    project.bpm = v; renderTransport(); renderSong(); autosave();
+    project.bpm = v; graph.setBackingRate(v); renderTransport(); renderSong(); playAlong.render(); autosave();
+  }
+
+  /** Set the Studio key. Parts follow it when "Follow key" is on. */
+  function setKey(k, fromBacking) {
+    const f = project.fit;
+    if (!fromBacking) f.keyAuto = false;
+    f.key = { pc: k.pc, scale: k.scale };
+    if (f.followKey) project.patterns.forEach(P => {
+      if (P.notes.length && P.key && !sameKey(P.key, f.key)) { P.notes.forEach(n => { n.n = clamp(transposeNote(n.n, P.key, f.key), 0, 127); }); P.key = { ...f.key }; }
+    });
+    changed(); playAlong.render(); renderRoll();
+  }
+  function fitNotes() {
+    const P = pat(), f = project.fit;
+    if (!P.notes.length) return toast('This pattern has no notes yet');
+    pushUndo();
+    if (P.key && !sameKey(P.key, f.key)) P.notes.forEach(n => { n.n = clamp(transposeNote(n.n, P.key, f.key), 0, 127); });
+    else P.notes.forEach(n => { n.n = snap(n.n, f.key); });
+    P.key = { ...f.key };
+    renderRoll(); changed(); toast(`Notes fitted to ${keyName(f.key)}`, 'ok');
+  }
+  /** Copy a preset groove into the current pattern: drums + its main part, kit, tempo, key and sound. */
+  function loadGroove(i) {
+    const g = GROOVES[i]; if (!g) return;
+    pushUndo();
+    const parts = grooveParts(g), P = pat();
+    P.steps = parts.steps; P.drums = parts.drums;
+    P.notes = (g.main === 'bass' ? parts.bass : parts.chords).map(n => ({ ...n }));
+    P.key = { ...g.key };
+    applyKit(project, g.kit);
+    project.swing = g.swing; project.inst = 'synth';
+    project.synth.preset = g.main === 'bass' ? g.bassPreset : g.chordPreset; project.synth.chorus = null; project.synth.reverb = null; project.synth.octave = 0;
+    setBpm(g.bpm);
+    project.fit.key = { ...g.key };
+    changed(); renderAll();
+    toast(`${g.name} groove loaded into pattern ${PATTERN_NAMES[project.current]}`, 'ok');
   }
 
   function setKit(i) {
@@ -329,6 +396,7 @@ export function mountStudio(root, engine, library) {
 
   function play() {
     engine.resume();
+    if (seq.clockOnly) seq.stop();
     let at;
     const mt = project.syncDj && engine.masterTempo();
     if (mt) {
@@ -342,10 +410,10 @@ export function mountStudio(root, engine, library) {
     seq.stop(); closeTake();
     if (recArmed) { recArmed = false; recBtn.setOn(false); }
   }
-  function togglePlay() { if (seq.playing) stop(); else play(); }
+  function togglePlay() { if (seq.playing && !seq.clockOnly) stop(); else play(); }
   function toggleRec() {
     recArmed = !recArmed; recBtn.setOn(recArmed);
-    if (recArmed && !seq.playing) play();
+    if (recArmed && (!seq.playing || seq.clockOnly)) play();
     if (!recArmed) closeTake();
   }
   function closeTake() {
@@ -390,31 +458,108 @@ export function mountStudio(root, engine, library) {
   function flashRow(r) { const n = rowUi[r].name; n.classList.remove('is-hit'); void n.offsetWidth; n.classList.add('is-hit'); }
 
   // ---------- note input (MIDI, keyboard, mouse all land here)
+  // Drums mode + chopped sample: keys act as pads, slice 1, 2, 3 … from the first key of each
+  // source (MIDI from C2, computer keys from A, on-screen piano from its lowest key).
+  const chopPads = new Map();
+  function chopPad(note, src) {
+    const base = src === 'kb' ? 60 : src === 'mouse' ? PIANO_LOW : CHOP_BASE, n = Math.max(1, graph.sampler.slices.length);
+    const mapped = CHOP_BASE + (((note - base) % n) + n) % n - project.synth.octave * 12; // fitPitches adds the octave back
+    chopPads.set(note, mapped);
+    return mapped;
+  }
+  /** Live input pitch -> the pitches to play (octave, scale lock, chords). */
+  function fitPitches(note) {
+    const f = project.fit;
+    let n = note + project.synth.octave * 12;
+    if (project.inst === 'sample' && project.sample.mode === 'chop') return [n];   // slices are keys, not pitches
+    if (f.scaleLock || f.chord) n = snap(n, f.key);
+    return f.chord ? chordFor(n, f.key, f.chord) : [n];
+  }
   function noteOn(note, vel, src) {
     engine.resume();
     lastVel = vel;
-    if (target === 'drums' && src !== 'roll') {
+    const chopKeys = project.inst === 'sample' && project.sample.mode === 'chop';
+    if (target === 'drums' && chopKeys) note = chopPad(note, src);
+    else if (target === 'drums' && src !== 'roll') {
       const r = drumRowFor(note);
       graph.hit(project, r, Math.max(0.15, vel), ctx.currentTime + 0.003); flashRow(r);
       if (recArmed && seq.playing) recordDrum(r, vel);
       lit.add(note); renderLit();
       return;
     }
-    graph.synth.noteOn(note, vel);
     lit.add(note); renderLit();
-    if (recArmed && seq.playing) {
+    const pitches = fitPitches(note), inst = graph.inst(project);
+    if (project.fit.arp.on) {
+      pitches.forEach(n => arp.press(n, vel, project.fit.arp.latch));
+      arpChanged();
+      return;
+    }
+    releaseInput(note);
+    sounding.set(note, pitches);
+    for (const n of pitches) { pitchCount.set(n, (pitchCount.get(n) || 0) + 1); inst.noteOn(n, vel); }
+    if (recArmed && seq.playing && !seq.clockOnly) {
       const pos = seq.position();
       if (pos) {
-        if (!takeOpen) { pushUndo(); takeOpen = true; }
-        pending.set(note, { ...pos, v: vel, t0: ctx.currentTime });
+        openTake(project.patterns[pos.pat]);
+        pending.set(note, { ...pos, pitches, v: vel, t0: ctx.currentTime });
       }
     }
   }
+  function releaseInput(note) {
+    const ps = sounding.get(note); if (!ps) return;
+    sounding.delete(note);
+    const inst = graph.inst(project);
+    for (const n of ps) {
+      const c = (pitchCount.get(n) || 1) - 1;
+      if (c <= 0) { pitchCount.delete(n); inst.noteOff(n); } else pitchCount.set(n, c);
+    }
+  }
   function noteOff(note) {
+    if (chopPads.has(note)) { const m = chopPads.get(note); chopPads.delete(note); note = m; }
+    else if (target === 'drums') { lit.delete(note); renderLit(); return; }
     lit.delete(note); renderLit();
-    if (target === 'drums') return;
-    graph.synth.noteOff(note);
+    if (project.fit.arp.on) {
+      fitPitches(note).forEach(n => arp.release(n));
+      arpChanged();
+      return;
+    }
+    releaseInput(note);
     finishRecorded(note);
+  }
+  /** First recorded event of a take: one undo step, and remember which key the part is in. */
+  function openTake(P) {
+    if (!takeOpen) { pushUndo(); takeOpen = true; }
+    if (!P.notes.length || !P.key) P.key = { ...project.fit.key };
+  }
+
+  // ---------- arpeggiator, clocked by the sequencer (or by a silent clock while stopped)
+  let arpStopTimer = 0;
+  function arpChanged() {
+    const A = project.fit.arp;
+    if (!A.on) { arp.clear(); if (seq.clockOnly) seq.stop(); return; }
+    const active = arp.active(A.latch);
+    if (active && !seq.playing) { clearTimeout(arpStopTimer); seq.start(undefined, true); }
+    if (!active && seq.clockOnly) { clearTimeout(arpStopTimer); arpStopTimer = setTimeout(() => { if (seq.clockOnly && !arp.active(project.fit.arp.latch)) seq.stop(); }, 400); }
+  }
+  function arpClock({ t, sd, abs, pat, step, clockOnly }) {
+    const A = project.fit.arp;
+    if (!A.on || !arp.active(A.latch)) return;
+    const inst = graph.inst(project), rate = A.rate;
+    for (let k = 0; k * rate < 1 || k === 0; k++) {
+      if (rate >= 1 && abs % rate !== 0) return;
+      const n = arp.next(A.mode, A.oct, A.latch), v = arp.velocity(A.latch);
+      if (n == null) return;
+      const len = rate * A.gate, at = t + k * rate * sd;
+      inst.playNote(n, v, at, len * sd);
+      if (recArmed && !clockOnly && pat != null) {
+        const P = project.patterns[pat], s = step + k * rate;
+        openTake(P);
+        P.notes = P.notes.filter(x => !(x.n === n && Math.abs(x.s - s) < 1e-3));   // a looping take overwrites, not stacks
+        P.notes.push({ s, l: len, n, v: Math.round(v * 100) / 100 });
+        rollDirty = true;
+      }
+      if (rate >= 1) return;
+    }
   }
   function drumRowFor(note) {
     const gm = INSTRUMENTS.findIndex(i => i.gm === note);
@@ -432,11 +577,12 @@ export function mountStudio(root, engine, library) {
   function finishRecorded(note) {
     const r = pending.get(note); if (!r) return;
     pending.delete(note);
-    const p = project.patterns[r.pat], sd = stepDur(project.bpm);
-    // stored notes are relative to the octave they sound in, so octave shift doesn't move recorded parts
+    const p = project.patterns[r.pat], sd = stepDur(project.bpm), q = project.fit.quant, k = project.fit.qStrength;
+    // stored notes are the pitches that sounded, so octave shift doesn't move recorded parts
     let s = r.step, l = Math.max(0.25, (ctx.currentTime - r.t0) / sd);
-    if (quantize) { s = Math.round(s) % p.steps; l = Math.max(1, Math.round(l)); }
-    p.notes.push({ s: Math.min(s, p.steps - 0.01), l: Math.min(l, MAX_STEPS), n: note + project.synth.octave * 12, v: Math.round(r.v * 100) / 100 });
+    if (q) { s += (Math.round(s / q) * q - s) * k; l = Math.max(q, Math.round(l / q) * q); }
+    s = ((s % p.steps) + p.steps) % p.steps;
+    for (const n of r.pitches) p.notes.push({ s: Math.min(s, p.steps - 0.01), l: Math.min(l, MAX_STEPS), n, v: Math.round(r.v * 100) / 100 });
     if (r.pat === project.current) renderRoll();
     autosave();
   }
@@ -452,10 +598,10 @@ export function mountStudio(root, engine, library) {
     const n = target === 'drums' ? m.number : m.number - project.synth.octave * 12;
     if (m.type === 'noteon') noteOn(n, Math.pow(m.value / 127, 0.8), 'midi');
     else if (m.type === 'noteoff') noteOff(n);
-    else if (m.type === 'pitchbend') { graph.synth.setBend(m.value); bendBar.style.setProperty('--v', m.value.toFixed(3)); }
-    else if (m.type === 'cc' && m.number === 64) { const on = m.value >= 64; graph.synth.setSustain(on); susBtn.setOn(on); }
+    else if (m.type === 'pitchbend') { graph.synth.setBend(m.value); graph.sampler.setBend(m.value); bendBar.style.setProperty('--v', m.value.toFixed(3)); }
+    else if (m.type === 'cc' && m.number === 64) { const on = m.value >= 64; setSustain(on); susBtn.setOn(on); }
     else if (m.type === 'cc' && m.number === 1) { modKnob.set(m.value / 127); }
-    else if (m.type === 'cc' && (m.number === 123 || m.number === 120)) { graph.synth.allNotesOff(); lit.clear(); renderLit(); }
+    else if (m.type === 'cc' && (m.number === 123 || m.number === 120)) { graph.synth.allNotesOff(); graph.sampler.allNotesOff(); arp.clear(); arpChanged(); sounding.clear(); pitchCount.clear(); lit.clear(); renderLit(); }
   });
   bus.on('midi:status', renderMidi);
   startMidi().catch(() => { });
@@ -629,6 +775,13 @@ export function mountStudio(root, engine, library) {
       el.title = target === 'drums' ? INSTRUMENTS[drumRowFor(n)].name : noteName(n + project.synth.octave * 12);
     }
   }
+  function renderInst() {
+    instSeg.set(project.inst, true);
+    synthGroup.hidden = project.inst !== 'synth';
+    samplePanel.el.hidden = project.inst !== 'sample';
+    synthPanel.classList.toggle('is-sample', project.inst === 'sample');
+    if (project.inst === 'sample') samplePanel.render();
+  }
   function renderLit() { for (const [n, el] of keyEls) setClass(el, 'is-down', lit.has(n)); }
   function renderMidi() {
     const names = (midi.inputs || []).map(i => i.name).filter(Boolean);
@@ -644,11 +797,13 @@ export function mountStudio(root, engine, library) {
     for (const k in synthKnobs) synthKnobs[k].set(project.synth[k] ?? (k === 'chorus' || k === 'reverb' ? graph.synth.preset[k] || 0 : 0), true);
     presetSel.value = project.synth.preset;
     nameIn.value = project.name;
+    quantSeg.set(project.fit.quant, true); qStrength.set(project.fit.qStrength, true);
+    renderInst(); playAlong.render();
     renderTransport(); renderGrid(); renderKeys(); renderSong(); renderMidi(); renderRoll();
   }
 
   // ---------- per-frame: playhead, DJ tempo follow, MIDI activity
-  let shownIdx = -1, shownEntry = -2;
+  let shownIdx = -1, shownEntry = -2, rollDirty = false;
   function markColumn(i, on) {
     if (i < 0) return;
     setClass(headCells[i], 'is-now', on);
@@ -660,7 +815,8 @@ export function mountStudio(root, engine, library) {
       if (mt && Math.abs(mt.bpm - project.bpm) > 0.05) { project.bpm = Math.round(mt.bpm * 10) / 10; renderTransport(); autosave(); }
     }
     if (!shown) return;
-    const cur = seq.playing ? seq.poll() : null;
+    if (rollDirty) { rollDirty = false; renderRoll(); }
+    const cur = seq.playing && !seq.clockOnly ? seq.poll() : null;
     const step = cur && cur.pat === project.current ? cur.step : -1;
     setClass(playBtn.el, 'is-on', seq.playing);
     // follow the playhead across pages of long patterns
@@ -691,6 +847,7 @@ export function mountStudio(root, engine, library) {
     try {
       project = normalizeProject(JSON.parse(await f.text()), project.bpm);
       undo.length = 0; graph.apply(project); renderAll(); autosave();
+      samplePanel.restore(); playAlong.restore();
       toast(`Loaded "${project.name}"`, 'ok');
     } catch (e) { toast(`That file is not a Studio project (${e.message})`, 'error'); }
   }
@@ -698,12 +855,12 @@ export function mountStudio(root, engine, library) {
     confirmBox('Start a new project?', 'Your current beat is replaced. Save it first if you want to keep it.', 'New project', () => {
       stop(); project = newProject(project.bpm);
       project.patterns.forEach(p => { p.drums.forEach(r => r.fill(0)); p.notes = []; });
-      undo.length = 0; graph.apply(project); renderAll(); autosave();
+      undo.length = 0; graph.sampleBuffer = null; graph.setBacking(null); graph.apply(project); renderAll(); autosave();
     });
   }
   function confirmBox(title, text, okLabel, onOk) {
     const box = h('div', { class: 'st-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
-      h('div', { class: 'st-dlg' }, h('h3', null, title), h('p', null, text),
+      h('div', { class: 'st-dlg' }, h('h3', null, title), Array.isArray(text) ? h('div', { class: 'st-dlg-body' }, text) : h('p', null, text),
         h('div', { class: 'st-dlg-btns' },
           button({ label: 'Cancel', onPress: () => box.remove() }).el,
           button({ label: okLabel, cls: 'st-send', onPress: () => { box.remove(); onOk(); } }).el)));
@@ -712,7 +869,7 @@ export function mountStudio(root, engine, library) {
 
   // ================================================================== Send to DJ
   let sendDlg = null;
-  const sendOpts = { bars: 16, dest: -1, title: '' };
+  const sendOpts = { bars: 16, dest: -1, title: '', backing: true };
   function openSend() {
     if (!library?.addBlob) { toast('The library is not available, so beats cannot be sent to the DJ right now', 'error'); return; }
     if (sendDlg) sendDlg.remove();
@@ -726,13 +883,15 @@ export function mountStudio(root, engine, library) {
     };
     const lenSeg = segmented({ aria: 'Length', options: [4, 8, 16, 32, 64].map(b => ({ value: b, label: `${b} bars` })).concat(hasSong ? [{ value: 'song', label: 'Song' }] : []),
       value: sendOpts.bars, onChange: v => { sendOpts.bars = v; upd(); } });
+    const hasBacking = !!graph.backing;
+    const backSeg = segmented({ aria: 'Backing', options: [{ value: true, label: 'Include backing' }, { value: false, label: 'Only my parts' }], value: sendOpts.backing && hasBacking, onChange: v => { sendOpts.backing = v; } });
     const destSeg = segmented({ aria: 'Destination', options: [{ value: -1, label: 'Library only' }, ...[0, 1, 2, 3].map(d => ({ value: d, label: `+ Deck ${d + 1}` }))],
       value: sendOpts.dest, onChange: v => { sendOpts.dest = v; } });
     const go = button({ id: 'studio.send.go', label: 'Render & send', cls: 'st-send', onPress: async () => {
       go.el.disabled = true; status.textContent = 'Rendering…';
       sendOpts.title = title.value.trim();
       try {
-        const res = await sendToDj({ title: sendOpts.title, bars: sendOpts.bars, deck: sendOpts.dest });
+        const res = await sendToDj({ title: sendOpts.title, bars: sendOpts.bars, deck: sendOpts.dest, backing: hasBacking && sendOpts.backing });
         status.textContent = `Added "${res.track.title}" to the library.`;
         setTimeout(closeSend, 500);
       } catch (e) {
@@ -745,6 +904,7 @@ export function mountStudio(root, engine, library) {
         h('h3', null, 'Send beat to the DJ'),
         h('label', { class: 'st-field' }, h('span', { class: 'st-lbl' }, 'Title'), title),
         h('div', { class: 'st-field' }, h('span', { class: 'st-lbl' }, 'Length'), lenSeg.el),
+        hasBacking ? h('div', { class: 'st-field' }, h('span', { class: 'st-lbl' }, `Backing (${graph.backing.kind === 'groove' ? graph.backing.groove.name + ' groove' : graph.backing.title})`), backSeg.el) : null,
         h('div', { class: 'st-field' }, h('span', { class: 'st-lbl' }, 'Then'), destSeg.el),
         info, status,
         h('div', { class: 'st-dlg-btns' }, button({ label: 'Cancel', onPress: () => closeSend() }).el, go.el)));
@@ -757,10 +917,11 @@ export function mountStudio(root, engine, library) {
    * Render the beat and add it to the library. bars: number | 'song'; deck: -1 (library only) or 0..3.
    * Resolves {track, buffer}. Exposed on the returned API too (used by tests / other panels).
    */
-  async function sendToDj({ title, bars = 16, deck = -1 } = {}) {
+  async function sendToDj({ title, bars = 16, deck = -1, backing = false } = {}) {
     const song = bars === 'song';
     const snapshot = JSON.parse(JSON.stringify(project));
-    const buffer = await renderSteps(snapshot, bounceSteps(snapshot, bars, song), song);
+    // the offline render plays the very same sample AudioBuffer (and backing) as the live keys
+    const buffer = await renderSteps(snapshot, bounceSteps(snapshot, bars, song), song, 44100, { sampleBuffer: graph.sampleBuffer, backing: backing ? graph.backing : null });
     const blob = audioBufferToWav(buffer);
     const genre = `Studio · ${KITS[snapshot.kit].name}`;
     const track = await library.addBlob(blob, {
@@ -775,7 +936,18 @@ export function mountStudio(root, engine, library) {
 
   // ================================================================== mount
   renderAll();
+  samplePanel.restore(); playAlong.restore();
   setTimeout(() => graph.warmAll(project), 1500);
+  // drop an audio file on the keys panel -> sample instrument
+  keysSection.addEventListener('dragover', e => { if ([...(e.dataTransfer?.items || [])].some(i => i.kind === 'file')) { e.preventDefault(); e.stopPropagation(); keysSection.classList.add('is-drop'); } });
+  keysSection.addEventListener('dragleave', () => keysSection.classList.remove('is-drop'));
+  keysSection.addEventListener('drop', e => {
+    const f = [...(e.dataTransfer?.files || [])].find(x => /^audio\//.test(x.type) || /\.(wav|mp3|m4a|aac|flac|ogg)$/i.test(x.name));
+    keysSection.classList.remove('is-drop');
+    if (!f) return;
+    e.preventDefault(); e.stopPropagation();
+    samplePanel.loadFile(f);
+  });
   const api = {
     show() { if (shown) return; shown = true; renderAll(); },
     hide() {
@@ -783,7 +955,7 @@ export function mountStudio(root, engine, library) {
       for (const n of kbHeld.values()) noteOff(n);
       kbHeld.clear();
     },
-    sendToDj,
+    sendToDj, samplePanel, playAlong,
     get project() { return project; },
     sequencer: seq, graph,
   };

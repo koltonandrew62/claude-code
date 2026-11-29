@@ -76,10 +76,12 @@ export function mountPlayAlong(env) {
   const fitBtn = button({ id: 'studio.fitnotes', label: 'Fit notes to key', title: 'Re-pitch this pattern\'s notes into the current key', onPress: () => env.fitNotes() });
 
   const el = h('div', { class: 'st-pa' },
-    h('div', { class: 'st-pa-read' }, h('div', null, readBpm, h('span', { class: 'st-unit' }, ' BPM')), readKey, readSrc),
+    h('div', { class: 'st-pa-head' },
+      h('div', { class: 'st-pa-read', title: 'Press Play: the backing loops in time with your pattern, and the Studio tempo follows it.' },
+        h('div', null, readBpm, h('span', { class: 'st-unit' }, ' BPM')), readKey, readSrc),
+      level.el),
     h('div', { class: 'st-bar' }, h('span', { class: 'st-lbl' }, 'Backing'), kindSeg.el),
     grooveRow, trackRow,
-    h('div', { class: 'st-bar' }, level.el, h('p', { class: 'st-hint' }, 'Press Play: the backing loops in time with your pattern. Studio tempo follows it.')),
     h('div', { class: 'st-pa-sec' }, h('span', { class: 'st-lbl' }, 'Key'), tonicSel, scaleSel, autoBtn.el),
     h('div', { class: 'st-bar' }, lockBtn.el, chordSeg.el),
     h('div', { class: 'st-pa-sec' }, arpBtn.el, arpMode, latchBtn.el),

@@ -99,8 +99,9 @@ export function mountSampler(root, sampler) {
   sampler.ready?.then(renderAll);   // built-in sounds are rendered asynchronously at startup
 
   // Light pads while they sound.
+  const app = document.getElementById('app');
   onFrame(() => {
-    if (root.offsetParent === null) return;
+    if (app?.dataset.view === 'studio') return;   // from app state, not layout (no per-frame reflow)
     for (let i = 0; i < 8; i++) setClass(pads[i].wrap, 'is-playing', !!sampler.slots[i]?.playing);
   });
 

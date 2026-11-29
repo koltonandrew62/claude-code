@@ -62,7 +62,7 @@ export function createGraph(ctx, dest, project, sampleBuffer = null) {
       set(backingBus.gain, p.fit.backingLevel * p.fit.backingLevel * 1.1);
       if (synth.preset.name !== p.synth.preset) synth.setPreset(p.synth.preset);
       if (!(ctx instanceof OfflineAudioContext)) warm(p);
-      synth.setParams({ cutoff: p.synth.cutoff, attack: p.synth.attack, release: p.synth.release, reverb: p.synth.reverb, chorus: p.synth.chorus, octave: p.synth.octave });
+      synth.setParams({ cutoff: p.synth.cutoff, attack: p.synth.attack, release: p.synth.release, reverb: p.synth.reverb, chorus: p.synth.chorus, octave: 0 }); // the Studio applies octave shift to live keys itself
       sampler.set(graph.sampleBuffer, p.sample);
     },
     /** level is 0..1 (grid steps are converted with velOf). */

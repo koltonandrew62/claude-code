@@ -12,6 +12,7 @@ import { registry } from './core/controls.js';
 import { startMidi } from './core/midi.js';
 import { clamp, h } from './core/util.js';
 import { createEngine } from './engine/engine.js';
+import { installSafety, setDiagnosticsSource, armBootWatchdog, isSafeMode, readSession, applySession, startSessionSnapshots } from './core/safety.js';
 import { mountOverlays } from './ui/overlays.js';
 import { mountTopbar } from './ui/topbar.js';
 import { mountDeck } from './ui/deck.js';
@@ -47,6 +48,10 @@ async function step(what, fn) {
   }
 }
 
+installSafety();   // global error handlers + log ring buffer, before anything else can fail
+const SAFE = isSafeMode();   // #safe: no session restore, no MIDI mappings
+let bootDone = () => {};
+
 const ctx = {
   engine: null, library: null, colorFx: null, beatFx: null, sampler: null,
   browser: null, studio: null, decks: [], waves: null, overlays: null,
@@ -54,6 +59,8 @@ const ctx = {
 };
 
 async function boot() {
+  bootDone = armBootWatchdog(15000);
+  setDiagnosticsSource(() => ctx);
   ctx.overlays = mountOverlays($id('overlays'));
   applyLayout();
 
@@ -61,6 +68,7 @@ async function boot() {
     ctx.engine = await createEngine();
   } catch (e) {
     console.error('[boot] audio engine failed', e);
+    bootDone();
     ctx.overlays.fatal('Audio could not start', `${e?.message || e}. Afterhours needs a browser with Web Audio and AudioWorklet support (a current Chrome, Edge, Firefox or Safari).`);
     return;
   }
@@ -106,8 +114,13 @@ async function boot() {
   applyDeckCount();
   startMidi();
   ctx.overlays.firstRunHint();
+  bootDone();
+  if (SAFE) toast('Safe mode: your last session and MIDI mappings were not loaded. Remove #safe from the address to leave it.', 'warn');
 
   if (library) await step('Loading tracks', () => restoreDecks(library));
+  // Only after the restore, so a half-restored state never overwrites it. In safe mode the saved
+  // session is kept until something is loaded.
+  if (SAFE) bus.once('deck:loaded', () => startSessionSnapshots(() => ctx)); else startSessionSnapshots(() => ctx);
 }
 
 // ------------------------------------------------------------------ audio unlock
@@ -155,7 +168,10 @@ function saveSession() {
 
 /** Put back what was on the decks last time; on the very first run load the first two demo tracks. */
 async function restoreDecks(library) {
+  const snap = SAFE ? null : readSession();
+  if (snap) { await applySession(snap, { engine: ctx.engine, library, loadTrack }); return; }
   const session = readJson(SESSION_KEY);
+  if (SAFE && session) return;
   if (!session) {
     if (window.innerWidth < 700) settings.set('deckCount', 2); // phones start with two roomy decks
     await library.addDemoTracks();
@@ -367,7 +383,7 @@ const msgKey = (type, ch, num) => `${type === 'cc' ? 'cc' : 'note'}:${ch}:${num}
 
 function indexMappings() {
   mapIndex = new Map();
-  const maps = settings.get('midiMappings') || {};
+  const maps = SAFE ? {} : settings.get('midiMappings') || {};
   for (const [id, m] of Object.entries(maps)) {
     const k = msgKey(m.type, m.channel, m.number);
     if (!mapIndex.has(k)) mapIndex.set(k, []);
@@ -432,12 +448,13 @@ function onMidi(m) {
     } else if (c.kind === 'button') {
       m.type === 'noteon' ? c.press() : c.release();
     } else if (m.type === 'noteon') {
-      c.reset?.();
+      if (c.kind === 'select') c.press?.(); else c.reset?.();
     }
   }
 }
 
 boot().catch(e => {
   console.error('[boot] fatal', e);
+  bootDone();
   ctx.overlays?.fatal('Afterhours failed to start', String(e?.message || e));
 });

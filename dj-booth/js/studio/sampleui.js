@@ -3,7 +3,7 @@
 // PITCHED / CHOP settings and ADSR. The sample reference is saved in the project;
 // uploaded audio is kept in IndexedDB so it survives a reload.
 
-import { h, clamp, fitCanvas, fileId } from '../core/util.js';
+import { h, clamp, fitCanvas, fileId, audioBufferToWav } from '../core/util.js';
 import { toast } from '../core/bus.js';
 import { knob, button, segmented } from '../core/controls.js';
 import { noteName } from '../core/midi.js';
@@ -35,11 +35,11 @@ export function mountSamplePanel(env) {
 
   // ---------- waveform
   const wave = h('canvas', { class: 'st-wave-canvas', 'aria-label': 'Sample waveform: drag the edges to trim, click a slice to hear it' });
-  const waveBox = h('div', { class: 'st-wave' }, wave, h('span', { class: 'st-wave-empty' }, 'Upload or drop a sound, pick a library track, or grab bars from a deck'));
+  const waveBox = h('div', { class: 'st-wave' }, wave, nameEl, h('span', { class: 'st-wave-empty' }, 'Upload or drop a sound, pick a library track, or grab bars from a deck'));
 
   // ---------- settings
   const modeSeg = segmented({ id: 'studio.sample.mode', aria: 'Sample mode', options: [{ value: 'pitched', label: 'Pitched', title: 'Play the sound chromatically across the keys' }, { value: 'chop', label: 'Chop', title: 'Cut it into slices, one per key from C2' }],
-    value: S().mode, onChange: v => { S().mode = v; env.changed(); render(); } });
+    value: S().mode, onChange: v => { S().mode = v; env.changed(); render(); env.onMode?.(v); } });
   const rootVal = h('span', { class: 'st-oct-val num st-root' });
   const setRoot = d => { S().root = clamp(S().root + d, 24, 96); env.changed(); render(); };
   const loopBtn = button({ id: 'studio.sample.loop', label: 'Loop', mode: 'toggle', cls: 'outline', color: 'var(--accent)', onToggle: on => { S().loop = on; env.changed(); } });
@@ -61,12 +61,12 @@ export function mountSamplePanel(env) {
     h('div', { class: 'st-bar' },
       button({ id: 'studio.sample.upload', label: 'Upload', title: 'Load an audio file (or drop one on the keys panel)', onPress: () => fileIn.click() }).el,
       button({ id: 'studio.sample.library', label: 'Library…', title: 'Use bars of a track from your library', onPress: () => pickFromLibrary() }).el,
-      button({ id: 'studio.sample.bounce', label: 'Last beat', title: 'Use your most recent Send to DJ render', onPress: () => useLastBounce() }).el, fileIn),
-    h('div', { class: 'st-bar' }, h('span', { class: 'st-lbl' }, 'Deck'), deckSeg.el, barsSeg.el,
+      button({ id: 'studio.sample.bounce', label: 'Last beat', title: 'Use your most recent Send to DJ render', onPress: () => useLastBounce() }).el,
+      env.sampler ? button({ id: 'studio.sample.pad', label: 'Pad…', title: 'Use a sound from the DJ sampler pads', onPress: () => pickPad() }).el : null, fileIn),
+    h('div', { class: 'st-bar' }, h('span', { class: 'st-lbl' }, 'Deck'), deckSeg.el, h('span', { class: 'st-lbl' }, 'Bars'), barsSeg.el,
       button({ id: 'studio.sample.grab', label: 'Grab', title: 'Take bars from the current position of that DJ deck', onPress: () => grabFromDeck(deckSeg.get(), barsSeg.get()) }).el),
-    h('div', { class: 'st-bar' }, nameEl),
     waveBox,
-    h('div', { class: 'st-bar' }, h('span', { class: 'st-lbl' }, 'Mode'), modeSeg.el),
+    h('div', { class: 'st-bar' }, modeSeg.el),
     pitchedRow, chopRow,
     h('div', { class: 'st-knobrow' }, ...Object.values(knobs).map(k => k.el)));
 
@@ -141,6 +141,22 @@ export function mountSamplePanel(env) {
       h('div', { class: 'st-field' }, h('span', { class: 'st-lbl' }, 'Track'), sel),
       h('div', { class: 'st-field st-field-row' }, h('label', { class: 'st-field' }, h('span', { class: 'st-lbl' }, 'From bar'), barIn), h('div', { class: 'st-field' }, h('span', { class: 'st-lbl' }, 'Length'), lenSeg.el)),
     ], 'Use', () => useTrack(sel.value, Math.max(1, Math.round(+barIn.value || 1)), lenSeg.get()));
+  }
+
+  function pickPad() {
+    const sm = env.sampler, prev = sm.bank, list = [];
+    for (const b of [0, 1]) { try { sm.setBank(b); } catch (e) { continue; } sm.slots.forEach((sl, i) => { if (sl?.buffer) list.push({ b, i, name: sl.name, buffer: sl.buffer }); }); }
+    try { sm.setBank(prev); } catch (e) { }
+    if (!list.length) { toast('No sampler pads are loaded', 'info'); return; }
+    const sel = h('select', { class: 'st-select', size: '8', 'aria-label': 'Pad' }, ...list.map((x, k) => h('option', { value: k }, `${'AB'[x.b]}${x.i + 1} · ${x.name}`)));
+    sel.value = '0';
+    env.dialog('Use a sampler pad on the keys', [h('div', { class: 'st-field' }, h('span', { class: 'st-lbl' }, 'Pad'), sel)], 'Use', async () => {
+      const x = list[+sel.value]; if (!x) return;
+      const id = `pad-${x.b}-${x.i}-${Date.now().toString(36)}`;
+      const kept = await storeSample(id, audioBufferToWav(x.buffer), x.name);
+      if (!kept) toast('Sample storage is unavailable here: re-load this sound after a reload', 'warn');
+      useBuffer(x.buffer, { ref: { kind: 'blob', id }, name: `Pad ${'AB'[x.b]}${x.i + 1} · ${x.name}`, grid: null, sliceBy: 'transient' });
+    });
   }
 
   /** Reload the project's sample after startup / project load. */

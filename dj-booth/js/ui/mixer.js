@@ -193,7 +193,7 @@ function colorFxSelector(colorFx) {
   const render = () => btns.forEach(([t, b]) => b.setOn(colorFx.type === t));
   render();
   return h('div', { class: 'mx-cfxrow', role: 'group', 'aria-label': 'Sound colour FX type' },
-    h('span', { class: 'ctl-label mx-sec' }, 'Colour FX'), ...btns.map(([, b]) => b.el));
+    h('span', { class: 'ctl-label mx-sec' }, 'Color FX'), ...btns.map(([, b]) => b.el));
 }
 
 function crossfaderSection(mixer) {
@@ -217,7 +217,7 @@ export function mountMixer(root, engine, colorFx) {
 
   const legend = h('div', { class: 'mx-legend', 'aria-hidden': 'true' },
     h('span', { class: 'mx-ch-head' }, ''),
-    ...['Trim', 'Hi', 'Mid', 'Low', 'Colour'].map(t => h('span', { class: 'mx-row' }, t)));
+    ...['Trim', 'Hi', 'Mid', 'Low', 'Color'].map(t => h('span', { class: 'mx-row' }, t)));
   root.replaceChildren(
     h('div', { class: 'mx-body' }, h('div', { class: 'mx-chs' }, legend, ...strips.map(s => s.el)), master.el),
     ...(colorFx ? [colorFxSelector(colorFx)] : []),

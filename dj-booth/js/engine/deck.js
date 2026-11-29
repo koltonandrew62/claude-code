@@ -146,7 +146,10 @@ export class Deck {
   rebuild(reason = 'manual') {
     const s = this.state, old = this.node;
     const wasPlaying = s.playing;
-    const pos = s.loaded ? clamp(Number.isFinite(this._rep.pos) ? this._rep.pos : 0, 0, s.duration) : 0;
+    // Carry on where the music would be now (keeps the deck in time with the others); for a worklet
+    // that died silently this skips the gap, like a CDJ that drops out for a moment.
+    let pos = 0;
+    if (s.loaded) { try { pos = this._extrapolate(); } catch (e) { pos = this._rep.pos; } if (!Number.isFinite(pos)) pos = 0; }
     this._rebuilds++;
     console.warn(`[deck ${this.index + 1}] rebuilding playback worklet (${reason}); pos ${pos.toFixed(3)}s, playing ${wasPlaying}`);
     try { old.port.onmessage = null; old.onprocessorerror = null; old.disconnect(); } catch (e) { /* already gone */ }

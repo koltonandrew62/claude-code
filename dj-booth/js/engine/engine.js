@@ -87,6 +87,7 @@ class Engine {
       }
     };
     this._emitAudioState = emit;
+    setTimeout(() => bus.emit('audio:state', { state: ctx.state, reason: 'initial' }), 0);
     ctx.addEventListener('statechange', () => emit(ctx.state));
 
     // Next gesture after an interruption resumes (main.js also resumes on gestures; this covers .dev pages too).

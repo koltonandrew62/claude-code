@@ -529,6 +529,7 @@ class MasterSafety extends AudioWorkletProcessor {
     super();
     this.x1 = [0, 0]; this.y1 = [0, 0];
     this.R = 1 - 2 * Math.PI * 4 / sampleRate;
+    this.Rfast = 1 - 2 * Math.PI * 150 / sampleRate;   // on digital silence: let the blocker's tail die in ~1 ms
     this.nan = 0; this.peak = 0; this.pinnedSamples = 0; this.calmSamples = 0;
     this.guard = 1; this.guardTarget = 1; this.guardStep = 1 / (0.05 * sampleRate);
     this.blocks = 0; this.reportEvery = Math.max(1, Math.round(0.1 * sampleRate / 128));
@@ -544,13 +545,14 @@ class MasterSafety extends AudioWorkletProcessor {
       if (!x) { o.fill(0); pinned = false; continue; }
       let x1 = this.x1[c], y1 = this.y1[c];
       if (!Number.isFinite(x1) || !Number.isFinite(y1)) { x1 = 0; y1 = 0; }
-      const R = this.R;
+      const R = this.R, Rf = this.Rfast;
       for (let i = 0; i < n; i++) {
         let v = x[i];
         if (!Number.isFinite(v)) { v = 0; this.nan++; }
-        const y = v - x1 + R * y1;
-        x1 = v; y1 = y;
         const a = Math.abs(v);
+        let y = v - x1 + (a < 1e-9 ? Rf : R) * y1;
+        if (y < 1e-20 && y > -1e-20) y = 0;   // no denormals
+        x1 = v; y1 = y;
         if (a > blockPeak) blockPeak = a;
         if (a < PIN_LEVEL) pinned = false;
         o[i] = y;

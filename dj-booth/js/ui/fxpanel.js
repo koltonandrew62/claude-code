@@ -112,8 +112,9 @@ export function mountFxPanel(root, beatFx, engine) {
 
   // Per frame: tempo-dependent readouts, beat lamps from the master deck, ON lamp.
   let lastBeat = -1, lastOn = null;
+  const app = document.getElementById('app');
   onFrame(() => {
-    if (root.offsetParent === null) return;
+    if (app?.dataset.view === 'studio') return;   // from app state, not layout (no per-frame reflow)
     setText(dParam, beatFx.paramLabel());
     const mt = engine.masterTempo();
     setText(dBpm, beatFx.bpm().toFixed(1));

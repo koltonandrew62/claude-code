@@ -125,7 +125,8 @@ const warn = msg => {
   warned = true;
   console.warn('[settings]', msg);
   // bus is imported lazily so this module stays dependency-light and loads first.
-  import('./bus.js').then(({ toast }) => toast('Settings cannot be saved in this browser right now (storage is full or blocked). They will last until you close the page.', 'warn')).catch(() => {});
+  // Delayed: this can run before the toast UI is mounted (the module loads first).
+  import('./bus.js').then(({ toast }) => setTimeout(() => toast('Settings cannot be saved in this browser right now (storage is full or blocked). They will last until you close the page.', 'warn'), 2500)).catch(() => {});
 };
 function readRaw() {
   try { return localStorage.getItem(KEY); } catch (e) { storageOk = false; warn('localStorage unavailable: ' + e.message); return null; }

@@ -264,7 +264,10 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
     return { b, lab, sub };
   });
   const padGrid = h('div', { class: 'd-padgrid' }, pads.map(p => p.b.el));
-  const padsEl = h('div', { class: 'd-pads' }, mode.el, padGrid);
+  // Short decks hide the tabs; this one button cycles the same pad mode (tabs and MIDI stay in sync).
+  const modeCycle = h('button', { type: 'button', class: 'd-modecycle', title: 'Pad mode: click for the next one',
+    onclick: () => { const k = PAD_MODES.findIndex(m => m.value === padMode); mode.set(PAD_MODES[(k + 1) % PAD_MODES.length].value); } });
+  const padsEl = h('div', { class: 'd-pads' }, mode.el, h('div', { class: 'd-padrow' }, modeCycle, padGrid));
 
   function padDown(k) {
     switch (padMode) {
@@ -413,6 +416,7 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
     else if (padMode === 'sampler') sig += sampler ? `${sampler.bank}` + sampler.slots.map(x => x?.name || '').join('|') : '-';
     if (sig !== padsSig) {
       padsSig = sig;
+      modeCycle.textContent = (PAD_MODES.find(m => m.value === padMode) || PAD_MODES[0]).label;
       for (let k = 0; k < 8; k++) {
         const p = pads[k];
         let color = '', label = '', sub = '';
