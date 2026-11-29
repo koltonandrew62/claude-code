@@ -120,6 +120,7 @@ class Channel {
 
     this.applyEqMode(true);
     this.applyFader();
+    this.applyXf();
   }
 
   setTrim(db) { setGain(this.input.gain, dbToGain(clamp(db, -12, 12)), this.ctx); }
