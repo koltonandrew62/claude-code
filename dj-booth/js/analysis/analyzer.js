@@ -1,17 +1,34 @@
 // Main-thread front end for track analysis.
-// analyze(audioBuffer, {hintBpm}) -> Promise<Analysis>. At most two analyses run at once (one worker each).
-// Worker loading falls back from URL -> Blob URL of the same source -> main thread in small slices.
+// analyze(audioBuffer, {hintBpm, priority}) -> Promise<Analysis>. At most two analyses run at once.
+//
+// Robustness:
+// - Worker loading falls back URL -> Blob URL of the same source -> main thread in small slices.
+// - Each job has a timeout. A worker that crashes or times out is terminated and replaced, and the job
+//   is retried once on a fresh worker; a second failure rejects (the library marks the track).
+// - Workers post {ready:true} when they start, which separates "could not load" (degrade the loading
+//   mode) from "crashed on this job" (restart and retry).
 
-const WORKER_URL = new URL('./analysis-worker.js', import.meta.url);
 const CONCURRENCY = 2;
+const config = {
+  workerUrl: new URL('./analysis-worker.js', import.meta.url),
+  timeoutMs: 30000,        // base budget per job ...
+  timeoutPerMinute: 4000,  // ... plus this per minute of audio (a 2-hour mix needs longer than a single)
+};
 
 let mode = 'url';           // 'url' | 'blob' | 'main'
 let blobUrl = null;
-const idle = [];            // workers ready for a job
-let workerCount = 0;
+const idle = [];            // started workers waiting for a job
 let running = 0;
 const queue = [];
 let seq = 0;
+
+/** Override the worker URL / timeouts (used by the test harness to simulate hung or crashing workers). */
+export function configureAnalyzer(opts = {}) {
+  if (opts.workerUrl) { config.workerUrl = new URL(opts.workerUrl, location.href); mode = 'url'; blobUrl = null; }
+  if (opts.timeoutMs > 0) config.timeoutMs = opts.timeoutMs;
+  if (opts.timeoutPerMinute >= 0) config.timeoutPerMinute = opts.timeoutPerMinute;
+  for (const w of idle.splice(0)) w.terminate();
+}
 
 /**
  * Mid (L+R)/2 and side (L-R)/2 in fresh, transferable buffers: never transfer an AudioBuffer's own channel
@@ -29,68 +46,89 @@ function midSide(buf) {
   return { mid, side };
 }
 
+/** Start a worker and wait for its ready handshake. Resolves null when this loading mode doesn't work. */
+function startWorker(url) {
+  return new Promise(resolve => {
+    let w;
+    try { w = new Worker(url, { type: 'module' }); } catch (e) { resolve(null); return; }
+    const finish = ok => {
+      clearTimeout(timer); w.removeEventListener('message', onMsg); w.removeEventListener('error', onErr);
+      if (!ok) w.terminate();
+      resolve(ok ? w : null);
+    };
+    const onMsg = ({ data }) => { if (data && data.ready) finish(true); };
+    const onErr = e => { e.preventDefault?.(); finish(false); };
+    const timer = setTimeout(() => finish(false), 10000);
+    w.addEventListener('message', onMsg);
+    w.addEventListener('error', onErr);
+  });
+}
+
 async function spawnWorker() {
   if (mode === 'url') {
-    try { return new Worker(WORKER_URL, { type: 'module' }); } catch (e) { mode = 'blob'; }
+    const w = await startWorker(config.workerUrl);
+    if (w) return w;
+    mode = 'blob';
   }
   if (mode === 'blob') {
     try {
       if (!blobUrl) {
-        const src = await (await fetch(WORKER_URL)).text();
+        const src = await (await fetch(config.workerUrl)).text();
         blobUrl = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
       }
-      return new Worker(blobUrl, { type: 'module' });
-    } catch (e) { mode = 'main'; }
+      const w = await startWorker(blobUrl);
+      if (w) return w;
+    } catch (e) { /* fall through to the main thread */ }
+    mode = 'main';
   }
   return null;
 }
 
-/** Run one job in a worker. Resolves with the analysis; rejects {load:true} when the worker failed to start. */
+/** Run one job on a started worker. Rejects with {crashed:true} on a worker error or timeout. */
 function runInWorker(worker, job) {
   return new Promise((resolve, reject) => {
     const id = ++seq;
-    const done = () => { worker.removeEventListener('message', onMsg); worker.removeEventListener('error', onErr); };
+    const budget = config.timeoutMs + config.timeoutPerMinute * (job.buffer.duration / 60);
+    const finish = () => { clearTimeout(timer); worker.removeEventListener('message', onMsg); worker.removeEventListener('error', onErr); };
+    const timer = setTimeout(() => { finish(); reject(Object.assign(new Error('analysis timed out'), { crashed: true })); }, budget);
     const onMsg = ({ data }) => {
-      if (data.id !== id) return;
-      done();
-      data.ok ? resolve(data.analysis) : reject(new Error(data.error));
+      if (!data || data.id !== id) return;
+      finish();
+      data.ok ? resolve(data.analysis) : reject(new Error(data.error || 'analysis failed'));
     };
-    const onErr = e => { e.preventDefault?.(); done(); reject(Object.assign(new Error(e.message || 'worker failed'), { load: true })); };
+    const onErr = e => { e.preventDefault?.(); finish(); reject(Object.assign(new Error(e.message || 'analysis worker crashed'), { crashed: true })); };
     worker.addEventListener('message', onMsg);
     worker.addEventListener('error', onErr);
-    const { mid, side } = midSide(job.buffer);
-    worker.postMessage({ id, mono: mid, side, sampleRate: job.buffer.sampleRate, hintBpm: job.hintBpm },
-      side ? [mid.buffer, side.buffer] : [mid.buffer]);
+    try {
+      const { mid, side } = midSide(job.buffer);
+      worker.postMessage({ id, mono: mid, side, sampleRate: job.buffer.sampleRate, hintBpm: job.hintBpm },
+        side ? [mid.buffer, side.buffer] : [mid.buffer]);
+    } catch (e) { finish(); reject(e); }
   });
 }
 
 let mainModule = null;
 async function runOnMainThread(job) {
-  mainModule ||= await import(WORKER_URL.href);
+  mainModule ||= await import(config.workerUrl.href);
   const pause = () => new Promise(r => setTimeout(r, 0));
   const { mid, side } = midSide(job.buffer);
   return mainModule.analyzeSignal(mid, job.buffer.sampleRate, { side, hintBpm: job.hintBpm, pause });
 }
 
 async function execute(job) {
+  let crashes = 0;
   while (mode !== 'main') {
-    let worker = idle.pop();
-    if (!worker && workerCount < CONCURRENCY) {
-      worker = await spawnWorker();
-      if (!worker) break;
-      workerCount++;
-    }
-    if (!worker) break; // cannot happen with running <= CONCURRENCY, but stay safe
+    const worker = idle.pop() || await spawnWorker();
+    if (!worker) break; // loading degraded all the way to the main thread
     try {
       const res = await runInWorker(worker, job);
       idle.push(worker);
       return res;
     } catch (e) {
-      if (!e.load) { idle.push(worker); throw e; }
-      // The worker never came up (or crashed): drop it and degrade one step.
-      worker.terminate(); workerCount--;
-      if (mode === 'url') mode = 'blob'; else mode = 'main';
-      for (const w of idle.splice(0)) { w.terminate(); workerCount--; }
+      if (!e.crashed) { idle.push(worker); throw e; }
+      // Crashed or hung: this worker is unusable. Replace it and retry the job once.
+      worker.terminate();
+      if (++crashes > 1) throw e;
     }
   }
   return runOnMainThread(job);

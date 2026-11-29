@@ -3,6 +3,13 @@
 //
 // readTags(blob, fileName) -> {title, artist, album, genre, year, comment, label, bpm, key, artwork: Blob|null}
 // Every field may be '' / 0 / null. Values are plain strings: callers must render them as text, never markup.
+//
+// Files are untrusted: every size field is bounds-checked against what is actually there, allocations are
+// capped (MAX_TAG / MAX_PICTURE), strings are truncated, and any parser error just yields fewer tags.
+
+const MAX_TAG = 16 << 20;      // largest tag block we will read into memory
+const MAX_PICTURE = 8 << 20;   // largest embedded artwork we keep
+const MAX_TEXT = 1024;         // characters kept per text field
 
 const latin1 = new TextDecoder('latin1');
 const utf8 = new TextDecoder('utf-8');
@@ -17,7 +24,8 @@ const ascii = (b, o, n) => String.fromCharCode(...b.subarray(o, o + n));
 const be32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
 const le32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
 const syncsafe = (b, o) => (b[o] << 21) | (b[o + 1] << 14) | (b[o + 2] << 7) | b[o + 3];
-const clean = s => (s || '').replace(/\0+$/g, '').replace(/\0/g, ' / ').trim();
+const clean = s => (s || '').replace(/\0+$/g, '').replace(/\0/g, ' / ').replace(/[\u0001-\u001f\u007f]/g, ' ').trim().slice(0, MAX_TEXT);
+const picture = (data, type) => (data.length && data.length <= MAX_PICTURE && /^image\/[a-z0-9.+-]+$/i.test(type) ? new Blob([data.slice()], { type }) : null);
 
 // ID3v1 genre list (the commonly used first 126 entries + the dance-music ones that matter here).
 const GENRES = ('Blues,Classic Rock,Country,Dance,Disco,Funk,Grunge,Hip-Hop,Jazz,Metal,New Age,Oldies,Other,Pop,R&B,Rap,' +
@@ -75,6 +83,7 @@ const TXXX_MAP = { comment: 'comment', description: 'comment', bpm: 'bpm', initi
 
 function parseId3v2(tag, out) {
   const ver = tag[3], flags = tag[5];
+  if (ver < 2 || ver > 4 || tag.length < 10) return;
   let b = tag.subarray(10);
   if (ver < 4 && flags & 0x80) b = unsync(b); // whole-tag unsynchronisation (v2.2/2.3)
   let o = 0;
@@ -85,6 +94,7 @@ function parseId3v2(tag, out) {
     if (!/^[A-Z0-9]+$/.test(id)) break; // padding
     const size = ver === 2 ? (b[o + 3] << 16) | (b[o + 4] << 8) | b[o + 5] : ver === 4 ? syncsafe(b, o + 4) : be32(b, o + 4);
     const fflags = ver === 2 ? 0 : (b[o + 8] << 8) | b[o + 9];
+    if (size > b.length - o - hdr) break; // truncated or lying frame header
     let d = b.subarray(o + hdr, o + hdr + size);
     o += hdr + size;
     if (!size) continue;
@@ -114,7 +124,7 @@ function parseId3v2(tag, out) {
       else { const [e, s] = termEnd(d, 1, 0); mime = latin1.decode(d.subarray(1, e)) || 'image/jpeg'; p = s; }
       const [, s] = termEnd(d, p + 1, enc); // skip picture type + description
       if (!mime.includes('/')) mime = 'image/' + mime.toLowerCase();
-      if (s < d.length) out.artwork = new Blob([d.slice(s)], { type: mime });
+      if (s < d.length) out.artwork = picture(d.subarray(s), mime.toLowerCase());
     }
   }
 }
@@ -138,7 +148,7 @@ async function parseMp4(blob, out) {
     if (size === 1) size = be32(h, 8) * 4294967296 + be32(h, 12);
     else if (size === 0) size = blob.size - off;
     if (size < 8) return;
-    if (type === 'moov') { if (size > 64 << 20) return; moov = await bytes(blob, off, size); break; }
+    if (type === 'moov') { if (size > MAX_TAG * 4) return; moov = await bytes(blob, off, size); break; }
     off += size;
   }
   if (!moov) return;
@@ -146,7 +156,7 @@ async function parseMp4(blob, out) {
     let o = start;
     while (o + 8 <= end) {
       const size = be32(b, o), type = ascii(b, o + 4, 4);
-      if (size < 8) return null;
+      if (size < 8 || o + size > end) return null;
       if (type === path[0]) {
         const inner = o + 8 + (type === 'meta' ? 4 : 0);
         return path.length === 1 ? [inner, o + size] : find(b, inner, o + size, path.slice(1));
@@ -160,15 +170,15 @@ async function parseMp4(blob, out) {
   const MAP = { '\xa9nam': 'title', '\xa9ART': 'artist', '\xa9alb': 'album', '\xa9gen': 'genre', '\xa9day': 'year', '\xa9cmt': 'comment' };
   for (let o = ilst[0]; o + 8 <= ilst[1];) {
     const size = be32(moov, o), type = latin1.decode(moov.subarray(o + 4, o + 8));
-    if (size < 8) break;
+    if (size < 8 || o + size > ilst[1]) break;
     // first 'data' child: [size][data][type 4][locale 4][payload]
     const d = o + 8;
     if (d + 16 <= o + size && ascii(moov, d + 4, 4) === 'data') {
-      const dt = be32(moov, d + 8) & 0xffffff, payload = moov.subarray(d + 16, d + be32(moov, d));
+      const dt = be32(moov, d + 8) & 0xffffff, payload = moov.subarray(d + 16, Math.min(o + size, d + be32(moov, d)));
       if (MAP[type]) out[MAP[type]] ||= clean(utf8.decode(payload));
       else if (type === 'tmpo' && payload.length >= 2) out.bpm ||= (payload[0] << 8) | payload[1];
       else if (type === 'gnre' && payload.length >= 2) out.genre ||= GENRES[((payload[0] << 8) | payload[1]) - 1] || '';
-      else if (type === 'covr' && !out.artwork) out.artwork = new Blob([payload.slice()], { type: dt === 14 ? 'image/png' : 'image/jpeg' });
+      else if (type === 'covr' && !out.artwork) out.artwork = picture(payload, dt === 14 ? 'image/png' : 'image/jpeg');
     }
     o += size;
   }
@@ -178,11 +188,14 @@ async function parseMp4(blob, out) {
 
 function vorbisComments(b, out) {
   let o = 4 + le32(b, 0);
-  const count = le32(b, o); o += 4;
+  if (o + 4 > b.length) return;
+  const count = Math.min(le32(b, o), 4096); o += 4;
   const MAP = { TITLE: 'title', ARTIST: 'artist', ALBUM: 'album', GENRE: 'genre', DATE: 'year', YEAR: 'year', COMMENT: 'comment',
     DESCRIPTION: 'comment', BPM: 'bpm', TEMPO: 'bpm', INITIALKEY: 'key', KEY: 'key', LABEL: 'label', ORGANIZATION: 'label', PUBLISHER: 'label' };
   for (let i = 0; i < count && o + 4 <= b.length; i++) {
-    const len = le32(b, o), s = utf8.decode(b.subarray(o + 4, o + 4 + len)); o += 4 + len;
+    const len = le32(b, o);
+    if (len > b.length - o - 4) break;
+    const s = utf8.decode(b.subarray(o + 4, o + 4 + len)); o += 4 + len;
     const eq = s.indexOf('=');
     const field = MAP[s.slice(0, eq).toUpperCase()];
     if (field && !out[field]) out[field] = clean(s.slice(eq + 1));
@@ -190,17 +203,22 @@ function vorbisComments(b, out) {
 }
 function flacPicture(b, out) {
   let o = 4;
-  const ml = be32(b, o), mime = latin1.decode(b.subarray(o + 4, o + 4 + ml)); o += 4 + ml;
+  const ml = Math.min(be32(b, o), 256), mime = latin1.decode(b.subarray(o + 4, o + 4 + ml)); o += 4 + ml;
+  if (o + 4 > b.length) return;
   o += 4 + be32(b, o) + 16; // description + width/height/depth/colours
+  if (o + 4 > b.length) return;
   const len = be32(b, o);
-  out.artwork = new Blob([b.slice(o + 4, o + 4 + len)], { type: mime || 'image/jpeg' });
+  if (len <= b.length - o - 4) out.artwork = picture(b.subarray(o + 4, o + 4 + len), (mime || 'image/jpeg').toLowerCase());
 }
 async function parseFlac(blob, out, start) {
   let off = start + 4;
   for (let guard = 0; guard < 64 && off + 4 <= blob.size; guard++) {
-    const h = await bytes(blob, off, 4), last = h[0] & 0x80, type = h[0] & 0x7f, len = (h[1] << 16) | (h[2] << 8) | h[3];
+    const h = await bytes(blob, off, 4);
+    if (h.length < 4) break;
+    const last = h[0] & 0x80, type = h[0] & 0x7f, len = (h[1] << 16) | (h[2] << 8) | h[3];
+    if (type === 127 || off + 4 + len > blob.size) break; // invalid block type / truncated file
     if (type === 4) vorbisComments(await bytes(blob, off + 4, len), out);
-    else if (type === 6 && !out.artwork) flacPicture(await bytes(blob, off + 4, len), out);
+    else if (type === 6 && !out.artwork && len <= MAX_PICTURE + 4096) flacPicture(await bytes(blob, off + 4, len), out);
     off += 4 + len;
     if (last) break;
   }
@@ -212,15 +230,18 @@ async function parseWav(blob, out) {
   const MAP = { INAM: 'title', IART: 'artist', IPRD: 'album', IGNR: 'genre', ICRD: 'year', ICMT: 'comment', IPUB: 'label' };
   let off = 12;
   for (let guard = 0; guard < 256 && off + 8 <= blob.size; guard++) {
-    const h = await bytes(blob, off, 12), id = ascii(h, 0, 4), size = le32(h, 4);
+    const h = await bytes(blob, off, 12);
+    if (h.length < 8) break;
+    const id = ascii(h, 0, 4), size = le32(h, 4);
     if (id === 'LIST' && ascii(h, 8, 4) === 'INFO' && size < 1 << 20) {
       const b = await bytes(blob, off + 12, size - 4);
       for (let o = 0; o + 8 <= b.length;) {
         const sid = ascii(b, o, 4), sl = le32(b, o + 4);
+        if (sl > b.length - o - 8) break;
         if (MAP[sid]) out[MAP[sid]] ||= clean(latin1.decode(b.subarray(o + 8, o + 8 + sl)));
         o += 8 + sl + (sl & 1);
       }
-    } else if ((id === 'id3 ' || id === 'ID3 ') && size < 32 << 20) {
+    } else if ((id === 'id3 ' || id === 'ID3 ') && size < MAX_TAG) {
       const b = await bytes(blob, off + 8, size);
       if (ascii(b, 0, 3) === 'ID3') parseId3v2(b, out);
     }
@@ -229,6 +250,27 @@ async function parseWav(blob, out) {
 }
 
 // ---------------------------------------------------------------- entry
+
+/**
+ * Identify an audio container from its first bytes (never trust the extension or MIME type).
+ * Returns 'mp3' | 'aac' | 'flac' | 'wav' | 'aiff' | 'mp4' | 'ogg' | 'webm' | 'caf' | null.
+ */
+export async function sniffAudio(blob) {
+  const b = await bytes(blob, 0, 12);
+  if (b.length < 4) return null;
+  const a4 = ascii(b, 0, 4);
+  if (ascii(b, 0, 3) === 'ID3') return 'mp3';           // (ID3 can also front AAC/FLAC; the decoder copes)
+  if (a4 === 'fLaC') return 'flac';
+  if (a4 === 'RIFF' && ascii(b, 8, 4) === 'WAVE') return 'wav';
+  if (a4 === 'FORM' && /^AIF[FC]$/.test(ascii(b, 8, 4))) return 'aiff';
+  if (ascii(b, 4, 4) === 'ftyp') return 'mp4';
+  if (a4 === 'OggS') return 'ogg';
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'webm';
+  if (a4 === 'caff') return 'caf';
+  if (b[0] === 0xff && (b[1] & 0xf6) === 0xf0) return 'aac';  // ADTS
+  if (b[0] === 0xff && (b[1] & 0xe0) === 0xe0 && (b[1] & 0x06) !== 0 && (b[2] & 0xf0) !== 0xf0) return 'mp3'; // MPEG audio frame
+  return null;
+}
 
 /** "Artist - Title.mp3" -> {artist, title}; otherwise the name without extension becomes the title. */
 export function tagsFromFileName(name) {
@@ -244,8 +286,7 @@ export async function readTags(blob, fileName = blob.name) {
     const magic = ascii(head, 0, 4);
     if (ascii(head, 0, 3) === 'ID3') {
       const size = syncsafe(head, 6) + 10 + (head[5] & 0x10 ? 10 : 0);
-      const tag = await bytes(blob, 0, size);
-      parseId3v2(tag, out);
+      if (size <= MAX_TAG) parseId3v2(await bytes(blob, 0, size), out);
       // FLAC files occasionally carry a leading ID3 tag
       const after = await bytes(blob, size, 4);
       if (ascii(after, 0, 4) === 'fLaC') await parseFlac(blob, out, size);
@@ -264,7 +305,8 @@ export async function readTags(blob, fileName = blob.name) {
     out.title = f.title || 'Untitled';
     out.artist ||= f.artist;
   }
-  out.bpm = Math.round((parseFloat(out.bpm) || 0) * 100) / 100;
+  const bpm = parseFloat(out.bpm);
+  out.bpm = bpm > 0 && bpm < 400 ? Math.round(bpm * 100) / 100 : 0;
   return out;
 }
 

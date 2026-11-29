@@ -3,7 +3,7 @@
 // workers are unavailable, so it has no imports and no DOM access.
 //
 // Message in:  {id, mono: Float32Array, side: Float32Array|null, sampleRate, hintBpm?}
-// Message out: {id, ok: true, analysis} | {id, ok: false, error}
+// Message out: {ready: true} once on start, then {id, ok: true, analysis} | {id, ok: false, error}
 
 const WAVE_RATE = 150;          // waveform frames per second
 const ONSET_HOP = 128;          // samples per onset frame (~2.9 ms at 44.1 kHz)
@@ -127,27 +127,13 @@ function detectKey(ds, sr) {
     if (energy / n < 1e-7) continue; // silence
     fft(re, im);
     let mean = 0;
-    for (let k = 1; k <= kMax + 1; k++) mag[k] = Math.hypot(re[k], im[k]);
-    for (let k = kMin - 1; k <= kMax + 1; k++) mean += mag[k];
+    for (let k = kMin - 1; k <= kMax + 1; k++) { mag[k] = Math.hypot(re[k], im[k]); mean += mag[k]; }
     mean /= (kMax - kMin + 3);
     frame.fill(0);
     let fmax = 0;
-    // Magnitude of a spectral peak sitting exactly at fractional bin x (0 when no peak is there). Low bins
-    // are ~3 Hz apart, so anything looser would let a bass note "explain away" an unrelated chord tone.
-    const peakAt = x => {
-      let best = 0;
-      for (const i of [Math.floor(x), Math.ceil(x)]) {
-        if (i > 1 && mag[i] >= mag[i - 1] && mag[i] >= mag[i + 1] && mag[i] > best) best = mag[i];
-      }
-      return best;
-    };
     for (let k = kMin; k <= kMax; k++) {
-      let m = mag[k];
-      if (!(m > mean && m >= mag[k - 1] && m >= mag[k + 1])) continue;
-      // The 3rd partial of a lower note adds a fifth that isn't in the harmony: if a strong peak sits where
-      // its fundamental would be, count this one as mostly overtone.
-      if (k >= 6 && peakAt(k / 3) > 1.5 * m) m *= 0.25;
-      frame[binPc[k]] += m * binW[k];
+      const m = mag[k];
+      if (m > mean && m >= mag[k - 1] && m >= mag[k + 1]) frame[binPc[k]] += m * binW[k];
     }
     for (let i = 0; i < 12; i++) if (frame[i] > fmax) fmax = frame[i];
     if (fmax <= 0) continue;
@@ -402,6 +388,13 @@ export async function analyzeSignal(mono, sampleRate, opts = {}) {
       for (let t = p; t < F - 2; t += P) s += at(sm, t);
       if (s > bestS) { bestS = s; bestP = p; }
     }
+    // Off-beat bass + open hats can outweigh the kick. Dance tracks almost always start on a beat, so when
+    // the music's first sound sits half a beat from the chosen phase, take the other half.
+    let firstAudible = 0;
+    for (let i = 0; i < waveFrames; i++) if (wPeak[i] > peakMax * 0.03) { firstAudible = i / WAVE_RATE; break; }
+    const circ = d => { const x = ((d % P) + P) % P; return Math.min(x, P - x); };
+    const faFrame = firstAudible * R;
+    if (circ(faFrame - bestP) > 0.35 * P && circ(faFrame - bestP - P / 2) < 0.12 * P) bestP = (bestP + P / 2) % P;
     // Energy flux finds the right beat but peaks while a long kick (or a sidechained bass) is still building
     // up. Pull the grid onto the attack itself: the strongest log-flux alignment up to 150 ms (at most
     // 0.35 beat, so never the previous off-beat) earlier.
@@ -415,8 +408,6 @@ export async function analyzeSignal(mono, sampleRate, opts = {}) {
     const beat = 60 / bpm, t0 = attackP * ONSET_HOP / sr;
 
     // --- downbeat: which of the 4 beat phases carries the most low-band energy (+ the first audible beat)
-    let firstAudible = 0;
-    for (let i = 0; i < waveFrames; i++) if (wPeak[i] > peakMax * 0.03) { firstAudible = i / WAVE_RATE; break; }
     const kFirst = Math.round((firstAudible - t0) / beat);
     const score = [0, 0, 0, 0], win = Math.round(0.08 * R);
     for (let k = 0; ; k++) {
@@ -457,6 +448,8 @@ export async function analyzeSignal(mono, sampleRate, opts = {}) {
 // ---------------------------------------------------------------- worker entry
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
+  // The handshake lets the main thread tell "this worker never loaded" from "it crashed on a job".
+  self.postMessage({ ready: true });
   self.onmessage = async ({ data }) => {
     const { id, mono, side, sampleRate, hintBpm } = data;
     try {

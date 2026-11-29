@@ -180,8 +180,8 @@ def ffilt(x, H, pad=0):
     return np.fft.irfft(X, nf, axis=-1)[..., :n]
 
 
-def svf(x, fc, q=0.707, mode='lp'):
-    """Time-varying TPT state-variable filter (Simper). fc: scalar or per-sample array.
+def svf(x, fc, q=0.707):
+    """Time-varying TPT state-variable lowpass (Simper). fc: scalar or per-sample array.
     Coefficients are computed vectorised; only the 2-state recursion runs per sample."""
     n = len(x)
     fcv = np.empty(n)
@@ -194,16 +194,14 @@ def svf(x, fc, q=0.707, mode='lp'):
     a3 = g * a2
     out = [0.0] * n
     ic1 = ic2 = 0.0
-    bp = mode == 'bp'
     for i, (x0, b1, b2, b3) in enumerate(zip(np.asarray(x, float).tolist(), a1.tolist(), a2.tolist(), a3.tolist())):
         v3 = x0 - ic2
         v1 = b1 * ic1 + b2 * v3
         v2 = ic2 + b2 * ic1 + b3 * v3
         ic1 = v1 + v1 - ic1
         ic2 = v2 + v2 - ic2
-        out[i] = v1 if bp else v2
-    y = np.array(out)
-    return y * k if bp else y
+        out[i] = v2
+    return np.array(out)
 
 
 def tv_filter(buf, b0, b1, fc_at, kind='lp', q=0.9, order=1, nfft=2048):
@@ -399,7 +397,7 @@ def conga(freq=220, decay=0.18, slap=0.3):
     t = np.arange(n) / SR
     f = freq * (1 + 0.35 * np.exp(-t / 0.008))
     y = np.sin(2 * np.pi * np.cumsum(f) / SR) * decay_env(n, 0.0008, decay)
-    y += 0.4 * np.sin(2 * np.pi * np.cumsum(f * 1.5) / SR) * decay_env(n, 0.0008, decay * 0.4)
+    y += 0.2 * np.sin(2 * np.pi * np.cumsum(f * 2.0) / SR) * decay_env(n, 0.0008, decay * 0.3)
     y += slap * ffilt(noise(n), lambda fr: mag_bp(fr, 2500, 1.2)) * decay_env(n, 0.0003, 0.006)
     return fade_edges(y / np.abs(y).max())
 
@@ -906,54 +904,50 @@ def master(mix, target=-10.0, ceiling=-1.3, low_db=0.8, air_db=1.0):
 # ----------------------------------------------------------------------------- tracks
 # Chord voicings are MIDI note lists; bars are 0-based.
 
-def rng_bars(a, b):
-    return range(a, b)
-
-
 def t_deep(s):
     """Deep House, A minor (8A), 122."""
     M0, B0, D0, O0, E = s.M0, s.B0, s.D0, s.O0, s.END
     k = kick(55.0, 150, 0.045, 0.34, 0.02, 0.25, 1.4, 0.6)
-    s.pat('kick', k, rng_bars(0, B0), 'x...x...x...x...', 0.95, is_kick=True)
-    s.pat('kick', k, rng_bars(D0, E), 'x...x...x...x...', 0.95, is_kick=True)
+    s.pat('kick', k, range(0, B0), 'x...x...x...x...', 0.95, is_kick=True)
+    s.pat('kick', k, range(D0, E), 'x...x...x...x...', 0.95, is_kick=True)
     sh = shaker(0.045, 6000)
-    s.pat('drums', sh, rng_bars(0, B0), '5374537453745375', 0.16, 0.25, swing=0.16, human=0.0008)
-    s.pat('drums', sh, rng_bars(D0, E - 8), '5374537453745375', 0.16, 0.25, swing=0.16, human=0.0008)
+    s.pat('drums', sh, range(0, B0), '5374537453745375', 0.16, 0.25, swing=0.16, human=0.0008)
+    s.pat('drums', sh, range(D0, E - 8), '5374537453745375', 0.16, 0.25, swing=0.16, human=0.0008)
     oh = hat(0.16, 7000, 0.35)
-    s.pat('drums', oh, list(rng_bars(8, B0)) + list(rng_bars(D0, E - 4)), '..x...x...x...x.', 0.15, -0.15, rev=0.08)
+    s.pat('drums', oh, list(range(8, B0)) + list(range(D0, E - 4)), '..x...x...x...x.', 0.15, -0.15, rev=0.08)
     ch = hat(0.03, 9000, 0.5)
-    s.pat('drums', ch, list(rng_bars(16, B0)) + list(rng_bars(D0, E - 16)), '3.5.3.6.3.5.3.62', 0.1, 0.3, swing=0.16,
+    s.pat('drums', ch, list(range(16, B0)) + list(range(D0, E - 16)), '3.5.3.6.3.5.3.62', 0.1, 0.3, swing=0.16,
           vary=0.25)
     cl = clap(1150, 1.0, 0.22)
-    s.pat('drums', cl, list(rng_bars(16, B0)) + list(rng_bars(D0, E - 8)), '....x.......x...', 0.38, rev=0.22)
+    s.pat('drums', cl, list(range(16, B0)) + list(range(D0, E - 8)), '....x.......x...', 0.38, rev=0.22)
     rm = rim(1600)
-    s.pat('drums', rm, list(rng_bars(24, B0)) + list(rng_bars(D0, E - 16)), '......4..4......4.....4....3.4..',
+    s.pat('drums', rm, list(range(24, B0)) + list(range(D0, E - 16)), '......4..4......4.....4....3.4..',
           0.18, -0.35, swing=0.16, rev=0.15, dly=0.1)
     cg = conga(220, 0.2)
     cg2 = conga(329.6, 0.15)
-    s.pat('drums', cg, list(rng_bars(24, B0)) + list(rng_bars(D0, O0 + 16)), '...5.....6....4.', 0.2, 0.4, swing=0.16)
-    s.pat('drums', cg2, list(rng_bars(24, B0)) + list(rng_bars(D0, O0 + 16)), '.......5.......6', 0.16, -0.45, swing=0.16)
+    s.pat('drums', cg, list(range(24, B0)) + list(range(D0, O0 + 16)), '...5.....6....4.', 0.2, 0.4, swing=0.16)
+    s.pat('drums', cg2, list(range(24, B0)) + list(range(D0, O0 + 16)), '.......5.......6', 0.16, -0.45, swing=0.16)
 
     prog = [[57, 60, 64, 67, 71], [53, 57, 60, 64, 67], [50, 53, 57, 60, 64], [52, 55, 59, 62, 67]]
     roots = [33, 29, 38, 40]
     ep = EP(decay=2.0, trem=0.3, rate=4.0, r=0.4)
     pad = Poly(voices=5, detune=14, cut=1100, res=0.7, a=1.0, d=1.0, s=0.9, r=1.6, width=1.0)
     bass = Bass(sub=1.0, saw=0.35, cut=220, env=2.0, fdec=0.12, res=0.8, a=0.004, d=0.3, s=0.75, r=0.06, drive=1.3)
-    for b in list(rng_bars(M0, B0)) + list(rng_bars(D0, O0 + 16)):
+    for b in list(range(M0, B0)) + list(range(D0, O0 + 16)):
         c = b % 4
         for st, ln, v in ((0, 5, 0.75), (7, 3, 0.6), (10, 5, 0.7)):
             s.play('music', ep, prog[c], b * 4 + st / 4 + (0.04 if st % 2 else 0), ln / 4, v, 0.42, rev=0.3, dly=0.18)
         if b < O0 + 8:
             for st, ln, o in ((0, 3, 0), (6, 2, 0), (10, 2, 0), (14, 1.6, 12)):
                 s.play('bass', bass, roots[c] + o, b * 4 + st / 4 + (0.04 if st % 2 else 0), ln / 4, 0.85, 0.62)
-    for b in list(rng_bars(B0, D0)) + list(rng_bars(D0, O0)):
+    for b in list(range(B0, D0)) + list(range(D0, O0)):
         c = b % 4
         s.play('music', pad, prog[c][:4], b * 4, 4, 0.7, 0.2 if b < D0 else 0.13, rev=0.3)
-    for b in rng_bars(B0, D0):
+    for b in range(B0, D0):
         s.play('music', ep, prog[b % 4], b * 4, 3.5, 0.55, 0.38, rev=0.45, dly=0.2)
     vo = Voice(vowel='o', a=0.06, d=0.4, s=0.7, r=0.35, vib=20)
     motif = [(0, 76, 1.5), (1.5, 74, 0.5), (2, 72, 1.0), (3, 69, 1.0), (4, 67, 2.0), (6.5, 69, 1.5)]
-    for b in list(rng_bars(B0 + 8, D0)) + list(rng_bars(D0, O0)):
+    for b in list(range(B0 + 8, D0)) + list(range(D0, O0)):
         if b % 2 == 0:
             for bt, m, ln in motif:
                 s.play('lead', vo, m, b * 4 + bt, ln * 0.95, 0.8, 0.16, 0.1, rev=0.45, dly=0.3)
@@ -969,48 +963,48 @@ def t_tech(s):
     """Tech House, E minor (9A), 126."""
     M0, B0, D0, O0, E = s.M0, s.B0, s.D0, s.O0, s.END
     k = kick(41.2, 200, 0.03, 0.27, 0.015, 0.5, 2.2, 0.5)
-    s.pat('kick', k, rng_bars(0, B0), 'x...x...x...x...', 1.0, is_kick=True)
-    s.pat('kick', k, rng_bars(D0, E), 'x...x...x...x...', 1.0, is_kick=True)
+    s.pat('kick', k, range(0, B0), 'x...x...x...x...', 1.0, is_kick=True)
+    s.pat('kick', k, range(D0, E), 'x...x...x...x...', 1.0, is_kick=True)
     s.pat('kick', k, [B0 + 12, B0 + 13, B0 + 14, B0 + 15], 'x...x...x...x...', 0.55, is_kick=True)
     ch = hat(0.028, 9000, 0.55)
-    s.pat('drums', ch, list(rng_bars(0, B0)) + list(rng_bars(D0, E - 8)), '4.7.4.8.4.7.4.85', 0.13, 0.2, swing=0.1,
+    s.pat('drums', ch, list(range(0, B0)) + list(range(D0, E - 8)), '4.7.4.8.4.7.4.85', 0.13, 0.2, swing=0.1,
           vary=0.2, human=0.0006)
     oh = hat(0.11, 7500, 0.45)
-    s.pat('drums', oh, list(rng_bars(8, B0)) + list(rng_bars(D0, E - 4)), '..x...x...x...x.', 0.17, -0.1)
+    s.pat('drums', oh, list(range(8, B0)) + list(range(D0, E - 4)), '..x...x...x...x.', 0.12, -0.1)
     cl = clap(1450, 1.2, 0.15)
     sn = snare(200, 0.12, 0.7, 4500)
-    s.pat('drums', cl, list(rng_bars(16, B0)) + list(rng_bars(D0, E - 8)), '....x.......x...', 0.42, rev=0.12)
-    s.pat('drums', sn, list(rng_bars(16, B0)) + list(rng_bars(D0, E - 8)), '....x.......x...', 0.12)
+    s.pat('drums', cl, list(range(16, B0)) + list(range(D0, E - 8)), '....x.......x...', 0.42, rev=0.12)
+    s.pat('drums', sn, list(range(16, B0)) + list(range(D0, E - 8)), '....x.......x...', 0.12)
     sh = shaker(0.04, 7000)
-    s.pat('drums', sh, list(rng_bars(8, B0)) + list(rng_bars(D0, O0 + 24)), '3636363636363636', 0.12, 0.35, swing=0.1,
+    s.pat('drums', sh, list(range(8, B0)) + list(range(D0, O0 + 24)), '3636363636363636', 0.12, 0.35, swing=0.1,
           vary=0.2)
-    bg = conga(330, 0.12, 0.4)
-    bg2 = conga(440, 0.09, 0.5)
-    s.pat('drums', bg, list(rng_bars(24, B0)) + list(rng_bars(D0, O0 + 16)), '..6...5..6....5.', 0.17, 0.45, swing=0.1)
-    s.pat('drums', bg2, list(rng_bars(24, B0)) + list(rng_bars(D0, O0 + 16)), '.....6.....5.6..', 0.14, -0.45, swing=0.1)
+    bg = conga(329.6, 0.12, 0.4)
+    bg2 = conga(493.9, 0.09, 0.5)
+    s.pat('drums', bg, list(range(24, B0)) + list(range(D0, O0 + 16)), '..6...5..6....5.', 0.17, 0.45, swing=0.1)
+    s.pat('drums', bg2, list(range(24, B0)) + list(range(D0, O0 + 16)), '.....6.....5.6..', 0.14, -0.45, swing=0.1)
     rm = rim(1800)
-    s.pat('drums', rm, list(rng_bars(20, B0)) + list(rng_bars(D0, O0 + 8)), '...5..5....5..5.' * 1, 0.13, -0.3,
+    s.pat('drums', rm, list(range(20, B0)) + list(range(D0, O0 + 8)), '...5..5....5..5.' * 1, 0.13, -0.3,
           swing=0.1, dly=0.15)
 
-    bass = Bass(sub=0.8, saw=0.7, det=8, cut=170, env=9, fdec=0.07, res=1.3, a=0.002, d=0.12, s=0.5, r=0.03, drive=1.8)
+    bass = Bass(sub=0.8, saw=0.7, det=8, cut=170, env=9, fdec=0.07, res=1.3, a=0.006, d=0.12, s=0.5, r=0.03, drive=1.8)
     pat1 = [(2, 40, 1), (3, 40, 1), (6, 40, 1.5), (7, 43, 1), (10, 40, 1), (11, 40, 1), (14, 38, 1.5)]
     pat2 = [(2, 40, 1), (3, 40, 1), (6, 52, 1), (7, 40, 1), (10, 43, 1), (11, 45, 1), (14, 47, 1.5)]
-    for b in list(rng_bars(M0, B0)) + list(rng_bars(D0, O0 + 16)):
+    for b in list(range(M0, B0)) + list(range(D0, O0 + 16)):
         for st, m, ln in (pat1 if b % 2 == 0 else pat2):
             s.play('bass', bass, m, b * 4 + st / 4 + (0.025 if st % 2 else 0), ln / 4 * 0.9,
                    0.8 + 0.2 * (st in (3, 11)), 0.6, bright=1.0 + 0.6 * ((b % 8) / 8))
     stab = Poly(voices=3, detune=7, cut=380, env=10, fdec=0.07, res=1.1, a=0.002, d=0.15, s=0.0, r=0.12, width=0.9)
     em9 = [52, 55, 59, 62, 64]
     cmaj = [48, 52, 55, 59, 64]
-    for b in list(rng_bars(M0 + 8, B0)) + list(rng_bars(D0, O0)):
+    for b in list(range(M0 + 8, B0)) + list(range(D0, O0)):
         if b % 2 == 1:
             s.play('music', stab, em9, b * 4 + 1.5, 0.35, 0.85, 0.3, 0.15, rev=0.2, dly=0.4)
     vo = Voice(vowel='a', a=0.008, d=0.12, s=0.4, r=0.1, vib=8)
-    for b in list(rng_bars(M0, B0)) + list(rng_bars(D0, O0 + 8)):
+    for b in list(range(M0, B0)) + list(range(D0, O0 + 8)):
         if b % 4 == 3:
             s.play('lead', vo, 64, b * 4 + 3.5, 0.3, 0.9, 0.15, -0.2, rev=0.25, dly=0.45)
     pad = Poly(voices=5, detune=16, cut=900, res=0.8, a=1.5, s=0.9, r=2.0, width=1.0)
-    for b in rng_bars(B0, D0):
+    for b in range(B0, D0):
         if b % 2 == 0:
             s.play('music', pad, em9 if b % 4 == 0 else cmaj, b * 4, 8, 0.7, 0.22, rev=0.35)
         s.play('music', stab, em9 if b % 4 < 2 else cmaj, b * 4 + 1.5, 0.35, 0.8, 0.26, 0.15, rev=0.35, dly=0.5)
@@ -1018,33 +1012,33 @@ def t_tech(s):
     s.sweep('bass', M0, M0 + 8, 250, 18000, curve=1.6)
     s.fx_transitions(1.0, roll=snare(210, 0.1, 0.9, 5000))
     return dict(duck_depth=0.55, duck_rel=0.45, rev_ir=reverb_ir(1.8, 0.015, 6000), rev_gain=0.3, dly_beats=0.75,
-                dly_fb=0.38)
+                dly_fb=0.38, balance=dict(bass=-5.0))
 
 
 def t_piano(s):
     """Classic Piano House, E-flat major (5B), 124."""
     M0, B0, D0, O0, E = s.M0, s.B0, s.D0, s.O0, s.END
     k = kick(58.3, 175, 0.035, 0.3, 0.02, 0.35, 1.8, 0.55)
-    s.pat('kick', k, rng_bars(0, B0), 'x...x...x...x...', 0.95, is_kick=True)
-    s.pat('kick', k, rng_bars(D0, E), 'x...x...x...x...', 0.95, is_kick=True)
+    s.pat('kick', k, range(0, B0), 'x...x...x...x...', 0.95, is_kick=True)
+    s.pat('kick', k, range(D0, E), 'x...x...x...x...', 0.95, is_kick=True)
     oh = hat(0.2, 6500, 0.35)
-    s.pat('drums', oh, list(rng_bars(8, B0)) + list(rng_bars(D0, E - 4)), '..x...x...x...x.', 0.2, 0.1, rev=0.06)
+    s.pat('drums', oh, list(range(8, B0)) + list(range(D0, E - 4)), '..x...x...x...x.', 0.2, 0.1, rev=0.06)
     ch = hat(0.025, 9500, 0.5)
-    s.pat('drums', ch, list(rng_bars(0, B0)) + list(rng_bars(D0, E - 8)), '5.3.5.3.5.3.5.36', 0.08, -0.25, vary=0.2)
+    s.pat('drums', ch, list(range(0, B0)) + list(range(D0, E - 8)), '5.3.5.3.5.3.5.36', 0.08, -0.25, vary=0.2)
     cl = clap(1250, 1.0, 0.2, room=0.5)
-    s.pat('drums', cl, list(rng_bars(16, B0)) + list(rng_bars(D0, E - 8)), '....x.......x...', 0.45, rev=0.3)
+    s.pat('drums', cl, list(range(16, B0)) + list(range(D0, E - 8)), '....x.......x...', 0.45, rev=0.3)
     tb = tamb(0.06)
-    s.pat('drums', tb, list(rng_bars(24, B0)) + list(rng_bars(D0, O0 + 16)), '3363336333633363', 0.11, 0.4, swing=0.06,
+    s.pat('drums', tb, list(range(24, B0)) + list(range(D0, O0 + 16)), '3363336333633363', 0.11, 0.4, swing=0.06,
           vary=0.15)
     sh = shaker(0.05, 5500)
-    s.pat('drums', sh, list(rng_bars(16, B0)) + list(rng_bars(D0, O0 + 24)), '4646464646464646', 0.08, -0.4, swing=0.06)
+    s.pat('drums', sh, list(range(16, B0)) + list(range(D0, O0 + 24)), '4646464646464646', 0.08, -0.4, swing=0.06)
 
     prog = [[63, 67, 70], [60, 63, 67], [60, 63, 68], [62, 65, 70]]
     lows = [51, 48, 44, 46]
     roots = [39, 36, 32, 34]
     pno = Piano(decay=2.2)
     bass = Bass(sub=0.9, saw=0.5, sq=0.5, cut=300, env=4, fdec=0.09, res=0.9, a=0.002, d=0.2, s=0.5, r=0.04, drive=1.4)
-    for b in list(rng_bars(M0, B0)) + list(rng_bars(D0, O0 + 8)):
+    for b in list(range(M0, B0)) + list(range(D0, O0 + 8)):
         c = b % 4
         for st in (0, 3, 6, 10, 13):
             ln = 2 if st != 6 else 3
@@ -1054,15 +1048,15 @@ def t_piano(s):
         for st, o in ((2, 0), (6, 0), (10, 0), (14, 12)):
             s.play('bass', bass, roots[c] + o, b * 4 + st / 4, 0.4, 0.85, 0.62)
     strings = Poly(voices=4, detune=9, cut=3000, res=0.7, a=0.5, d=1.0, s=0.9, r=0.9, vib=(5.0, 10), width=1.0)
-    for b in list(rng_bars(B0, D0)) + list(rng_bars(D0, O0)):
+    for b in list(range(B0, D0)) + list(range(D0, O0)):
         c = b % 4
         s.play('music', strings, [x + 12 for x in prog[c]], b * 4, 4, 0.7, 0.13, rev=0.35)
-    for b in rng_bars(B0, D0):
+    for b in range(B0, D0):
         c = b % 4
         s.play('music', pno, prog[c] + [lows[c], lows[c] - 12], b * 4, 3.0, 0.75, 0.5, rev=0.4)
         s.play('music', pno, [prog[c][-1] + 12], b * 4 + 2.5, 1.0, 0.6, 0.35, 0.2, rev=0.4, dly=0.2)
     melody = [(0, 82, 1), (1, 79, 0.5), (1.5, 82, 1), (2.5, 84, 1.5), (4, 79, 1), (5, 77, 0.5), (5.5, 75, 2.5)]
-    for b in rng_bars(D0, O0):
+    for b in range(D0, O0):
         if b % 2 == 0:
             for bt, m, ln in melody:
                 s.play('lead', pno, [m, m - 12], b * 4 + bt, ln * 0.9, 0.8, 0.3, 0.15, rev=0.25, dly=0.12)
@@ -1077,37 +1071,37 @@ def t_prog(s):
     """Progressive House, E-flat minor (2A), 128."""
     M0, B0, D0, O0, E = s.M0, s.B0, s.D0, s.O0, s.END
     k = kick(58.27, 190, 0.032, 0.3, 0.018, 0.4, 2.0, 0.55)
-    s.pat('kick', k, rng_bars(0, B0), 'x...x...x...x...', 0.98, is_kick=True)
-    s.pat('kick', k, rng_bars(D0, E), 'x...x...x...x...', 0.98, is_kick=True)
+    s.pat('kick', k, range(0, B0), 'x...x...x...x...', 0.98, is_kick=True)
+    s.pat('kick', k, range(D0, E), 'x...x...x...x...', 0.98, is_kick=True)
     ch = hat(0.03, 9000, 0.5)
-    s.pat('drums', ch, list(rng_bars(8, B0)) + list(rng_bars(D0, E - 8)), '3.5.3.5.3.5.3.5.', 0.1, 0.25, vary=0.15)
+    s.pat('drums', ch, list(range(8, B0)) + list(range(D0, E - 8)), '3.5.3.5.3.5.3.5.', 0.1, 0.25, vary=0.15)
     oh = hat(0.13, 7500, 0.4)
-    s.pat('drums', oh, list(rng_bars(16, B0)) + list(rng_bars(D0, E - 4)), '..x...x...x...x.', 0.18, -0.15)
+    s.pat('drums', oh, list(range(16, B0)) + list(range(D0, E - 4)), '..x...x...x...x.', 0.18, -0.15)
     cl = clap(1300, 1.1, 0.2)
-    s.pat('drums', cl, list(rng_bars(16, B0)) + list(rng_bars(D0, E - 8)), '....x.......x...', 0.4, rev=0.25)
+    s.pat('drums', cl, list(range(16, B0)) + list(range(D0, E - 8)), '....x.......x...', 0.4, rev=0.25)
     rd = ride(0.8)
-    s.pat('drums', rd, list(rng_bars(24, B0)) + list(rng_bars(D0, O0 + 16)), '..x...x...x...x.', 0.08, 0.3)
+    s.pat('drums', rd, list(range(24, B0)) + list(range(D0, O0 + 16)), '..x...x...x...x.', 0.08, 0.3)
     sh = shaker(0.035, 7500)
-    s.pat('drums', sh, list(rng_bars(0, B0)) + list(rng_bars(D0, E - 16)), '2525252525252525', 0.1, -0.3, vary=0.2)
+    s.pat('drums', sh, list(range(0, B0)) + list(range(D0, E - 16)), '2525252525252525', 0.1, -0.3, vary=0.2)
 
     prog = [[58, 63, 66, 70], [59, 63, 66, 71], [56, 61, 65, 68], [58, 63, 66, 70]]
     roots = [39, 35, 37, 39]
     bass = Bass(sub=0.9, saw=0.6, det=6, cut=260, env=3, fdec=0.08, res=0.9, a=0.002, d=0.1, s=0.6, r=0.03, drive=1.5)
-    for b in list(rng_bars(M0, B0)) + list(rng_bars(D0, O0 + 16)):
+    for b in list(range(M0, B0)) + list(range(D0, O0 + 16)):
         c = (b // 2) % 4
         for beat in range(4):
             for st in (1, 2, 3):
                 s.play('bass', bass, roots[c], b * 4 + beat + st / 4, 0.2, 0.75 + 0.25 * (st == 2), 0.55)
     pl = Poly(voices=2, detune=8, cut=700, env=10, fdec=0.11, res=1.0, a=0.001, d=0.2, s=0.0, r=0.15, width=0.7)
     arp_order = [0, 1, 2, 3, 2, 1, 3, 0, 1, 2, 3, 2, 1, 0, 2, 3]
-    for b in list(rng_bars(M0, B0)) + list(rng_bars(D0, O0 + 8)):
+    for b in list(range(M0, B0)) + list(range(D0, O0 + 8)):
         c = (b // 2) % 4
         for i, idx in enumerate(arp_order):
             m = prog[c][idx] + (12 if i % 8 == 6 else 0)
             s.play('music', pl, m, b * 4 + i / 4, 0.22, 0.7 + 0.3 * (i % 4 == 0), 0.2, 0.25 * (1 if i % 2 else -1),
                    rev=0.25, dly=0.35)
     pad = Poly(voices=7, detune=24, cut=2400, res=0.7, a=0.8, d=1.0, s=0.9, r=1.4, width=1.0)
-    for b in list(rng_bars(B0, D0)) + list(rng_bars(D0, O0)):
+    for b in list(range(B0, D0)) + list(range(D0, O0)):
         if b % 2 == 0:
             c = (b // 2) % 4
             s.play('music', pad, prog[c] + [roots[c] + 12], b * 4, 8, 0.8, 0.16, rev=0.35)
@@ -1116,7 +1110,7 @@ def t_prog(s):
            [(0, 71, 2), (2, 70, 1), (3, 66, 1), (4, 68, 4)],
            [(0, 68, 2), (2, 73, 1), (3, 75, 1), (4, 77, 2), (6, 73, 2)],
            [(0, 75, 2), (2, 73, 1), (3, 70, 1), (4, 70, 4)]]
-    for b in list(rng_bars(B0 + 8, D0)) + list(rng_bars(D0, O0)):
+    for b in list(range(B0 + 8, D0)) + list(range(D0, O0)):
         if b % 2 == 0:
             for bt, m, ln in mel[(b // 2) % 4]:
                 s.play('lead', lead, m, b * 4 + bt, ln * 0.95, 0.85, 0.15 if b < D0 else 0.19, rev=0.35, dly=0.22)
@@ -1131,32 +1125,32 @@ def t_techno(s):
     """Techno, D minor (7A), 132."""
     M0, B0, D0, O0, E = s.M0, s.B0, s.D0, s.O0, s.END
     k = kick(43.65, 230, 0.028, 0.4, 0.02, 0.6, 3.2, 0.7)
-    for rngs in (rng_bars(0, B0), rng_bars(D0, E)):
+    for rngs in (range(0, B0), range(D0, E)):
         s.pat('kick', k, rngs, 'x...x...x...x...', 1.0, is_kick=True)
         for b in rngs:
             if b >= 8:
                 for beat in range(4):
                     s.add('rumble', k, b * 4 + beat, 0.6)
     ch = hat(0.022, 10000, 0.6)
-    s.pat('drums', ch, list(rng_bars(0, B0)) + list(rng_bars(D0, E - 8)), '4769476947694769', 0.1, 0.2, vary=0.25,
+    s.pat('drums', ch, list(range(0, B0)) + list(range(D0, E - 8)), '4769476947694769', 0.1, 0.2, vary=0.25,
           human=0.0004)
     oh = hat(0.09, 8000, 0.55)
-    s.pat('drums', oh, list(rng_bars(8, B0)) + list(rng_bars(D0, E - 4)), '..x...x...x...x.', 0.2, -0.1)
+    s.pat('drums', oh, list(range(8, B0)) + list(range(D0, E - 4)), '..x...x...x...x.', 0.2, -0.1)
     rd = ride(1.1)
-    s.pat('drums', rd, list(rng_bars(M0, B0)) + list(rng_bars(D0, O0 + 16)), 'x.6.x.6.x.6.x.6.', 0.07, 0.35)
+    s.pat('drums', rd, list(range(M0, B0)) + list(range(D0, O0 + 16)), 'x.6.x.6.x.6.x.6.', 0.07, 0.35)
     cl = clap(1100, 0.9, 0.25, room=0.6)
-    s.pat('drums', cl, list(rng_bars(16, B0)) + list(rng_bars(D0, E - 8)), '....x.......x...', 0.33, rev=0.4)
+    s.pat('drums', cl, list(range(16, B0)) + list(range(D0, E - 8)), '....x.......x...', 0.33, rev=0.4)
     rm = rim(2100)
-    s.pat('drums', rm, list(rng_bars(24, B0)) + list(rng_bars(D0, O0 + 16)), '...6..5....6.5..', 0.12, -0.4, dly=0.3)
+    s.pat('drums', rm, list(range(24, B0)) + list(range(D0, O0 + 16)), '...6..5....6.5..', 0.12, -0.4, dly=0.3)
     tm = tom(110, 0.25)
-    s.pat('drums', tm, list(rng_bars(24, B0)) + list(rng_bars(D0, O0 + 8)), '.......6.......' + '.' + '..........6..5..',
+    s.pat('drums', tm, list(range(24, B0)) + list(range(D0, O0 + 8)), '.......6.......' + '.' + '..........6..5..',
           0.2, 0.25, rev=0.2)
 
     seqb = Bass(sub=0.4, saw=0.9, sq=0.3, cut=260, env=7, fdec=0.06, res=3.0, a=0.001, d=0.08, s=0.3, r=0.02,
                 drive=2.2)
-    notes = [38, 38, 50, 38, 41, 38, 45, 38, 38, 48, 38, 41, 38, 45, 50, 38]
+    notes = [38, 38, 50, 38, 41, 38, 45, 38, 38, 48, 38, 41, 38, 45, 50, 41]
     acc = [1, 0.6, 0.8, 0.6, 0.9, 0.6, 0.8, 0.6, 1, 0.7, 0.6, 0.9, 0.6, 0.8, 0.9, 0.6]
-    for b in list(rng_bars(M0, B0)) + list(rng_bars(D0, O0 + 16)):
+    for b in list(range(M0, B0)) + list(range(D0, O0 + 16)):
         bright = 0.7 + 0.8 * (0.5 - 0.5 * np.cos(2 * np.pi * ((b - M0) % 16) / 16))
         for i in range(16):
             if i % 4 == 0:
@@ -1164,14 +1158,14 @@ def t_techno(s):
             s.play('bass', seqb, notes[i], b * 4 + i / 4, 0.2, acc[i], 0.5, bright=round(bright * 4) / 4)
     stab = Poly(voices=3, detune=6, cut=650, env=5, fdec=0.05, res=1.0, a=0.001, d=0.12, s=0.0, r=0.1, width=0.6)
     dm7 = [50, 53, 57, 60]
-    for b in list(rng_bars(M0 + 8, B0)) + list(rng_bars(B0, D0)) + list(rng_bars(D0, O0)):
+    for b in list(range(M0 + 8, B0)) + list(range(B0, D0)) + list(range(D0, O0)):
         s.play('music', stab, dm7, b * 4 + 0.75, 0.3, 0.85, 0.3, 0.0, rev=0.3, dly=0.55)
         if b % 2:
             s.play('music', stab, dm7, b * 4 + 2.5, 0.3, 0.7, 0.22, 0.0, rev=0.3, dly=0.55)
     drone = Poly(voices=6, detune=20, cut=700, res=0.9, a=2.0, d=2.0, s=0.9, r=2.5, width=1.0, sub_oct=0.3)
-    for b in rng_bars(B0, D0):
+    for b in range(B0, D0):
         if b % 4 == 0:
-            s.play('music', drone, [38, 45, 50] if b % 8 == 0 else [41, 45, 48], b * 4, 16, 0.8, 0.2, rev=0.4)
+            s.play('music', drone, [38, 45, 50, 53] if b % 8 == 0 else [41, 45, 48, 53], b * 4, 16, 0.8, 0.2, rev=0.4)
     s.sweep('music', B0, D0, 400, 5000, curve=1.5)
     s.fx_transitions(0.9, roll=snare(180, 0.12, 1.0, 4000))
     return dict(duck_depth=0.6, duck_rel=0.45, rev_ir=reverb_ir(3.5, 0.03, 3500), rev_gain=0.32, dly_beats=0.75,
@@ -1182,23 +1176,23 @@ def t_disco(s):
     """Nu-Disco, D major (10B), 118."""
     M0, B0, D0, O0, E = s.M0, s.B0, s.D0, s.O0, s.END
     k = kick(55.0, 160, 0.04, 0.3, 0.02, 0.3, 1.5, 0.5)
-    s.pat('kick', k, rng_bars(0, B0), 'x...x...x...x...', 0.95, is_kick=True)
-    s.pat('kick', k, rng_bars(D0, E), 'x...x...x...x...', 0.95, is_kick=True)
+    s.pat('kick', k, range(0, B0), 'x...x...x...x...', 0.95, is_kick=True)
+    s.pat('kick', k, range(D0, E), 'x...x...x...x...', 0.95, is_kick=True)
     sn = snare(185, 0.17, 0.75, 4500)
     cl = clap(1500, 1.2, 0.12, room=0.3)
-    s.pat('drums', sn, list(rng_bars(16, B0)) + list(rng_bars(D0, E - 8)), '....x.......x...', 0.4, rev=0.22)
-    s.pat('drums', cl, list(rng_bars(24, B0)) + list(rng_bars(D0, E - 16)), '....x.......x...', 0.2, rev=0.2)
+    s.pat('drums', sn, list(range(16, B0)) + list(range(D0, E - 8)), '....x.......x...', 0.4, rev=0.22)
+    s.pat('drums', cl, list(range(24, B0)) + list(range(D0, E - 16)), '....x.......x...', 0.2, rev=0.2)
     ch = hat(0.03, 8500, 0.45)
     oh = hat(0.15, 7000, 0.4)
-    s.pat('drums', ch, list(rng_bars(0, B0)) + list(rng_bars(D0, E - 8)), '6.5.6.5.6.5.6.58', 0.12, 0.25, swing=0.08,
+    s.pat('drums', ch, list(range(0, B0)) + list(range(D0, E - 8)), '6.5.6.5.6.5.6.58', 0.12, 0.25, swing=0.08,
           vary=0.2, human=0.0008)
-    s.pat('drums', oh, list(rng_bars(8, B0)) + list(rng_bars(D0, E - 4)), '..x...x...x...x.', 0.2, -0.2)
+    s.pat('drums', oh, list(range(8, B0)) + list(range(D0, E - 4)), '..x...x...x...x.', 0.2, -0.2)
     tb = tamb(0.07)
-    s.pat('drums', tb, list(rng_bars(16, B0)) + list(rng_bars(D0, O0 + 24)), '4.6.4.6.4.6.4.66', 0.13, 0.45, swing=0.08)
+    s.pat('drums', tb, list(range(16, B0)) + list(range(D0, O0 + 24)), '4.6.4.6.4.6.4.66', 0.13, 0.45, swing=0.08)
     cg = conga(220, 0.18)
     cg2 = conga(293.7, 0.12)
-    s.pat('drums', cg, list(rng_bars(24, B0)) + list(rng_bars(D0, O0 + 16)), '......6...5..6..', 0.18, -0.45, swing=0.08)
-    s.pat('drums', cg2, list(rng_bars(24, B0)) + list(rng_bars(D0, O0 + 16)), '.6.......6......', 0.15, 0.45, swing=0.08)
+    s.pat('drums', cg, list(range(24, B0)) + list(range(D0, O0 + 16)), '......6...5..6..', 0.18, -0.45, swing=0.08)
+    s.pat('drums', cg2, list(range(24, B0)) + list(range(D0, O0 + 16)), '.6.......6......', 0.15, 0.45, swing=0.08)
 
     chords = [[62, 66, 69, 73], [62, 66, 69, 71], [62, 66, 67, 71], [61, 64, 67, 69]]
     roots = [38, 35, 31, 33]
@@ -1209,7 +1203,7 @@ def t_disco(s):
     gtr = Poly(voices=1, cut=1800, env=3, fdec=0.03, res=1.4, a=0.001, d=0.05, s=0.0, r=0.04, width=0.2, wave='pulse',
                pw=0.3)
     ep = EP(decay=1.6, trem=0.35, rate=5.0, r=0.3)
-    for b in list(rng_bars(M0, B0)) + list(rng_bars(D0, O0 + 16)):
+    for b in list(range(M0, B0)) + list(range(D0, O0 + 16)):
         c = b % 4
         for st, o, ln in bline:
             s.play('bass', bass, roots[c] + o, b * 4 + st / 4 + (0.02 if st % 2 else 0), ln / 4 * 0.85,
@@ -1221,16 +1215,16 @@ def t_disco(s):
             for st in (2, 10):
                 s.play('music', ep, chords[c], b * 4 + st / 4, 1.0, 0.7, 0.3, -0.4, rev=0.25, dly=0.1)
     strings = Poly(voices=5, detune=10, cut=3800, res=0.7, a=0.35, d=1.0, s=0.9, r=0.8, vib=(5.5, 12), width=1.0)
-    for b in list(rng_bars(B0, D0)) + list(rng_bars(D0, O0)):
+    for b in list(range(B0, D0)) + list(range(D0, O0)):
         c = b % 4
         s.play('music', strings, [x + 12 for x in chords[c][:3]], b * 4, 4, 0.75, 0.13, rev=0.3)
-    for b in rng_bars(B0, D0):
+    for b in range(B0, D0):
         s.play('music', ep, chords[b % 4], b * 4, 3.5, 0.6, 0.38, rev=0.35, dly=0.15)
     lead = Poly(voices=2, detune=6, cut=2800, env=1.0, fdec=0.2, res=0.8, a=0.01, d=0.4, s=0.7, r=0.2, wave='pulse',
                 pw=0.4, vib=(5.5, 14), width=0.5)
     mel = [(0, 78, 1), (1, 76, 0.5), (1.5, 74, 1.5), (3, 76, 1), (4, 74, 1.5), (5.5, 73, 0.5), (6, 71, 2),
            (8, 74, 1), (9, 76, 1), (10, 78, 1), (11, 79, 1), (12, 81, 2), (14, 79, 1), (15, 76, 1)]
-    for b in list(rng_bars(B0 + 8, D0)) + list(rng_bars(D0, O0)):
+    for b in list(range(B0 + 8, D0)) + list(range(D0, O0)):
         if b % 4 == 0:
             for bt, m, ln in mel:
                 s.play('lead', lead, m, b * 4 + bt, ln * 0.9, 0.85, 0.15, 0.1, rev=0.3, dly=0.25)
@@ -1245,52 +1239,56 @@ def t_afro(s):
     """Afro House, F minor (4A), 120."""
     M0, B0, D0, O0, E = s.M0, s.B0, s.D0, s.O0, s.END
     k = kick(43.65, 140, 0.05, 0.4, 0.02, 0.2, 1.6, 0.6)
-    s.pat('kick', k, rng_bars(0, B0), 'x...x...x...x...', 0.95, is_kick=True)
-    s.pat('kick', k, rng_bars(D0, E), 'x...x...x...x...', 0.95, is_kick=True)
+    s.pat('kick', k, range(0, B0), 'x...x...x...x...', 0.95, is_kick=True)
+    s.pat('kick', k, range(D0, E), 'x...x...x...x...', 0.95, is_kick=True)
     sh = shaker(0.05, 6000)
-    s.pat('drums', sh, list(rng_bars(0, B0)) + list(rng_bars(D0, E - 4)), '6383638363836384', 0.17, 0.3, swing=0.2,
+    s.pat('drums', sh, list(range(0, B0)) + list(range(D0, E - 4)), '6383638363836384', 0.17, 0.3, swing=0.2,
           vary=0.2, human=0.001)
+    # the percussion keeps breathing through the breakdown, quieter, so the groove never stops
+    s.pat('drums', sh, range(B0, D0), '6383638363836384', 0.1, 0.3, swing=0.2, vary=0.2, human=0.001, rev=0.2)
     wb = woodblock(1250)
-    s.pat('drums', wb, list(rng_bars(8, B0)) + list(rng_bars(D0, O0 + 24)), 'x..x..x...x.x...', 0.12, -0.35, swing=0.2,
+    s.pat('drums', wb, list(range(8, B0)) + list(range(D0, O0 + 24)), 'x..x..x...x.x...', 0.12, -0.35, swing=0.2,
           rev=0.15)
     lo = conga(174.6, 0.25, 0.25)
     mid = conga(261.6, 0.18, 0.35)
     hi = conga(349.2, 0.12, 0.45)
-    perc_bars = list(rng_bars(16, B0)) + list(rng_bars(D0, O0 + 24))
+    perc_bars = list(range(16, B0)) + list(range(D0, O0 + 24))
     s.pat('drums', lo, perc_bars, '......6...6..5..' + '...5..6...6.....', 0.22, -0.4, swing=0.2, vary=0.15)
     s.pat('drums', mid, perc_bars, '..6.......5...6.' + '..6..5....5.....', 0.18, 0.35, swing=0.2, vary=0.15)
-    s.pat('drums', hi, list(rng_bars(24, B0)) + list(rng_bars(D0, O0 + 16)), '.5...5.5.5...5..', 0.13, 0.55, swing=0.2,
+    s.pat('drums', lo, range(B0 + 4, D0), '......6...6..5..' + '...5..6...6.....', 0.12, -0.4, swing=0.2, rev=0.3)
+    s.pat('drums', mid, range(B0 + 4, D0), '..6.......5...6.' + '..6..5....5.....', 0.1, 0.35, swing=0.2, rev=0.3)
+    s.pat('drums', hi, list(range(24, B0)) + list(range(D0, O0 + 16)), '.5...5.5.5...5..', 0.13, 0.55, swing=0.2,
           vary=0.2)
     tm = tom(87.3, 0.35)
-    s.pat('drums', tm, list(rng_bars(24, B0)) + list(rng_bars(D0, O0 + 8)), '...........6..5.' + '........6.......',
+    s.pat('drums', tm, list(range(24, B0)) + list(range(D0, O0 + 8)), '...........6..5.' + '........6.......',
           0.24, -0.15, swing=0.2, rev=0.2)
     oh = hat(0.12, 7500, 0.35)
-    s.pat('drums', oh, list(rng_bars(16, B0)) + list(rng_bars(D0, E - 8)), '..x...x...x...x.', 0.13, 0.1)
+    s.pat('drums', oh, list(range(16, B0)) + list(range(D0, E - 8)), '..x...x...x...x.', 0.13, 0.1)
     cl = clap(1200, 1.0, 0.2, room=0.4)
-    s.pat('drums', cl, list(rng_bars(24, B0)) + list(rng_bars(D0, E - 16)), '....x.......x...', 0.3, rev=0.3)
+    s.pat('drums', cl, list(range(24, B0)) + list(range(D0, E - 16)), '....x.......x...', 0.3, rev=0.3)
 
     roots = [41, 37, 39, 41]
     bass = Bass(sub=1.0, saw=0.4, cut=200, env=2.5, fdec=0.15, res=0.8, a=0.004, d=0.35, s=0.7, r=0.08, drive=1.3)
     bl = [(0, 3), (6, 2), (10, 2), (13, 2)]
-    for b in list(rng_bars(M0, B0)) + list(rng_bars(D0, O0 + 16)):
+    for b in list(range(M0, B0)) + list(range(D0, O0 + 16)):
         c = b % 4
         for st, ln in bl:
             s.play('bass', bass, roots[c] - (12 if st == 0 else 0), b * 4 + st / 4 + (0.05 if st % 2 else 0), ln / 4,
                    0.85, 0.65)
     kal = Mallet(modes=((1, 1, 0.55), (5.4, 0.3, 0.07), (11.3, 0.12, 0.025)), ring=0.9)
     ost = [65, 68, 72, 68, 70, 72, 75, 72, 65, 68, 72, 77, 75, 72, 70, 68]
-    for b in list(rng_bars(M0, B0)) + list(rng_bars(B0 + 8, D0)) + list(rng_bars(D0, O0 + 8)):
+    for b in range(M0, O0 + 8):
         for i in range(8):
             m = ost[(b % 2) * 8 + i]
             s.play('music', kal, m, b * 4 + i / 2 + (0.1 if i % 2 else 0), 0.3, 0.85 if i % 2 == 0 else 0.6, 0.3,
                    0.3 * np.sin(i), rev=0.3, dly=0.3)
     chant = Voice(vowel='o', a=0.4, d=0.8, s=0.8, r=0.8, vib=14)
     chords = [[53, 56, 60, 63], [49, 53, 56, 60], [51, 55, 58, 63], [53, 56, 60, 65]]
-    for b in list(rng_bars(B0, D0)) + list(rng_bars(D0, O0)):
+    for b in list(range(B0, D0)) + list(range(D0, O0)):
         s.play('music', chant, chords[b % 4], b * 4, 3.8, 0.7, 0.18, rev=0.5)
     lead = Voice(vowel='a', a=0.05, d=0.3, s=0.7, r=0.3, vib=25)
     call = [(0, 72, 1), (1.5, 75, 0.5), (2, 72, 1.5), (4, 68, 1), (5, 70, 1), (6, 65, 2)]
-    for b in list(rng_bars(B0 + 8, D0)) + list(rng_bars(D0, O0)):
+    for b in list(range(B0 + 8, D0)) + list(range(D0, O0)):
         if b % 4 == 0:
             for bt, m, ln in call:
                 s.play('lead', lead, m, b * 4 + bt, ln * 0.9, 0.8, 0.11, -0.15, rev=0.5, dly=0.25)
@@ -1305,47 +1303,47 @@ def t_bass(s):
     """Bass House, F-sharp minor (11A), 127."""
     M0, B0, D0, O0, E = s.M0, s.B0, s.D0, s.O0, s.END
     k = kick(46.25, 210, 0.028, 0.25, 0.015, 0.55, 2.6, 0.5)
-    s.pat('kick', k, rng_bars(0, B0), 'x...x...x...x...', 1.0, is_kick=True)
-    s.pat('kick', k, rng_bars(D0, E), 'x...x...x...x...', 1.0, is_kick=True)
+    s.pat('kick', k, range(0, B0), 'x...x...x...x...', 1.0, is_kick=True)
+    s.pat('kick', k, range(D0, E), 'x...x...x...x...', 1.0, is_kick=True)
     ch = hat(0.025, 9500, 0.5)
-    s.pat('drums', ch, list(rng_bars(0, B0)) + list(rng_bars(D0, E - 8)), '5.7.5.8.5.7.5.86', 0.12, 0.2, swing=0.22,
+    s.pat('drums', ch, list(range(0, B0)) + list(range(D0, E - 8)), '5.7.5.8.5.7.5.86', 0.12, 0.2, swing=0.22,
           vary=0.2, human=0.0005)
     oh = hat(0.1, 7500, 0.45)
-    s.pat('drums', oh, list(rng_bars(8, B0)) + list(rng_bars(D0, E - 4)), '..x...x...x...x.', 0.18, -0.15)
+    s.pat('drums', oh, list(range(8, B0)) + list(range(D0, E - 4)), '..x...x...x...x.', 0.18, -0.15)
     cl = clap(1500, 1.2, 0.14)
     sn = snare(220, 0.13, 0.9, 5000)
-    s.pat('drums', cl, list(rng_bars(16, B0)) + list(rng_bars(D0, E - 8)), '....x.......x...', 0.4, rev=0.12)
-    s.pat('drums', sn, list(rng_bars(16, B0)) + list(rng_bars(D0, E - 8)), '....x.......x...', 0.2)
+    s.pat('drums', cl, list(range(16, B0)) + list(range(D0, E - 8)), '....x.......x...', 0.4, rev=0.12)
+    s.pat('drums', sn, list(range(16, B0)) + list(range(D0, E - 8)), '....x.......x...', 0.2)
     sh = shaker(0.035, 7500)
-    s.pat('drums', sh, list(rng_bars(8, B0)) + list(rng_bars(D0, O0 + 24)), '3737373737373737', 0.11, -0.35, swing=0.22)
+    s.pat('drums', sh, list(range(8, B0)) + list(range(D0, O0 + 24)), '3737373737373737', 0.11, -0.35, swing=0.22)
     rm = rim(1900)
-    s.pat('drums', rm, list(rng_bars(24, B0)) + list(rng_bars(D0, O0 + 16)), '.......5.......' + '5', 0.13, 0.35,
+    s.pat('drums', rm, list(range(24, B0)) + list(range(D0, O0 + 16)), '.......5.......' + '5', 0.13, 0.35,
           swing=0.22, dly=0.2)
 
     bass = Bass(sub=0.8, saw=1.0, det=14, sq=0.6, sq_oct=True, cut=230, env=11, fdec=0.12, res=2.4, a=0.002,
-                d=0.18, s=0.55, r=0.04, drive=3.2)
+                d=0.18, s=0.55, r=0.04, drive=2.4)
     p1 = [(2, 1, 42), (3, 1, 42), (6, 2, 54), (9, 1, 42), (10, 2, 45), (13, 1, 42), (14, 2, 49)]
     p2 = [(2, 2, 42), (6, 1, 54), (7, 1, 52), (10, 2, 49), (14, 2, 45)]
-    for b in list(rng_bars(M0, B0)) + list(rng_bars(D0, O0 + 16)):
+    for b in list(range(M0, B0)) + list(range(D0, O0 + 16)):
         for st, ln, m in (p1 if b % 2 == 0 else p2):
             s.play('bass', bass, m, b * 4 + st / 4 + (0.03 if st % 2 else 0), ln / 4 * 0.9, 0.9 if ln > 1 else 0.75,
                    0.5, bright=1.0 if b < D0 else 1.25)
     vo = Voice(vowel='e', a=0.006, d=0.1, s=0.5, r=0.08, vib=6)
     vo2 = Voice(vowel='a', a=0.006, d=0.1, s=0.5, r=0.08, vib=6)
-    for b in list(rng_bars(M0 + 8, B0)) + list(rng_bars(D0, O0)):
+    for b in list(range(M0 + 8, B0)) + list(range(D0, O0)):
         if b % 2 == 1:
             s.play('lead', vo, 66, b * 4 + 1.5, 0.22, 0.9, 0.14, 0.2, rev=0.2, dly=0.3)
             s.play('lead', vo2, 69, b * 4 + 3.0, 0.4, 0.9, 0.14, -0.2, rev=0.2, dly=0.3)
     pad = Poly(voices=7, detune=22, cut=1800, res=0.8, a=0.6, d=1.0, s=0.9, r=1.2, width=1.0)
     prog = [[54, 57, 61, 64], [50, 54, 57, 62], [52, 56, 59, 64], [49, 52, 56, 61]]
-    for b in rng_bars(B0, D0):
+    for b in range(B0, D0):
         s.play('music', pad, prog[b % 4], b * 4, 4, 0.75, 0.2, rev=0.4)
         s.play('lead', vo2, prog[b % 4][-1] + 12, b * 4 + 2.5, 0.4, 0.8, 0.1, 0.25, rev=0.5, dly=0.4)
     s.sweep('music', B0, D0, 400, 12000, curve=1.3)
     s.sweep('bass', M0, M0 + 4, 300, 18000, curve=1.5)
     s.fx_transitions(1.1, roll=snare(230, 0.09, 1.0, 5500))
-    return dict(duck_depth=0.65, duck_rel=0.45, rev_ir=reverb_ir(1.8, 0.015, 6000), rev_gain=0.28, dly_beats=0.75,
-                dly_fb=0.35)
+    return dict(duck_depth=0.7, duck_rel=0.45, rev_ir=reverb_ir(1.8, 0.015, 6000), rev_gain=0.28, dly_beats=0.75,
+                dly_fb=0.35, balance=dict(bass=-4.5))
 
 
 TRACKS = [
