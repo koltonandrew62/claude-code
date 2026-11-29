@@ -172,7 +172,7 @@ export function button(o = {}) {
   el.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); release(); } });
   el.addEventListener('click', e => e.preventDefault());
   setOn(on);
-  const api = { el, kind: 'button', label: o.label, press, release, setOn, isOn: () => on, setNorm: t => (finite(t) ? (t > 0.5 ? press() : release()) : undefined), getNorm: () => (on ? 1 : 0) };
+  const api = { el, kind: 'button', mode, label: o.label, press, release, setOn, isOn: () => on, setNorm: t => (finite(t) ? (t > 0.5 ? press() : release()) : undefined), getNorm: () => (on ? 1 : 0) };
   reg(o.id, api);
   return api;
 }

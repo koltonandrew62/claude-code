@@ -876,6 +876,40 @@ export class Deck {
     }
   }
 
+  // ------------------------------------------------------- session snapshot
+
+  /** Plain JSON-safe summary of this deck for crash/reload recovery. */
+  snapshot() {
+    const s = this.state;
+    if (!s.loaded) return null;
+    const l = s.loop && s.loop.out != null ? { in: s.loop.in, out: s.loop.out, active: !!s.loop.active } : null;
+    return {
+      trackId: s.trackId, position: this._extrapolate(), playing: s.playing,
+      tempoPct: s.tempoPct, tempoRange: s.tempoRange, keylock: s.keylock, keyShift: s.keyShift,
+      loop: l, loopBeats: s.loopBeats, sync: s.sync, master: s.master, slip: s.slip, quantize: s.quantize,
+    };
+  }
+
+  /** Re-apply a snapshot() to the loaded track (paused). Sync/master are applied by the engine. */
+  restoreState(snap) {
+    const s = this.state;
+    if (!s.loaded || !snap || snap.trackId !== s.trackId) return false;
+    if (s.playing) this.pause();
+    this.setTempoRange(snap.tempoRange);
+    this._applyTempo(num(snap.tempoPct, -s.tempoRange, s.tempoRange, 0));
+    this.setKeylock(!!snap.keylock);
+    this.setKeyShift(snap.keyShift);
+    this.setQuantize(snap.quantize !== false);
+    this.setSlip(!!snap.slip);
+    const l = snap.loop;
+    if (l && Number.isFinite(l.in) && Number.isFinite(l.out) && l.out - l.in >= 0.01 && l.in >= 0 && l.out <= s.duration) {
+      if (l.active) this._setLoop(l.in, l.out, Number.isFinite(snap.loopBeats) ? snap.loopBeats : null);
+      else { s.loop = { in: l.in, out: l.out, active: false }; s.loopBeats = Number.isFinite(snap.loopBeats) ? snap.loopBeats : null; }
+    }
+    this._seek(num(snap.position, 0, s.duration, s.cuePoint));
+    return true;
+  }
+
   /** 0..1 position inside the current bar (4 beats), or null without a beat grid. */
   getPhase() {
     if (!this.state.loaded || !this.hasGrid) return null;

@@ -137,6 +137,17 @@ class Engine {
     bus.emit('audio:state', { state: this.ctx.state, reason: 'devicechange' });
   }
 
+  /** Session snapshot of every deck (null for empty decks). */
+  snapshot() { return this.decks.map(d => d.snapshot()); }
+
+  /** After restoreState() on each deck: put back the tempo master and sync flags. */
+  restoreSync(snaps) {
+    if (!Array.isArray(snaps)) return;
+    const m = snaps.findIndex((x, i) => x?.master && this.decks[i]?.state.loaded);
+    if (m >= 0) this.decks[m].setMaster(true);
+    snaps.forEach((x, i) => { const d = this.decks[i]; if (x?.sync && d?.state.loaded && d.hasGrid) d.setSync(true); });
+  }
+
   /** Total decoded PCM held for the decks, in bytes (one copy; the worklet holds another). */
   decodedBytes() {
     return (this.decks || []).reduce((a, d) => a + (d._pcm ? d._pcm.length * Math.min(2, d._pcm.numberOfChannels) * 4 : 0), 0);
