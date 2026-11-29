@@ -179,7 +179,7 @@ const SETTINGS_GROUPS = [
   ] },
   { title: 'Studio', rows: [
     { key: 'studioBpm', label: 'Studio tempo', type: 'number', min: 60, max: 200, step: 1, unit: 'BPM' },
-    { key: 'synthPreset', label: 'Synth preset', type: 'text', hint: 'Also chosen with the arrows in the Studio.' },
+    { key: 'synthPreset', label: 'Synth preset', type: 'preset', hint: 'The sound new Studio projects start with.' },
   ] },
   { title: 'MIDI', rows: [
     { key: 'midiMappings', label: 'Mappings', type: 'midi' },
@@ -222,6 +222,11 @@ function settingRow(r, updaters) {
       updaters.push(() => { if (document.activeElement !== inp) inp.value = settings.get(r.key); });
       ctl = h('div', { class: 'set-num' }, inp, r.unit ? h('span', { class: 'set-unit' }, r.unit) : null); break;
     }
+    case 'preset': {
+      // The preset names come from the Studio's synth; a plain text field if it cannot be loaded.
+      if (presetNames) return settingRow({ ...r, type: 'select', options: presetNames.map(n => opt(n, n)) }, updaters);
+      return settingRow({ ...r, type: 'text' }, updaters);
+    }
     case 'text': {
       const inp = h('input', { id, class: 'inp', type: 'text', maxlength: 40, onchange: () => set(inp.value.trim() || DEFAULTS[r.key]) });
       updaters.push(() => { if (document.activeElement !== inp) inp.value = settings.get(r.key); });
@@ -250,7 +255,10 @@ function settingRow(r, updaters) {
     h('div', { class: 'set-ctl' }, ctl));
 }
 
-function openSettings() {
+let presetNames = null;
+
+async function openSettings() {
+  if (!presetNames) presetNames = await import('../studio/synth.js').then(m => m.PRESETS.map(p => p.name)).catch(e => { console.error('[settings] synth presets', e); return null; });
   const updaters = [];
   const nav = h('nav', { class: 'set-nav' });
   const groups = SETTINGS_GROUPS.map((g, i) => {

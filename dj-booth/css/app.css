@@ -243,3 +243,10 @@ select.inp { padding-right: 24px; }
 
 /* The library hint is about the MIX view. */
 #app[data-view="studio"] ~ #overlays .hint { display: none; }
+
+/* Short desktop screens (e.g. 1280×720): give the decks the height, 4-deck mode especially. */
+@media (min-width: 1100px) and (max-height: 860px) {
+  #app { --fx-h: 100px; grid-template-rows: 40px var(--waves-h) minmax(0, 1fr) var(--fx-h) 5px var(--browser-h, max(160px, 22vh)); }
+  #app[data-decks="4"] { --waves-h: 96px; }
+  #app[data-decks="2"] { --waves-h: 100px; }
+}

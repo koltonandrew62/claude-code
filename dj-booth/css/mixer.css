@@ -150,6 +150,7 @@
 .bfx-beatbox .ctl-label { display: inline; }
 .bfx-beatval { font-size: 13px; color: var(--text-0); min-width: 30px; text-align: center; }
 .bfx-target.ctl-seg button { padding: 3px 0; }
+#app[data-decks="2"] .bfx-target.ctl-seg button:is(:nth-child(3), :nth-child(4)) { display: none; }
 .bfx-target.ctl-seg button.is-on { color: var(--accent); }
 
 .bfx-right { flex: none; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 3px; }

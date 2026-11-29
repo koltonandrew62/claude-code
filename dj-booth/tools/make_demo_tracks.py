@@ -842,12 +842,27 @@ def softclip(x, thr=0.6):
     return y
 
 
+def true_peak(x):
+    """Per-sample peak envelope including inter-sample peaks (4x polyphase windowed-sinc estimate)."""
+    pk = np.abs(x).max(axis=0)
+    taps = np.arange(-8, 8)
+    for frac in (0.25, 0.5, 0.75):
+        h = np.sinc(taps + frac) * np.kaiser(16, 6.0)
+        h /= h.sum()
+        for c in range(x.shape[0]):
+            y = np.convolve(x[c], h[::-1], 'same')
+            np.maximum(pk, np.abs(y), out=pk)
+    return pk
+
+
 def limit(x, ceiling_db, block=256, release=0.15):
+    """Look-ahead block limiter on the true-peak envelope: gain never exceeds what the loudest
+    (oversampled) peak in the neighbouring blocks allows; exponential release between peaks."""
     c = db(ceiling_db)
     N = x.shape[1]
     nb = -(-N // block)
     pk = np.zeros(nb * block)
-    pk[:N] = np.abs(x).max(axis=0)
+    pk[:N] = true_peak(x)
     need = np.minimum(1.0, c / np.maximum(pk.reshape(nb, block).max(1), 1e-9))
     need = np.minimum(need, np.minimum(np.r_[need[1:], 1.0], np.r_[1.0, need[:-1]]))
     rel = 1 - np.exp(-block / (release * SR))
@@ -865,14 +880,17 @@ def limit(x, ceiling_db, block=256, release=0.15):
     return y
 
 
-def master(mix, target=-10.0, ceiling=-2.1, low_db=0.8, air_db=1.0):
+def master(mix, target=-10.0, ceiling=-1.3, low_db=0.8, air_db=1.0):
+    """Bus EQ, soft clip into a true-peak look-ahead limiter, gain iterated to the loudness target
+    (gated RMS in dBFS). The ceiling leaves headroom for MP3 encoding overshoot."""
     y = np.empty_like(mix, dtype=np.float64)
     for c in range(2):
         y[c] = ffilt(mix[c].astype(np.float64), lambda f: mag_hp(f, 26, 0.7, 2) * mag_shelf(f, 90, low_db) *
-                     mag_peak(f, 330, -1.2, 1.3) * mag_shelf(f, 9500, air_db, True))
+                     mag_peak(f, 330, -1.2, 1.3) * mag_shelf(f, 9500, air_db, True) * mag_lp(f, 17500, 0.7, 2))
+    cl = db(ceiling) * 1.12
     g = db(target - gated_rms_db(y) + 2.0)
     for _ in range(5):
-        out = limit(softclip(y * g), ceiling)
+        out = limit(softclip(y * (g / cl), 0.7) * cl, ceiling)
         r = gated_rms_db(out)
         if abs(r - target) < 0.15:
             break
@@ -1067,8 +1085,8 @@ def t_prog(s):
     sh = shaker(0.035, 7500)
     s.pat('drums', sh, list(rng_bars(0, B0)) + list(rng_bars(D0, E - 16)), '2525252525252525', 0.1, -0.3, vary=0.2)
 
-    prog = [[58, 63, 66, 70], [59, 63, 66, 71], [58, 61, 66, 70], [56, 61, 65, 68]]
-    roots = [39, 35, 42, 37]
+    prog = [[58, 63, 66, 70], [59, 63, 66, 71], [56, 61, 65, 68], [58, 63, 66, 70]]
+    roots = [39, 35, 37, 39]
     bass = Bass(sub=0.9, saw=0.6, det=6, cut=260, env=3, fdec=0.08, res=0.9, a=0.002, d=0.1, s=0.6, r=0.03, drive=1.5)
     for b in list(rng_bars(M0, B0)) + list(rng_bars(D0, O0 + 16)):
         c = (b // 2) % 4
@@ -1091,8 +1109,8 @@ def t_prog(s):
     lead = Poly(voices=7, detune=18, cut=2600, env=1.5, fdec=0.3, res=0.8, a=0.01, d=0.5, s=0.75, r=0.35, width=1.0)
     mel = [[(0, 70, 2), (2, 73, 1), (3, 75, 1), (4, 73, 2), (6, 70, 2)],
            [(0, 71, 2), (2, 70, 1), (3, 66, 1), (4, 68, 4)],
-           [(0, 70, 2), (2, 73, 1), (3, 75, 1), (4, 77, 2), (6, 75, 2)],
-           [(0, 73, 2), (2, 70, 1), (3, 68, 1), (4, 65, 4)]]
+           [(0, 68, 2), (2, 73, 1), (3, 75, 1), (4, 77, 2), (6, 73, 2)],
+           [(0, 75, 2), (2, 73, 1), (3, 70, 1), (4, 70, 4)]]
     for b in list(rng_bars(B0 + 8, D0)) + list(rng_bars(D0, O0)):
         if b % 2 == 0:
             for bt, m, ln in mel[(b // 2) % 4]:
