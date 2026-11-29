@@ -109,6 +109,8 @@ function delayLoop(ctx, maxSec) {
  *   dry(l) direct gain, wet(l) processor output gain, tail (s) kept alive after OFF/replace,
  *   listen: keep feeding the processor while OFF (roll needs the recent past).
  */
+const ROLL_SEAM = 0.005;   // roll loop seam crossfade (s)
+
 const TYPES = {
   echo: {
     tail: 14, dry: () => 1, wet: l => l,
@@ -325,8 +327,17 @@ const TYPES = {
           engaged = on;
           for (const [p, v] of [[inGate.gain, on ? 0 : 1], [L.fb.gain, on ? 1 : 0]]) {
             p.cancelScheduledValues(at);
-            // re-arm after the dry has faded back in, so the loop never audibly refills
-            p.setValueAtTime(v, on ? at : at + 0.06);
+            if (on) {
+              // Close the input and open the feedback with a short complementary ramp: the slice
+              // written meanwhile is a crossfade from the live audio into the slice start, so the
+              // loop seam is continuous (a hard switch clicked on every repeat: 2nd-difference
+              // 0.2 on a 110/220 Hz tone vs 0.0002 clean).
+              p.setValueAtTime(1 - v, at);
+              p.linearRampToValueAtTime(v, at + ROLL_SEAM);
+            } else {
+              // re-arm after the dry has faded back in, so the loop never audibly refills
+              p.setValueAtTime(v, at + 0.06);
+            }
           }
           return at;
         },

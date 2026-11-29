@@ -75,7 +75,7 @@ function peakMeter(stereo) {
 
 function channelStrip(i, ch, colorFx) {
   const n = i + 1, id = k => `mixer.ch${n}.${k}`;
-  const strip = h('div', { class: 'mx-ch', dataset: { ch: i }, style: { '--deck': DECK_COLORS[i] } });
+  const strip = h('div', { class: 'mx-ch', dataset: { ch: i }, style: { cssText: `--deck: ${DECK_COLORS[i]}` } });
 
   const trim = knob({ id: id('trim'), label: 'Trim', min: -12, max: 12, value: 0, size: 'sm',
     fmt: v => `${signed(v)} dB`, onChange: v => ch.setTrim(v) });

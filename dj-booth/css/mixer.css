@@ -144,6 +144,10 @@
   padding: 2px; outline: none; scrollbar-width: thin; scrollbar-color: var(--bg-4) transparent; min-height: 0;
 }
 .bfx-types:focus-visible { border-color: var(--accent); }
+/* the list scrolls: snap to whole rows and fade the bottom edge so a cut-off row reads as "more below", not as a glitch */
+.bfx-types { scroll-snap-type: y mandatory; scroll-padding: 2px;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), rgba(0,0,0,.25)); mask-image: linear-gradient(#000 calc(100% - 12px), rgba(0,0,0,.25)); }
+.bfx-type { scroll-snap-align: start; }
 .bfx-type { font: 500 11px/17px var(--font-ui); color: var(--text-2); padding: 0 6px; border-radius: 2px; cursor: pointer; white-space: nowrap; }
 .bfx-type:hover { color: var(--text-0); background: var(--bg-2); }
 .bfx-type.is-on { color: #0b0c0e; background: var(--accent); }

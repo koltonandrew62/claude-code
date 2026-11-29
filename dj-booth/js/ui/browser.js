@@ -74,7 +74,7 @@ function showMenu(items, x, y) {
       if (it === '-') { m.append(h('div', { class: 'br-menu-sep' })); continue; }
       if (it.swatches) {
         m.append(h('div', { class: 'br-menu-swatches' }, it.swatches.map(s => h('button', {
-          type: 'button', class: 'br-swatch' + (s.color ? '' : ' none'), title: s.title, style: { '--c': s.color || 'transparent' },
+          type: 'button', class: 'br-swatch' + (s.color ? '' : ' none'), title: s.title, style: { cssText: `--c: ${s.color || 'transparent'}` },
           onclick: () => { closeMenu(); s.action(); },
         }))));
         continue;
@@ -617,7 +617,7 @@ export function mountBrowser(root, library, engine) {
       return;
     }
     const art = t.artworkUrl ? h('img', { class: 'br-info-art', src: t.artworkUrl, alt: '' })
-      : h('div', { class: 'br-info-art none', style: { '--tc': t.color || 'var(--bg-3)' } }, (t.title || t.fileName || '?').trim().charAt(0).toUpperCase());
+      : h('div', { class: 'br-info-art none', style: { cssText: `--tc: ${t.color || 'var(--bg-3)'}` } }, (t.title || t.fileName || '?').trim().charAt(0).toUpperCase());
     const row = (k, v) => (v ? [h('dt', null, k), h('dd', null, v)] : null);
     const n = deckCount();
     info.replaceChildren(
@@ -635,7 +635,7 @@ export function mountBrowser(root, library, engine) {
         row('Added', fmtDate(t.addedAt)), row('Gain', t.gainDb != null ? `${t.gainDb > 0 ? '+' : ''}${Number(t.gainDb).toFixed(1)} dB` : ''),
         row('File', [t.fileName, fmtSize(t.fileSize)].filter(Boolean).join(' · ')), row('Comment', t.comment)),
       h('div', { class: 'br-info-actions' },
-        ...[0, 1, 2, 3].slice(0, n).map(d => h('button', { type: 'button', class: 'ctl-btn br-load', style: { '--lit': `var(--deck-${d + 1})` },
+        ...[0, 1, 2, 3].slice(0, n).map(d => h('button', { type: 'button', class: 'ctl-btn br-load', style: { cssText: `--lit: var(--deck-${d + 1})` },
           title: `Load to deck ${d + 1}`, onclick: () => loadTo(d, t.id) }, `Deck ${d + 1}`)),
         h('button', { type: 'button', class: 'ctl-btn', onclick: () => editTags(t.id) }, 'Edit')),
     );

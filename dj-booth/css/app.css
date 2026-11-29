@@ -217,6 +217,13 @@ select.inp { padding-right: 24px; }
 .hint b { color: var(--text-0); font-weight: 600; }
 .hint-ico { flex: none; color: var(--accent); padding-top: 1px; }
 .hint .ctl-btn { flex: none; align-self: flex-end; }
+/* first-run strip inside the library, between its toolbar and the column header */
+.hint.hint-strip { position: static; z-index: auto; flex: none; width: auto; align-items: center; gap: 8px; padding: 4px 8px 4px 10px;
+  border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: #1c1912; box-shadow: none; animation: none; line-height: 1.35; }
+.hint-strip .hint-ico { padding-top: 0; display: flex; }
+.hint-strip .hint-txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hint-strip .ctl-btn { align-self: center; }
+@container browser (max-width: 900px) { .hint-strip .hint-txt { white-space: normal; } }
 
 /* ------------------------------------------------------------------ tooltip */
 .tip { position: fixed; z-index: 80; max-width: 280px; padding: 6px 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
@@ -274,6 +281,8 @@ select.inp { padding-right: 24px; }
   .set-row { grid-template-columns: 1fr; gap: 6px; }
   .keys-cols { grid-template-columns: 1fr; }
   .hint { right: 8px; bottom: 8px; }
+  .dlg-foot .set-saved { font-size: 0; }               /* phones: keep just the version, the note wraps badly */
+  .dlg-foot .set-saved .set-ver { font-size: var(--fs-xs); white-space: nowrap; }
 }
 
 /* The library hint is about the MIX view. */

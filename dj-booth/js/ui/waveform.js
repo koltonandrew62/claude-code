@@ -112,7 +112,7 @@ export function mountWaves(root, engine) {
   function makeLane(deck, i) {
     const s = deck.state;
     const cv = h('canvas', { class: 'wv-cv' });
-    const el = h('div', { class: 'wave-lane', dataset: { deck: String(i) }, style: { '--dc': `var(--deck-${i + 1})` }, 'aria-label': `Deck ${i + 1} waveform` }, cv);
+    const el = h('div', { class: 'wave-lane', dataset: { deck: String(i) }, style: { cssText: `--dc: var(--deck-${i + 1})` }, 'aria-label': `Deck ${i + 1} waveform` }, cv);
     acceptDrops(el, i);
     const g = cv.getContext('2d');
     let analysis = null, W = 0, H = 0, dpr = 1, sized = false;

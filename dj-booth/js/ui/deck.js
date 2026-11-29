@@ -207,14 +207,16 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
   const sBack = button({ id: id('searchback'), html: ICONS.searchBack, cls: 'ico-btn sq', mode: 'momentary', aria: 'Search backward', title: 'Search backward (hold)', onPress: () => searchHold(-1), onRelease: searchStop });
   const sFwd = button({ id: id('searchfwd'), html: ICONS.searchFwd, cls: 'ico-btn sq', mode: 'momentary', aria: 'Search forward', title: 'Search forward (hold)', onPress: () => searchHold(1), onRelease: searchStop });
   const trackSearch = dir => {
-    if (dir < 0) { if (s.loaded) deck.seek(0); return; }
+    // Like a CDJ: back goes to the start of the track first; pressed again near the start it loads the previous one.
+    if (dir < 0 && s.loaded && s.position > 1.5) { deck.seek(0); return; }
     const list = library?.tracks?.() || [];
     const k = list.findIndex(t => t.id === s.trackId);
-    const next = list[k + 1] || (k < 0 ? list[0] : null);
+    const next = dir < 0 ? (k > 0 ? list[k - 1] : null) : (list[k + 1] || (k < 0 ? list[0] : null));
     if (next) bus.emit('deck:load-request', { deck: i, trackId: next.id });
+    else if (dir < 0) { if (s.loaded) deck.seek(0); }
     else toast('That was the last track in the library.');
   };
-  const tPrev = ibtn('trackprev', 'trackPrev', 'Track search: back to the start of the track', () => trackSearch(-1), 'sq');
+  const tPrev = ibtn('trackprev', 'trackPrev', 'Track search: back to the start, press again for the previous track', () => trackSearch(-1), 'sq');
   const tNext = ibtn('tracknext', 'trackNext', 'Track search: load the next track in the library', () => trackSearch(1), 'sq');
 
   const cap = t => h('span', { class: 'grp-cap' }, t);
@@ -436,8 +438,8 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
         const p = pads[k];
         let color = '', label = '', sub = '';
         if (padMode === 'hotcue') { const c = s.cues[k]; color = c ? c.color || HOTCUE_COLORS[k] : ''; label = c ? c.label || '' : ''; }
-        else if (padMode === 'loop') { color = 'var(--green)'; label = fmtBeats(PAD_LOOPS[k]); sub = 'beat'; }
-        else if (padMode === 'jump') { color = 'var(--blue)'; label = `${PAD_JUMPS[k] < 0 ? '◀' : '▶'} ${Math.abs(PAD_JUMPS[k])}`; sub = 'beats'; }
+        else if (padMode === 'loop') { color = 'var(--green)'; label = fmtBeats(PAD_LOOPS[k]); sub = PAD_LOOPS[k] > 1 ? 'beats' : 'beat'; }
+        else if (padMode === 'jump') { color = 'var(--blue)'; label = `${PAD_JUMPS[k] < 0 ? '◀' : '▶'} ${Math.abs(PAD_JUMPS[k])}`; sub = Math.abs(PAD_JUMPS[k]) > 1 ? 'beats' : 'beat'; }
         else if (padMode === 'roll') { color = '#29c5d6'; label = fmtBeats(PAD_ROLLS[k]); sub = 'roll'; }
         else if (padMode === 'sampler') { const sl = sampler?.slots[k]; color = sl?.loaded ? sl.color || 'var(--accent)' : ''; label = sl?.name || ''; }
         p.b.el.style.setProperty('--pad', color || 'transparent');

@@ -246,3 +246,17 @@
 /* the view scrolls instead of squeezing its sections */
 #studio.studio > * { flex-shrink: 0; }
 @media (max-width: 1100px) { .studio .st-song { max-height: none; } }
+/* sample mode carries more rows than the synth: tighten them so the piano fits a 1440×900 screen without scrolling */
+.studio .st-synth.is-sample { gap: 5px; }
+.studio .st-synth.is-sample .st-sample { gap: 4px; }
+.studio .st-synth.is-sample .st-wave { height: 50px; }
+.studio .st-synth.is-sample .st-knobrow { padding: 2px 0; }
+/* 1100–1365 px (laptops): keep the transport on one line and give the play-along panel room for its selects */
+@media (min-width: 1101px) and (max-width: 1365px) {
+  .studio .st-transport { gap: 8px 6px; padding: 6px; }
+  .studio .st-transport .st-lbl { letter-spacing: .05em; }
+  .studio .st-transport .ctl-btn { padding-left: 6px; padding-right: 6px; letter-spacing: .04em; }
+  .studio .st-transport .ctl-btn.st-pat { min-width: 21px; }
+  .studio .st-transport .st-send { padding-left: 10px; padding-right: 10px; }
+  .studio .st-main { grid-template-columns: minmax(0, 1fr) 236px; }
+}

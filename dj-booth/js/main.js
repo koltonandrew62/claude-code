@@ -57,6 +57,8 @@ const ctx = {
   browser: null, studio: null, decks: [], waves: null, overlays: null,
   focused: 0,
 };
+// Read-only handle for diagnostics and the end-to-end tests (not used by the app itself).
+try { Object.defineProperty(window, '__afterhours', { value: ctx, configurable: true }); } catch (e) { /* frozen window */ }
 
 async function boot() {
   bootDone = armBootWatchdog(15000);
@@ -114,6 +116,7 @@ async function boot() {
   applyDeckCount();
   startMidi();
   ctx.overlays.firstRunHint();
+  settings.on('showTips', v => { if (v) ctx.overlays.firstRunHint(); }); // turned back on in Settings
   bootDone();
   if (SAFE) toast('Safe mode: your last session and MIDI mappings were not loaded. Remove #safe from the address to leave it.', 'warn');
 

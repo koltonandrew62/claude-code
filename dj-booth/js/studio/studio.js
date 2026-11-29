@@ -403,8 +403,27 @@ export function mountStudio(root, engine, library, sampler = null) {
       setBpm(mt.bpm);
       const d = engine.decks[mt.deck], ph = d.state.playing ? d.getPhase() : null;
       if (ph != null) at = ctx.currentTime + (1 - ph) * (240 / mt.bpm);   // start on the DJ's next bar
+      if (at != null && at - ctx.currentTime < 0.05) at += 240 / mt.bpm;   // too close to schedule in time: the bar after
     }
     seq.start(at);
+  }
+  /**
+   * Keep a synced Studio on the DJ master's bar grid: compare the bar phase of the next step
+   * to schedule with the master deck's phase at that time and slide the scheduler by at most
+   * 2 ms a frame. Errors over 60 ms are left alone (the Studio was started off the grid, or the
+   * DJ jumped): pressing play again re-aligns to the next bar.
+   */
+  function phaseLock(mt) {
+    const d = engine.decks[mt.deck];
+    if (!d?.state.playing || !(mt.bpm > 0)) return;
+    const ph = d.getPhase();
+    if (ph == null) return;
+    const bar = 240 / mt.bpm, now = ctx.currentTime;
+    let e = (seq.abs % 16) / 16 - (ph + (seq.next - now) / bar);
+    e -= Math.round(e);
+    const es = e * bar;   // seconds, + = Studio ahead
+    if (Math.abs(es) > 0.0005 && Math.abs(es) < 0.06) seq.nudge(clamp(es * 0.15, -0.002, 0.002));
+    seq.phaseError = es;
   }
   function stop() {
     seq.stop(); closeTake();
@@ -814,8 +833,15 @@ export function mountStudio(root, engine, library, sampler = null) {
   }
   onFrame(now => {
     if (project.syncDj) {
+      // Follow the DJ tempo exactly: rounding to 0.1 BPM (and ignoring moves under 0.05) let the
+      // Studio drift by up to a 16th note over 5 minutes against a deck at, say, 124.44 BPM.
       const mt = engine.masterTempo();
-      if (mt && Math.abs(mt.bpm - project.bpm) > 0.05) { project.bpm = Math.round(mt.bpm * 10) / 10; renderTransport(); autosave(); }
+      if (mt && Math.abs(mt.bpm - project.bpm) > 1e-4) {
+        const shown = project.bpm.toFixed(1);
+        project.bpm = clamp(mt.bpm, 60, 200); graph.setBackingRate(project.bpm);
+        if (project.bpm.toFixed(1) !== shown) { renderTransport(); autosave(); }
+      }
+      if (mt && seq.playing && !seq.clockOnly) phaseLock(mt);
     }
     if (!shown) return;
     if (rollDirty) { rollDirty = false; renderRoll(); }

@@ -369,14 +369,17 @@ function openShortcuts(keymap) {
 // ------------------------------------------------------------------ first-run hint, fatal
 
 function firstRunHint() {
-  if (!settings.get('showTips') || root.querySelector('.hint')) return;
-  const bar = h('div', { class: 'hint', role: 'note' },
+  if (!settings.get('showTips') || document.querySelector('.hint')) return;
+  // An in-flow strip at the top of the library list: it pushes the rows down a little instead of covering
+  // the info pane, the decks (phones) or the studio keys. Falls back to the floating card without a library.
+  const host = document.querySelector('#browser .br-main');
+  const bar = h('div', { class: host ? 'hint hint-strip' : 'hint', role: 'note' },
     h('span', { class: 'hint-ico' }, h('i')),
-    h('span', null, h('b', null, 'Two demo tracks are ready. Press play and have a go.'), h('br'),
-      'Drop your own music on the library, or use ', h('b', null, 'Add music'), '. ', h('kbd', null, '?'), ' lists shortcuts.'),
+    h('span', { class: 'hint-txt' }, h('b', null, 'Two demo tracks are on decks 1 and 2. Press play and have a go.'), ' ',
+      'Drop your own music here, or use ', h('b', null, 'Add music'), '. ', h('kbd', null, '?'), ' lists shortcuts.'),
     h('button', { type: 'button', class: 'ctl-btn sm', onclick: () => { settings.set('showTips', false); bar.remove(); } }, 'Got it'));
   bar.querySelector('.hint-ico').innerHTML = ICONS.info;
-  root.append(bar);
+  if (host) host.insertBefore(bar, host.children[1] || null); else root.append(bar);
   settings.on('showTips', v => { if (!v) bar.remove(); });
 }
 

@@ -245,7 +245,7 @@ export class Deck {
     if (!m || typeof m !== 'object') return;
     if (m.type === 'pos') {
       this._lastReport = performance.now();
-      if (m.seq < this._seq) return;
+      if (m.seq < this._seq || this._redecoding) return;   // stale, or an empty node waiting for its PCM
       if (!Number.isFinite(m.pos) || !Number.isFinite(m.t)) return;
       const r = this._rep;
       r.pos = m.pos; r.ghost = m.ghost; r.t = m.t; r.rate = m.rate; r.playing = m.playing;

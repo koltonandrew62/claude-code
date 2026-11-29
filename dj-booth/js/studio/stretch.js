@@ -10,19 +10,29 @@
 
 const GRAIN_SEC = 0.045, SEARCH_SEC = 0.010, SEAM_SEC = 0.006, REF_STRIDE = 8;
 
-function hermite(xm1, x0, x1, x2, t) {
-  const c1 = 0.5 * (x1 - xm1);
-  const c2 = xm1 - 2.5 * x0 + 2 * x1 - 0.5 * x2;
-  const c3 = 0.5 * (x2 - xm1) + 1.5 * (x0 - x1);
-  return ((c3 * t + c2) * t + c1) * t + x0;
-}
-
 /**
  * Render `dur` seconds of `buffer` from `start` at `ratio` × the original tempo (pitch kept),
  * at `outRate`. Returns {channels: Float32Array[], length} for a seamless loop of
  * round(dur / ratio * outRate) samples.
  */
 export function stretchLoop(buffer, start, dur, ratio, outRate) {
+  const it = stretchSteps(buffer, start, dur, ratio, outRate);
+  for (;;) { const r = it.next(); if (r.done) return r.value; }
+}
+
+/** Same as stretchLoop(), in slices of about `sliceMs` so the UI keeps running. */
+export async function stretchLoopAsync(buffer, start, dur, ratio, outRate, sliceMs = 8) {
+  const it = stretchSteps(buffer, start, dur, ratio, outRate);
+  for (;;) {
+    const t0 = performance.now();
+    let r;
+    do { r = it.next(); } while (!r.done && performance.now() - t0 < sliceMs);
+    if (r.done) return r.value;
+    await new Promise(res => setTimeout(res, 0));
+  }
+}
+
+function* stretchSteps(buffer, start, dur, ratio, outRate) {
   const srcSR = buffer.sampleRate, N = buffer.length;
   const chans = [buffer.getChannelData(0), buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : buffer.getChannelData(0)];
   const L = chans[0], R = chans[1];
@@ -37,17 +47,26 @@ export function stretchLoop(buffer, start, dur, ratio, outRate) {
   const outL = new Float32Array(total + G), outR = new Float32Array(total + G);
   const M = Math.ceil(H / REF_STRIDE), ref = new Float32Array(M), ds = REF_STRIDE * step;
   const S = Math.round(SEARCH_SEC * srcSR);
+  // Work on a padded copy of just the region (fast, monomorphic reads; the mono sum feeds the search).
+  const pad = Math.ceil((S + G * 2 + 16) * Math.max(1, step)) + seamN * Math.ceil(adv) + 8;
+  const r0 = Math.floor(start * srcSR) - pad, rn = Math.ceil(dur * srcSR) + 2 * pad;
+  const A = new Float32Array(rn), B = new Float32Array(rn), Mo = new Float32Array(rn);
+  for (let i = 0; i < rn; i++) { const j = r0 + i; if (j >= 0 && j < N) { A[i] = L[j]; B[i] = R[j]; Mo[i] = L[j] + R[j]; } }
   let sL = 0, sR = 0;
   const read = x => {
+    x -= r0;
     const i = Math.floor(x), f = x - i;
-    if (i >= 1 && i < N - 2) {
-      sL = hermite(L[i - 1], L[i], L[i + 1], L[i + 2], f); sR = hermite(R[i - 1], R[i], R[i + 1], R[i + 2], f); return;
-    }
-    const g = (d, j) => (j >= 0 && j < N ? d[j] : 0);
-    sL = hermite(g(L, i - 1), g(L, i), g(L, i + 1), g(L, i + 2), f); sR = hermite(g(R, i - 1), g(R, i), g(R, i + 1), g(R, i + 2), f);
+    if (i < 1 || i >= rn - 2) { sL = 0; sR = 0; return; }
+    let a0 = A[i - 1], a1 = A[i], a2 = A[i + 1], a3 = A[i + 2];
+    sL = ((((0.5 * (a3 - a0) + 1.5 * (a1 - a2)) * f + (a0 - 2.5 * a1 + 2 * a2 - 0.5 * a3)) * f + 0.5 * (a2 - a0)) * f) + a1;
+    a0 = B[i - 1]; a1 = B[i]; a2 = B[i + 1]; a3 = B[i + 2];
+    sR = ((((0.5 * (a3 - a0) + 1.5 * (a1 - a2)) * f + (a0 - 2.5 * a1 + 2 * a2 - 0.5 * a3)) * f + 0.5 * (a2 - a0)) * f) + a1;
   };
-  const mono = x => { const i = Math.floor(x); return i >= 0 && i < N ? L[i] + R[i] : 0; };
-  const sim = c => { let xy = 0, yy = 1e-9; for (let j = 0; j < M; j++) { const v = mono(c + j * ds); xy += ref[j] * v; yy += v * v; } return xy / Math.sqrt(yy); };
+  const sim = c => {
+    let xy = 0, yy = 1e-9; c -= r0;
+    for (let j = 0; j < M; j++) { const k = Math.floor(c + j * ds); const v = k >= 0 && k < rn ? Mo[k] : 0; xy += ref[j] * v; yy += v * v; }
+    return xy / Math.sqrt(yy);
+  };
   const simFine = (c, nat) => {
     let xy = 0, yy = 1e-12;
     for (let j = 0, n = H >> 2; j < n; j++) { read(nat + j * step); const r = sL + sR; read(c + j * step); const v = sL + sR; xy += r * v; yy += v * v; }
@@ -55,7 +74,7 @@ export function stretchLoop(buffer, start, dur, ratio, outRate) {
   };
   const search = (target, nat) => {
     let refE = 0;
-    for (let j = 0; j < M; j++) { const v = mono(nat + j * ds); ref[j] = v; refE += v * v; }
+    for (let j = 0; j < M; j++) { const k = Math.floor(nat - r0 + j * ds); const v = k >= 0 && k < rn ? Mo[k] : 0; ref[j] = v; refE += v * v; }
     if (refE < 1e-9) return target;
     const base = nat + Math.round(target - nat);
     let best = 0, bestS = sim(base) + 1e-6;
@@ -67,7 +86,7 @@ export function stretchLoop(buffer, start, dur, ratio, outRate) {
     return base + best + fr;
   };
   const addGrain = (g, o) => {   // grain read from source position g, written at output index o
-    for (let i = 0; i < G; i++) { read(g + i * step); const w = win[i], k = o + i; if (k >= 0 && k < outL.length) { outL[k] += w * sL; outR[k] += w * sR; } }
+    for (let i = 0; i < G; i++) { const k = o + i; if (k < 0 || k >= outL.length) continue; read(g + i * step); const w = win[i]; outL[k] += w * sL; outR[k] += w * sR; }
   };
 
   const src0 = (start * srcSR) - seamN * adv;   // musical position of output sample 0
@@ -83,6 +102,7 @@ export function stretchLoop(buffer, start, dur, ratio, outRate) {
       const g = ratio === 1 ? target : search(target, nat);
       addGrain(g, o);
       prevG = g;
+      if ((o / H & 15) === 15) yield;
     }
   }
   // Seam: the last seamN samples blend into the pre-roll, which runs straight into sample 0.

@@ -12,7 +12,7 @@ import { Synth } from './synth.js';
 import { SampleInstrument } from './sampleinst.js';
 import { songSteps } from './project.js';
 import { grooveParts } from './grooves.js';
-import { stretchLoop } from './stretch.js';
+import { stretchLoop, stretchLoopAsync } from './stretch.js';
 
 const LOOKAHEAD = 0.1, TICK_MS = 25;
 const LOOP_XF = 0.005;            // crossfade when the track backing is re-phased at a loop boundary
@@ -27,9 +27,16 @@ function cachedLoop(b, bpm, rate) {
 }
 function renderLoop(ctx, b, bpm) {
   const rate = ctx.sampleRate;
-  let e = cachedLoop(b, bpm, rate);
-  if (e) return e;
-  const { channels, length } = stretchLoop(b.buffer, b.start, b.dur, bpm / b.bpm, rate);
+  const e = cachedLoop(b, bpm, rate);
+  return e || storeLoop(b, bpm, rate, stretchLoop(b.buffer, b.start, b.dur, bpm / b.bpm, rate));
+}
+async function renderLoopAsync(ctx, b, bpm) {
+  const rate = ctx.sampleRate;
+  const e = cachedLoop(b, bpm, rate);
+  return e || storeLoop(b, bpm, rate, await stretchLoopAsync(b.buffer, b.start, b.dur, bpm / b.bpm, rate));
+}
+function storeLoop(b, bpm, rate, { channels, length }) {
+  let e;
   const loop = new AudioBuffer({ length, numberOfChannels: 2, sampleRate: rate });
   loop.copyToChannel(channels[0], 0); loop.copyToChannel(channels[1], 1);
   e = { buffer: b.buffer, start: b.start, dur: b.dur, bpm, rate, loop };
@@ -141,8 +148,24 @@ export function createGraph(ctx, dest, project, sampleBuffer = null) {
      */
     prepareBacking(bpm) {
       const b = graph.backing; if (b?.kind !== 'track' || !(bpm > 0)) return null;
-      graph._loop = renderLoop(ctx, b, bpm);
+      if (ctx instanceof OfflineAudioContext) { graph._loop = renderLoop(ctx, b, bpm); return graph._loop; }
+      // Live: never stall the start. Use a loop rendered for this tempo if there is one, else the
+      // unstretched region (cheap copy) at playbackRate, and stretch in the background (_queueStretch).
+      const cur = graph._loop && graph._loop.buffer === b.buffer && graph._loop.start === b.start && graph._loop.dur === b.dur ? graph._loop : null;
+      graph._loop = cachedLoop(b, bpm, ctx.sampleRate) || (cur && Math.abs(bpm / cur.bpm - 1) <= RESTRETCH_TOL ? cur : cur || renderLoop(ctx, b, b.bpm));
+      if (Math.abs(bpm / graph._loop.bpm - 1) > 1e-6) graph._queueStretch(b, bpm, 0);
       return graph._loop;
+    },
+    _queueStretch(b, bpm, delay) {
+      clearTimeout(graph._restretch);
+      const job = graph._stretchJob = {};
+      graph._restretch = setTimeout(async () => {
+        try {
+          const L = await renderLoopAsync(ctx, b, bpm);
+          if (graph._stretchJob !== job || graph.backing !== b) return;
+          if (graph._trackSrc) graph._pendingLoop = L; else graph._loop = L;   // swapped in at the next loop boundary
+        } catch (e) { console.warn('[studio] backing stretch failed', e); }
+      }, delay);
     },
     _loopSteps() { const b = graph.backing; return b?.kind === 'track' ? Math.max(1, Math.round(b.dur * b.bpm / 15)) : 0; },
     _startLoopSrc(t, bpm, fadeIn) {
@@ -177,16 +200,12 @@ export function createGraph(ctx, dest, project, sampleBuffer = null) {
       if (!s || !b?.bpm || !L || !(bpm > 0)) return;
       s.playbackRate.setTargetAtTime(bpm / L.bpm, ctx.currentTime, 0.05);
       graph._trackBpm = bpm;
-      clearTimeout(graph._restretch);
-      if (Math.abs(bpm / L.bpm - 1) <= RESTRETCH_TOL) return;
-      // Re-render off the critical path once the tempo settles; it takes over at the next loop boundary.
-      graph._restretch = setTimeout(() => {
-        const bb = graph.backing; if (bb !== b || !graph._trackSrc) return;
-        graph._pendingLoop = renderLoop(ctx, bb, graph._trackBpm);
-      }, 250);
+      // Re-render in the background once the tempo settles; it takes over at the next loop boundary.
+      if (Math.abs(bpm / L.bpm - 1) > 1e-6) graph._queueStretch(b, bpm, 250);
     },
     stopBackingTrack() {
-      clearTimeout(graph._restretch); graph._pendingLoop = null;
+      // a background stretch keeps running: it lands in _loop for the next start
+      if (graph._pendingLoop) { graph._loop = graph._pendingLoop; graph._pendingLoop = null; }
       try { graph._trackSrc?.stop(); } catch (e) { }
       try { graph._trackGain?.disconnect(); } catch (e) { }
       graph._trackSrc = null; graph._trackGain = null;
@@ -298,6 +317,9 @@ export class Sequencer {
       this.next += sd;
     }
   }
+
+  /** Shift every step not yet scheduled by `sec` (phase lock to the DJ). */
+  nudge(sec) { if (this.playing && Number.isFinite(sec)) this.next = Math.max(this.ctx.currentTime, this.next + sec); }
 
   /** Call every frame: advances `now` to the step being heard. */
   poll() {
