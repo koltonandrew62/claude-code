@@ -44,10 +44,13 @@ class Engine {
     this.inputs.studio.connect(this.masterBus);
     this.inputs.studio.connect(this.mixer.studioCue);
     this._master = null;
+    this.library = null;   // set by setLibrary(): lets a rebuilt deck re-decode its track instead of keeping a PCM copy
+    if (opts.library) this.setLibrary(opts.library);
     this.decks = [0, 1, 2, 3].map(i => new Deck(this, i));
     this.decks.forEach((d, i) => d.output.connect(this.mixer.channels[i].input));
     this.recorder = new Recorder(ctx, this.mixer.output);
     this._watchAudioState();
+    this._offLib = bus.on('library:ready', e => { if (!this.library && e?.library) this.setLibrary(e.library); });
   }
 
   /** Call from any user gesture: browsers only start audio after one. */
@@ -149,9 +152,19 @@ class Engine {
     snaps.forEach((x, i) => { const d = this.decks[i]; if (x?.sync && d?.state.loaded && d.hasGrid) d.setSync(true); });
   }
 
-  /** Total decoded PCM held for the decks, in bytes (one copy; the worklet holds another). */
+  /**
+   * The library decks re-decode from when their worklet has to be rebuilt. Without it each deck
+   * keeps a second, main-thread copy of its PCM. library.js announces itself on the bus
+   * ('library:ready'), so the app needs no extra wiring.
+   */
+  setLibrary(library) {
+    this.library = library && typeof library.prepare === 'function' ? library : null;
+  }
+
+  /** Decoded PCM held for the decks, in bytes: the worklets' copies plus any main-thread fallback copies. */
   decodedBytes() {
-    return (this.decks || []).reduce((a, d) => a + (d._pcm ? d._pcm.length * Math.min(2, d._pcm.numberOfChannels) * 4 : 0), 0);
+    return (this.decks || []).reduce((a, d) => a + (d.state.loaded ? d._pcmBytes : 0) +
+      (d._pcm ? d._pcm.length * Math.min(2, d._pcm.numberOfChannels) * 4 : 0), 0);
   }
 
   /** {bpm, deck} of the current tempo master, or null. */

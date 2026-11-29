@@ -307,27 +307,50 @@ class DeckProcessor extends AudioWorkletProcessor {
   /**
    * Find the grain start near `target` whose opening best matches the natural
    * continuation of the previous grain (normalised cross-correlation, mono,
-   * decimated; coarse pass then a sample-accurate refinement).
+   * decimated; coarse pass, a sample-accurate refinement, then a parabolic
+   * sub-sample step).
+   * Candidates sit on the natural continuation's own sample grid (same fractional
+   * part), and the peak is refined below one sample: aligning a fractional target
+   * to whole samples left phase errors of up to half a sample at every grain
+   * boundary, which held a pure tone at ~35 dB SNR at ±8 % key lock.
    */
   search(target, nat, step) {
     const ref = this.ref, M = ref.length, ds = this.refStride * step;
     let refE = 0;
     for (let j = 0; j < M; j++) { const v = this.mono(nat + j * ds); ref[j] = v; refE += v * v; }
     if (refE < 1e-9) return target; // silence: nothing to align to
+    const base = nat + Math.round(target - nat);
     const S = Math.round(SEARCH_SEC * this.srcSR);
-    let best = 0, bestS = this.similarity(target, ds) + 1e-6; // slight preference for the exact target
+    let best = 0, bestS = this.similarity(base, ds) + 1e-6; // slight preference for the exact target
     for (let d = -S; d <= S; d += 6) {
       if (d === 0) continue;
-      const s = this.similarity(target + d, ds);
+      const s = this.similarity(base + d, ds);
       if (s > bestS) { bestS = s; best = d; }
     }
     const coarse = best;
     for (let d = coarse - 5; d <= coarse + 5; d++) {
       if (d === coarse) continue;
-      const s = this.similarity(target + d, ds);
+      const s = this.similarity(base + d, ds);
       if (s > bestS) { bestS = s; best = d; }
     }
-    return target + best;
+    // Parabolic interpolation of the similarity peak (full-rate, short window for precision).
+    const a = this.simFine(base + best - 1, nat), b = this.simFine(base + best, nat), c = this.simFine(base + best + 1, nat);
+    const den = a - 2 * b + c;
+    let frac = den < 0 ? 0.5 * (a - c) / den : 0;
+    frac = frac > 0.5 ? 0.5 : frac < -0.5 ? -0.5 : frac;
+    return base + best + frac;
+  }
+
+  /** Full-rate normalised correlation of the candidate at c with the natural continuation at nat (Hermite reads). */
+  simFine(c, nat) {
+    const n = this.H >> 2;
+    let xy = 0, yy = 1e-12;
+    for (let j = 0; j < n; j++) {
+      this.read(nat + j); const r = this.sL + this.sR;
+      this.read(c + j); const v = this.sL + this.sR;
+      xy += r * v; yy += v * v;
+    }
+    return xy / Math.sqrt(yy);
   }
 
   similarity(c, ds) {
@@ -520,9 +543,16 @@ registerProcessor('deck-processor', DeckProcessor);
 // Last stage before the speakers: replaces non-finite samples with silence, removes DC
 // (one-pole high-pass at ~4 Hz) and, if the output sits pinned at full scale for a second
 // (runaway feedback, a stuck DC offset), pulls the level back 9 dB until it calms down.
-// Reports {type:'safety', nan, peak, pinned, guard} ~10x a second.
+// With the master limiter on it is also the true brickwall: a 1.5 ms look-ahead peak limiter
+// (sliding minimum of the required gain, release smoothing, then a box filter as long as the
+// look-ahead, which provably reaches the needed gain before the peak leaves the delay line).
+// The DynamicsCompressor in front of it does the musical limiting; on its own it let
+// transients through at up to +3 dBFS (four loud decks + echo), which clipped the DAC.
+// Reports {type:'safety', nan, peak, pinned, guard, limit /*lowest brickwall gain*/} ~10x a second.
 
 const PIN_LEVEL = 0.995, PIN_SEC = 1.0, CALM_SEC = 3.0, GUARD_DOWN = 0.355; // -9 dB
+const LIMIT_CEIL = 0.9661;       // -0.3 dBFS
+const LIMIT_LOOKAHEAD_SEC = 0.0015, LIMIT_RELEASE_SEC = 0.06;
 
 class MasterSafety extends AudioWorkletProcessor {
   constructor() {
@@ -534,7 +564,49 @@ class MasterSafety extends AudioWorkletProcessor {
     this.guard = 1; this.guardTarget = 1; this.guardStep = 1 / (0.05 * sampleRate);
     this.blocks = 0; this.reportEvery = Math.max(1, Math.round(0.1 * sampleRate / 128));
     this.bypassDc = false;
-    this.port.onmessage = e => { if (e.data?.type === 'reset') { this.guardTarget = 1; this.pinnedSamples = 0; this.x1 = [0, 0]; this.y1 = [0, 0]; } };
+    // brickwall (state kept even while off so switching it on mid-song is seamless; the delay is constant)
+    const D = this.D = Math.max(1, Math.round(LIMIT_LOOKAHEAD_SEC * sampleRate));
+    this.limitOn = true;
+    this.dlL = new Float32Array(D + 1); this.dlR = new Float32Array(D + 1); this.dw = 0;
+    this.qC = D + 2; this.qv = new Float32Array(this.qC); this.qi = new Float64Array(this.qC); this.qh = 0; this.qt = 0;
+    this.box = new Float32Array(D).fill(1); this.boxI = 0;
+    this.gRel = 1; this.relK = 1 - Math.exp(-1 / (LIMIT_RELEASE_SEC * sampleRate));
+    this.n = 0; this.limitMin = 1;
+    this.port.onmessage = e => {
+      const m = e.data;
+      if (m?.type === 'reset') { this.guardTarget = 1; this.pinnedSamples = 0; this.x1 = [0, 0]; this.y1 = [0, 0]; }
+      else if (m?.type === 'limit') this.limitOn = !!m.on;
+    };
+  }
+
+  /** Look-ahead brickwall over the (already DC-blocked) block in oL/oR, in place. */
+  brickwall(oL, oR, n) {
+    const D = this.D, dlL = this.dlL, dlR = this.dlR, qv = this.qv, qi = this.qi, C = this.qC, box = this.box;
+    const on = this.limitOn, relK = this.relK;
+    let dw = this.dw, qh = this.qh, qt = this.qt, boxI = this.boxI, gRel = this.gRel, k = this.n, gMin = this.limitMin;
+    let sum = 0; for (let j = 0; j < D; j++) sum += box[j];   // exact each block: no float drift
+    for (let i = 0; i < n; i++, k++) {
+      const xl = oL[i], xr = oR ? oR[i] : xl;
+      const a = Math.max(xl < 0 ? -xl : xl, xr < 0 ? -xr : xr);
+      const req = on && a > LIMIT_CEIL ? LIMIT_CEIL / a : 1;
+      while (qt > qh && qv[(qt - 1) % C] >= req) qt--;
+      qv[qt % C] = req; qi[qt % C] = k; qt++;
+      while (qi[qh % C] < k - D) qh++;
+      const wmin = qv[qh % C];
+      gRel = wmin < gRel ? wmin : gRel + (wmin - gRel) * relK;
+      if (gRel > 0.999999) gRel = 1;   // exactly transparent once released
+      sum += gRel - box[boxI]; box[boxI] = gRel; boxI = boxI + 1 === D ? 0 : boxI + 1;
+      let g = sum / D; if (g > 1) g = 1;
+      if (g < gMin) gMin = g;
+      // delay line: write now, read the sample from D samples ago
+      const r = dw + 1 === D + 1 ? 0 : dw + 1;
+      dlL[dw] = xl; dlR[dw] = xr;
+      const yl = dlL[r] * g, yr = dlR[r] * g;
+      dw = r;
+      oL[i] = yl; if (oR) oR[i] = yr;
+    }
+    if (qh > 1e9) { const sh = qh - (qh % C); qh -= sh; qt -= sh; }
+    this.dw = dw; this.qh = qh; this.qt = qt; this.boxI = boxI; this.gRel = gRel < 1e-6 ? 1e-6 : gRel; this.n = k; this.limitMin = gMin;
   }
 
   process(inputs, outputs) {
@@ -560,6 +632,7 @@ class MasterSafety extends AudioWorkletProcessor {
       this.x1[c] = x1; this.y1[c] = y1;
     }
     if (!inp.length) pinned = false;
+    this.brickwall(out[0], out.length > 1 ? out[1] : null, n);
     // Over-level guard.
     if (pinned) { this.pinnedSamples += n; this.calmSamples = 0; } else { this.pinnedSamples = Math.max(0, this.pinnedSamples - n); this.calmSamples += n; }
     if (this.pinnedSamples > PIN_SEC * sampleRate) this.guardTarget = GUARD_DOWN;
@@ -578,8 +651,8 @@ class MasterSafety extends AudioWorkletProcessor {
     if (blockPeak > this.peak) this.peak = blockPeak;
     if (++this.blocks >= this.reportEvery) {
       this.blocks = 0;
-      this.port.postMessage({ type: 'safety', nan: this.nan, peak: this.peak, pinned: this.pinnedSamples / sampleRate, guard: this.guard });
-      this.nan = 0; this.peak = 0;
+      this.port.postMessage({ type: 'safety', nan: this.nan, peak: this.peak, pinned: this.pinnedSamples / sampleRate, guard: this.guard, limit: this.limitMin });
+      this.nan = 0; this.peak = 0; this.limitMin = 1;
     }
     return true;
   }

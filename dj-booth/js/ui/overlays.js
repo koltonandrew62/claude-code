@@ -286,7 +286,7 @@ function settingRow(r, updaters) {
       ctl = h('div', null, h('button', { type: 'button', id, class: 'ctl-btn', onclick: () => inp.click() }, 'Restore from backup…'), inp); break;
     }
     case 'libstorage': {
-      const out = h('span', { id, class: 'set-out num' }, library?.storageInfo ? 'Checking…' : 'Not available');
+      const out = h('span', { id, class: 'set-out' }, library?.storageInfo ? 'Checking…' : 'Not available');
       if (library?.storageInfo) {
         Promise.resolve().then(() => library.storageInfo()).then(i => {
           if (!i) { out.textContent = 'Not available in this browser'; return; }
@@ -317,8 +317,8 @@ function settingRow(r, updaters) {
               h('span', { class: 'midi-ctl' }, c?.label ? `${c.label}` : cid, h('small', null, cid)),
               h('span', { class: 'num midi-msg' }, `${m.type === 'cc' ? 'CC' : 'NOTE'} ${m.number} · CH ${m.channel + 1}`),
               h('button', { type: 'button', class: 'ctl-btn sm', title: 'Remove mapping', onclick: () => { const n = { ...maps }; delete n[cid]; settings.set('midiMappings', n); } }, 'Remove'));
-          })) : h('p', { class: 'set-hint' }, 'No mappings yet. Use MIDI LEARN in the top bar: click a control, then move a knob or press a pad on your controller.'),
-          ids.length ? h('button', { type: 'button', class: 'ctl-btn sm', onclick: () => settings.set('midiMappings', {}) }, 'Clear all mappings') : null);
+          })) : h('p', { class: 'set-hint' }, 'No mappings yet. Press Learn in the top bar, click any control, then move a knob or press a pad on your controller. That is all it takes.'),
+          ...(ids.length ? [h('button', { type: 'button', class: 'ctl-btn sm', onclick: () => settings.set('midiMappings', {}) }, 'Clear all mappings')] : []));
       });
       ctl = list; break;
     }

@@ -17,11 +17,13 @@
 .deck .ctl-btn { padding: 0 6px; min-height: var(--bh); height: var(--bh); font-size: 10px; letter-spacing: .04em; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
 .deck .ctl-btn.sq { min-width: 24px; padding: 0; }
 .deck .ctl-btn.outline { --lit: var(--text-0); }
-.deck [data-ctl$=".sync"] { --lit: var(--dc); }
-.deck [data-ctl$=".master"] { --lit: var(--accent); }
-.deck [data-ctl$=".keylock"] { --lit: var(--blue); }
-.deck [data-ctl$=".slip"], .deck [data-ctl$=".reverse"] { --lit: var(--red); }
-.deck [data-ctl$=".autoloop"] { --lit: var(--green); }
+/* meaningful lit colours: sync in the deck's colour, master amber, key lock blue, slip / reverse red */
+.deck .ctl-btn[data-ctl$=".sync"] { --lit: var(--dc); }
+.deck .ctl-btn[data-ctl$=".master"] { --lit: var(--accent); }
+.deck .ctl-btn[data-ctl$=".keylock"] { --lit: #5aa2ff; }
+.deck .ctl-btn:is([data-ctl$=".slip"], [data-ctl$=".reverse"]) { --lit: #ff6b6b; }
+.deck .ctl-btn[data-ctl$=".autoloop"] { --lit: var(--green); }
+.deck .ctl-btn.outline.is-on { background: color-mix(in srgb, var(--lit) 12%, var(--bg-3)); }
 .deck .ico { width: 14px; height: 14px; flex: none; }
 .deck .ico-t { line-height: 1; }
 
@@ -184,60 +186,62 @@
 
 /* ------------------------------------------------------------------ one-screen desktop: rows give way by priority */
 @media (min-width: 1100px) {
-  .deck { container-type: size; }
-  .d-main { --jog: clamp(52px, calc(100cqh - 120px), var(--cw)); }
+  /* Size tiers (.ch236 = deck content height <= 236 px, .cw470 = width <= 470 px) and --jog-fit are set
+     by a ResizeObserver in deck.js. Not container queries: those re-run style for the whole deck on
+     every per-frame text change, which doubled the frame time with four decks playing. */
+  .d-main { --jog: var(--jog-fit, 72px); }
   /* 4-deck compact: the cue/search row folds away first when a deck is short */
-  @container (max-height: 236px) {
-    .g-call { display: none; }
-    .grp-cap { display: none; }
-  }
-  @container (max-height: 236px) {
-    .jog-label { display: none; }
-  }
-  @container (max-height: 196px) {
-    .jog-pos { display: none; }
-    .d-padmode { display: none; }
-    .d-modecycle { display: block; }
-    .d-flags { display: none; }
-    .d-head { min-height: 28px; }
-    .d-art { width: 28px; height: 28px; }
-    .d-title { font-size: 13px; line-height: 15px; }
-    .deck .d-ov { height: 18px; }
-    .g-bend, .g-key { display: none; }
-  }
-  @container (max-height: 172px) {
-    .d-main { --bh: 18px; --pad-h: 20px; gap: 4px; }
-    .d-head { min-height: 24px; }
-    .d-art { display: none; }
-    .deck .d-ov { height: 15px; }
-    .d-colL, .d-tbtns, .d-colC .grp { gap: 3px; }
-    .d-trans { min-height: 22px; }
-    .deck .d-trans .ctl-btn { min-height: 22px; font-size: 10px; }
-    .d-play .ico { width: 16px; height: 16px; }
-  }
-  @container (max-height: 150px) {
-    .g-jogmode, .g-dir { display: none; }
-    .d-artist { display: none; }
-  }
-  @container (max-width: 460px) {
-    .d-colC { grid-template-columns: auto 50px; grid-template-areas: "jog a"; }
-    .g-dir { display: none; }
-  }
-  @container (max-width: 640px) {
-    #app[data-decks="2"] .grp-cap { display: none; }
-  }
-  @container (max-width: 470px) {
-    .d-main { --rw: 124px; }
-    .d-body { gap: 0 8px; }
-    .d-colL .ctl-btn.sq { min-width: 0; }
-    .deck .d-autoloop.ctl-btn, .d-jumpsize.ctl-btn { flex-basis: 24px; }
-    .grp-gap { flex-basis: 3px; }
-    .d-colL .grp { gap: 2px; }
-    .grp-cap { display: none; }
-    .g-jogmode .ctl-btn, .g-dir .ctl-btn { letter-spacing: 0; font-size: 10px; }
-    .d-bpm-val { min-width: 56px; }
-    .d-remain { min-width: 62px; }
-  }
+  /* was @container (max-height: 236px) */
+    .ch236 .g-call { display: none; }
+    .ch236 .grp-cap { display: none; }
+  
+  /* was @container (max-height: 236px) */
+    .ch236 .jog-label { display: none; }
+  
+  /* was @container (max-height: 196px) */
+    .ch196 .jog-pos { display: none; }
+    .ch196 .d-padmode { display: none; }
+    .ch196 .d-modecycle { display: block; }
+    .ch196 .d-flags { display: none; }
+    .ch196 .d-head { min-height: 28px; }
+    .ch196 .d-art { width: 28px; height: 28px; }
+    .ch196 .d-title { font-size: 13px; line-height: 15px; }
+    .deck.ch196 .d-ov { height: 18px; }
+    .ch196 .g-bend, .ch196 .g-key { display: none; }
+  
+  /* was @container (max-height: 172px) */
+    .ch172 .d-main { --bh: 18px; --pad-h: 20px; gap: 4px; }
+    .ch172 .d-head { min-height: 24px; }
+    .ch172 .d-art { display: none; }
+    .deck.ch172 .d-ov { height: 15px; }
+    .ch172 .d-colL, .ch172 .d-tbtns, .ch172 .d-colC .grp { gap: 3px; }
+    .ch172 .d-trans { min-height: 22px; }
+    .deck.ch172 .d-trans .ctl-btn { min-height: 22px; font-size: 10px; }
+    .ch172 .d-play .ico { width: 16px; height: 16px; }
+  
+  /* was @container (max-height: 150px) */
+    .ch150 .g-jogmode, .ch150 .g-dir { display: none; }
+    .ch150 .d-artist { display: none; }
+  
+  /* was @container (max-width: 460px) */
+    .cw460 .d-colC { grid-template-columns: auto 50px; grid-template-areas: "jog a"; }
+    .cw460 .g-dir { display: none; }
+  
+  /* was @container (max-width: 640px) */
+    #app[data-decks="2"] .cw640 .grp-cap { display: none; }
+  
+  /* was @container (max-width: 470px) */
+    .cw470 .d-main { --rw: 124px; }
+    .cw470 .d-body { gap: 0 8px; }
+    .cw470 .d-colL .ctl-btn.sq { min-width: 0; }
+    .deck.cw470 .d-autoloop.ctl-btn, .cw470 .d-jumpsize.ctl-btn { flex-basis: 24px; }
+    .cw470 .grp-gap { flex-basis: 3px; }
+    .cw470 .d-colL .grp { gap: 2px; }
+    .cw470 .grp-cap { display: none; }
+    .cw470 .g-jogmode .ctl-btn, .cw470 .g-dir .ctl-btn { letter-spacing: 0; font-size: 10px; }
+    .cw470 .d-bpm-val { min-width: 56px; }
+    .cw470 .d-remain { min-width: 62px; }
+  
 }
 
 /* ------------------------------------------------------------------ roomy (2 decks) */
@@ -274,23 +278,22 @@
 #app[data-decks="2"] .d-tempo .ctl-fader.v { width: 34px; }
 #app[data-decks="2"] .grp-cap { flex-basis: 40px; }
 @media (min-width: 1100px) {
-  #app[data-decks="2"] .d-main { --jog: clamp(72px, min(calc(100cqh - 250px), 30cqw), 240px); }
-  @container (max-width: 520px) {
-    #app[data-decks="2"] .d-main { --rw: 150px; }
-    #app[data-decks="2"] .deck .ctl-btn { letter-spacing: 0; padding: 0 3px; }
-    #app[data-decks="2"] .d-head .d-art { display: none; }
-    #app[data-decks="2"] .d-bpm-val { font-size: 20px; min-width: 0; }
-    #app[data-decks="2"] .d-remain { font-size: 17px; min-width: 0; }
-    #app[data-decks="2"] .d-body { gap: 0 10px; }
-    .d-colL .ctl-btn.sq { min-width: 0 !important; }
-    .deck .d-autoloop.ctl-btn, .d-jumpsize.ctl-btn { flex-basis: 24px; }
-    .grp-gap { flex-basis: 3px; }
-    .d-colL .grp { gap: 2px; }
-  }
-  @container (max-height: 300px) {
-    #app[data-decks="2"] .d-main { --bh: 22px; --pad-h: 30px; }
-    #app[data-decks="2"] .pad { flex-direction: row; align-items: center; justify-content: flex-start; padding: 2px 6px; }
-  }
+  /* was @container (max-width: 520px) */
+    #app[data-decks="2"] .cw520 .d-main { --rw: 150px; }
+    #app[data-decks="2"] .deck.cw520 .ctl-btn { letter-spacing: 0; padding: 0 3px; }
+    #app[data-decks="2"] .cw520 .d-head .d-art { display: none; }
+    #app[data-decks="2"] .cw520 .d-bpm-val { font-size: 20px; min-width: 0; }
+    #app[data-decks="2"] .cw520 .d-remain { font-size: 17px; min-width: 0; }
+    #app[data-decks="2"] .cw520 .d-body { gap: 0 10px; }
+    .cw520 .d-colL .ctl-btn.sq { min-width: 0 !important; }
+    .deck.cw520 .d-autoloop.ctl-btn, .cw520 .d-jumpsize.ctl-btn { flex-basis: 24px; }
+    .cw520 .grp-gap { flex-basis: 3px; }
+    .cw520 .d-colL .grp { gap: 2px; }
+  
+  /* was @container (max-height: 300px) */
+    #app[data-decks="2"] .ch300 .d-main { --bh: 22px; --pad-h: 30px; }
+    #app[data-decks="2"] .ch300 .pad { flex-direction: row; align-items: center; justify-content: flex-start; padding: 2px 6px; }
+  
 }
 
 /* ------------------------------------------------------------------ stacked (< 1100 px): decks size to content */
@@ -321,6 +324,6 @@
 }
 @media (max-width: 699px) {
   .d-head { flex-wrap: wrap; row-gap: 6px; }
-  .d-meta { flex: 1 0 calc(100% - 30px); }
+  .d-meta { flex: 1 0 calc(100% - 46px); }
   .d-key { margin-left: 26px; margin-right: auto; }
 }

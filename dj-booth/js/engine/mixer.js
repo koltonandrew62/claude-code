@@ -297,6 +297,7 @@ export class Mixer {
     if (!m || m.type !== 'safety') return;
     const s = this.safety;
     s.nan = m.nan; s.peak = m.peak; s.pinned = m.pinned; s.guard = m.guard;
+    s.limitDb = Number.isFinite(m.limit) && m.limit > 0 ? -20 * Math.log10(m.limit) : 0;
     // NaN in the mix: the safety stage turns it into silence, then we find and rebuild the source.
     if (m.nan > 0) {
       if (++this._nanRun === 3) this.recoverNaN();
@@ -336,6 +337,7 @@ export class Mixer {
 
   applyLimiter(instant) {
     const on = !!settings.get('masterLimiter');
+    try { this.safetyNode.port?.postMessage({ type: 'limit', on }); } catch (e) { /* plain-gain fallback */ }
     if (instant) { this.limitOn.gain.value = on ? 1 : 0; this.limitOff.gain.value = on ? 0 : 1; return; }
     setGain(this.limitOn.gain, on ? 1 : 0, this.ctx, 0.01);
     setGain(this.limitOff.gain, on ? 0 : 1, this.ctx, 0.01);
@@ -357,7 +359,7 @@ export class Mixer {
   /** Post-limiter master peak in dBFS. */
   masterLevel() { return this.masterMeter.read(); }
   /** Current limiter gain reduction in dB (≥ 0). */
-  limiterReduction() { return settings.get('masterLimiter') ? Math.abs(this.limiter.reduction) : 0; }
+  limiterReduction() { return settings.get('masterLimiter') ? Math.abs(this.limiter.reduction) + (this.safety.limitDb || 0) : 0; }
 
   /** Available audio outputs for the cue device picker. */
   async listOutputs() {

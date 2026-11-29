@@ -224,6 +224,16 @@ export function mountMixer(root, engine, colorFx) {
     xf.el,
   );
   root.classList.toggle('is-iso', settings.get('eqMode') === 'isolator');
+  // Size tiers + knob row height from the mixer's size (only on resize; container queries would
+  // re-resolve styles on every meter update).
+  new ResizeObserver(es => {
+    const r = es[es.length - 1].contentRect;
+    if (!r.width || !r.height) return;
+    const H = r.height + 12;   // border-box height, as the old container formula used
+    root.style.setProperty('--kr-fit', `${Math.round(Math.min(40, Math.max(19, (H - 250) * 0.2)))}px`);
+    root.classList.toggle('mh330', H <= 330);
+    for (const t of [360, 330, 250]) root.classList.toggle(`mw${t}`, r.width + 14 <= t);
+  }).observe(root);
   const offMode = settings.on('eqMode', v => root.classList.toggle('is-iso', v === 'isolator'));
 
   // Visibility from the app's own state, never from layout (offsetParent forces a reflow per frame).

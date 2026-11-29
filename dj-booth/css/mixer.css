@@ -6,11 +6,10 @@
 /* Club order per channel, top to bottom: trim, hi, mid, low, colour, cue, fader + meter, assign.
    Knob rows share one height (--kr) with the legend column so names line up like panel print. */
 .mx {
-  container-type: size; container-name: mixer;
   display: flex; flex-direction: column; gap: 5px;
   height: 100%; min-height: 0; min-width: 0; padding: 6px 7px 6px;
   background: var(--bg-1); color: var(--text-1);
-  --kr: clamp(19px, calc((100cqh - 250px) * .2), 40px);
+  --kr: var(--kr-fit, 24px);   /* set from the mixer's height by mixer.js (ResizeObserver) */
   --mx-knob: calc(var(--kr) - 3px);
 }
 .mx .ctl-knob { --knob-size: var(--mx-knob); gap: 2px; }
@@ -66,7 +65,9 @@
 .mx .ctl-fader .ticks { left: auto; right: 0; width: 3px; }
 
 .mx-assign.ctl-seg { padding: 1px; }
-.mx-assign.ctl-seg button { padding: 0; font-size: 10px; letter-spacing: 0; min-width: 0; text-transform: none; }
+.mx-assign.ctl-seg { gap: 0; }
+.mx-assign.ctl-seg button { padding: 0; font-size: 10px; letter-spacing: -.01em; min-width: 0; text-transform: none; }
+.mx-assign.ctl-seg button:nth-child(2) { flex-grow: 1.6; }
 .mx-assign.ctl-seg button.is-on { background: var(--bg-4); color: var(--accent); }
 
 /* master column */
@@ -105,25 +106,25 @@
 .mx-curve.ctl-btn { min-height: 20px; padding: 3px 5px; font-size: 10px; color: var(--text-2); width: 56px; text-transform: none; }
 
 /* short mixer: tighter rows, no meter scale */
-@container mixer (max-height: 330px) {
-  .mx-scale { display: none; }
-  .mx-ch, .mx-legend { grid-template-rows: 16px repeat(5, var(--kr)) 20px minmax(30px, 1fr) 18px; row-gap: 2px; }
-  .mx-ch-head { line-height: 16px; }
-  .mx-cue.ctl-btn { min-height: 20px; height: 20px; }
-  .mx-cue .ico { display: none; }
-}
-@container mixer (max-width: 360px) {
-  .mx-cfxrow .mx-sec { display: none; }
-  .mx-legend .mx-row { font-size: 10px; letter-spacing: 0; }
-}
-@container mixer (max-width: 330px) {
-  .mx-cfxrow { gap: 2px; }
-  .mx-cfx.ctl-btn { font-size: 10px; padding: 0 1px; }
-}
-@container mixer (max-width: 250px) {
-  .mx-cfxrow { flex-wrap: wrap; }
-  .mx-cfx.ctl-btn { flex: 1 1 30%; }
-}
+/* was @container (max-height: 330px) */
+    .mx.mh330 .mx-scale { display: none; }
+    .mx.mh330 .mx-ch, .mx.mh330 .mx-legend { grid-template-rows: 16px repeat(5, var(--kr)) 20px minmax(30px, 1fr) 18px; row-gap: 2px; }
+    .mx.mh330 .mx-ch-head { line-height: 16px; }
+    .mx.mh330 .mx-cue.ctl-btn { min-height: 20px; height: 20px; }
+    .mx.mh330 .mx-cue .ico { display: none; }
+
+/* was @container (max-width: 360px) */
+    .mx.mw360 .mx-cfxrow .mx-sec { display: none; }
+    .mx.mw360 .mx-legend .mx-row { font-size: 10px; letter-spacing: 0; }
+
+/* was @container (max-width: 330px) */
+    .mx.mw330 .mx-cfxrow { gap: 2px; }
+    .mx.mw330 .mx-cfx.ctl-btn { font-size: 10px; padding: 0 1px; }
+
+/* was @container (max-width: 250px) */
+    .mx.mw250 .mx-cfxrow { flex-wrap: wrap; }
+    .mx.mw250 .mx-cfx.ctl-btn { flex: 1 1 30%; }
+
 
 /* =================================================================== beat fx */
 .bfx {
@@ -221,3 +222,4 @@
 .smp-mode:disabled { opacity: 0; pointer-events: none; }
 .smp-padwrap.is-drop .smp-pad.ctl-btn { box-shadow: inset 0 0 0 2px var(--accent); }
 .smp-padwrap.is-loading .smp-pad.ctl-btn { opacity: .5; }
+.mx-cfx.ctl-btn[data-ctl$=".dubecho"] { flex-grow: 1.5; }

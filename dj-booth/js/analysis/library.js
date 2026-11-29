@@ -718,5 +718,7 @@ export async function openLibrary() {
 
   // Resume analysis of anything that was added but not finished last session.
   for (const t of tracks.values()) if (!t.analyzed) queueAnalysis(t.id);
+  // The engine listens for this so a rebuilt deck can re-decode its track (no second PCM copy per deck).
+  bus.emit('library:ready', { library });
   return library;
 }

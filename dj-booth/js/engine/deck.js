@@ -59,7 +59,13 @@ export class Deck {
 
     this.gain = ctx.createGain();
     this.node = null;
-    this._pcm = null;          // the decoded AudioBuffer, kept so a crashed worklet can be rebuilt; released on unload
+    // Decoded audio lives in the worklet only. For library tracks a rebuild re-decodes through
+    // engine.library.prepare(); only buffers the library cannot give back (test pages, unknown ids)
+    // keep a main-thread copy in _pcm so a crashed worklet can still be rebuilt.
+    this._pcm = null;
+    this._pcmBytes = 0;        // size of the PCM handed to the worklet (diagnostics)
+    this._loadSeq = 0;         // bumped by load/unload so a slow re-decode cannot land on another track
+    this._redecoding = null;   // Promise while a rebuild waits for the library to decode again
     this._lastReport = 0;      // performance.now() of the last position report (dead-worklet watchdog)
     this._rebuilds = 0;
     this._makeNode();
@@ -145,6 +151,7 @@ export class Deck {
    */
   rebuild(reason = 'manual') {
     const s = this.state, old = this.node;
+    if (this._redecoding) return this._redecoding;   // already coming back
     const wasPlaying = s.playing;
     // Carry on where the music would be now (keeps the deck in time with the others); for a worklet
     // that died silently this skips the gap, like a CDJ that drops out for a moment.
@@ -162,21 +169,63 @@ export class Deck {
     this._seq = 0; this._tseq = 0;
     this._slipSent = false; this._holds.clear(); this._scratching = false; this._motion = null;
     this._rolls = []; this._rollSaved = null; this._censor = false;
+    this._lastSpeed = ''; this._sendSpeed();
     if (s.loaded && this._pcm) {
-      this._postPcm(this._pcm);
-      this._lastSpeed = '';
-      this._sendSpeed();
-      if (s.reverse) this._post({ type: 'dir', reverse: true });
-      this._post({ type: 'seek', pos, keepGhost: false, seq: ++this._seq });
-      this._optimistic(pos);
-      if (s.loop?.active) { this._sendLoop(); if (s.slip) this._hold('loop', true); }
-      if (wasPlaying) { this._preview = null; this._latched = false; s.cueDown = false; this._post({ type: 'play', on: true, tseq: ++this._tseq }); }
-    } else {
-      this._lastSpeed = ''; this._sendSpeed();
+      this._restoreAfterRebuild(this._pcm, pos, wasPlaying);
+    } else if (s.loaded && this._libraryTrack(s.trackId)) {
+      // Re-decode from the library. Until it is back, ignore the empty node's reports (seq 0) so the
+      // play head keeps extrapolating where the music would be, then resume there.
+      this._seq = 1;
+      const seq = this._loadSeq, lib = this.engine.library, t0 = this.ctx.currentTime;
+      this._redecoding = (async () => {
+        try {
+          const { buffer } = await lib.prepare(s.trackId, this.ctx);
+          if (seq !== this._loadSeq || !s.loaded) return false;   // another track was loaded meanwhile
+          let p = pos;
+          try { p = this._extrapolate(); } catch (e) { /* keep pos */ }
+          if (!Number.isFinite(p)) p = pos;
+          this._restoreAfterRebuild(buffer, p, s.playing);
+          console.info(`[deck ${this.index + 1}] PCM re-decoded for rebuild in ${((this.ctx.currentTime - t0) * 1000).toFixed(0)} ms`);
+          this._finishRebuild(reason, p, s.playing);
+          return true;
+        } catch (e) {
+          console.error(`[deck ${this.index + 1}] could not re-decode the track for a rebuild`, e);
+          if (seq === this._loadSeq) {
+            toast(`Deck ${this.index + 1} playback failed and the track could not be reloaded. Load it again.`, 'error');
+            if (s.playing) { s.playing = false; this._setStopped(); }
+          }
+          return false;
+        } finally { this._redecoding = null; }
+      })();
+      return this._redecoding;
     }
-    bus.emit('deck:rebuilt', { deck: this.index, reason, position: pos, playing: wasPlaying });
-    toast(`Deck ${this.index + 1} audio glitched and was restarted${s.loaded ? ' at the same spot' : ''}.`, 'warn');
+    this._finishRebuild(reason, pos, wasPlaying);
     return true;
+  }
+
+  /** Library track this deck can re-decode on a rebuild, or null. */
+  _libraryTrack(id) {
+    const lib = this.engine.library;
+    if (id == null || !lib || typeof lib.prepare !== 'function') return null;
+    try { return lib.get?.(id) || null; } catch (e) { return null; }
+  }
+
+  _restoreAfterRebuild(buffer, pos, playing) {
+    const s = this.state;
+    this._postPcm(buffer);
+    this._lastSpeed = '';
+    this._sendSpeed();
+    if (s.reverse) this._post({ type: 'dir', reverse: true });
+    this._post({ type: 'seek', pos, keepGhost: false, seq: ++this._seq });
+    this._optimistic(pos);
+    if (s.loop?.active) { this._sendLoop(); if (s.slip) this._hold('loop', true); }
+    if (playing) { this._preview = null; this._latched = false; s.cueDown = false; this._post({ type: 'play', on: true, tseq: ++this._tseq }); }
+  }
+
+  _finishRebuild(reason, pos, playing) {
+    const s = this.state;
+    bus.emit('deck:rebuilt', { deck: this.index, reason, position: pos, playing });
+    toast(`Deck ${this.index + 1} audio glitched and was restarted${s.loaded ? ' at the same spot' : ''}.`, 'warn');
   }
 
   /** Watchdog (called by the engine ~4x a second): a playing deck must keep reporting. */
@@ -188,6 +237,7 @@ export class Deck {
   _postPcm(buffer) {
     const chans = [buffer.getChannelData(0).slice()];
     if (buffer.numberOfChannels > 1) chans.push(buffer.getChannelData(1).slice());
+    this._pcmBytes = chans.reduce((a, c) => a + c.byteLength, 0);
     this._post({ type: 'load', L: chans[0], R: chans[1] || null, sr: buffer.sampleRate, seq: ++this._seq }, chans.map(c => c.buffer));
   }
 
@@ -349,7 +399,9 @@ export class Deck {
       // The worklet resamples (srcRatio); just note it so a diagnostics dump shows it.
       console.info(`[deck ${this.index + 1}] track at ${buffer.sampleRate} Hz on a ${this.ctx.sampleRate} Hz context: resampling`);
     }
-    this._pcm = buffer;
+    this._loadSeq++;
+    // Keep a main-thread copy only when the library cannot decode this track again for a rebuild.
+    this._pcm = this._libraryTrack(track.id) ? null : buffer;
     this._postPcm(buffer);
 
     const bpm = num(analysis?.bpm || track.bpm, 20, 400, 0);
@@ -379,7 +431,9 @@ export class Deck {
     this._resetPerformance();
     if (s.playing) this._setPlaying(false);
     this._post({ type: 'unload' });
+    this._loadSeq++;
     this._pcm = null;   // release the decoded audio (the worklet drops its copy on 'unload')
+    this._pcmBytes = 0;
     Object.assign(s, {
       loaded: false, trackId: null, title: '', artist: '', duration: 0, playing: false,
       baseBpm: 0, bpm: 0, beatOffset: 0, key: null, cuePoint: 0, cues: emptyCues(),

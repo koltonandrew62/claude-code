@@ -214,7 +214,7 @@ export function mountStudio(root, engine, library, sampler = null) {
   const setSustain = on => { graph.synth.setSustain(on); graph.sampler.setSustain(on); };
   const susBtn = button({ id: 'studio.sustain', label: 'Sus', mode: 'toggle', cls: 'outline', color: 'var(--accent)', title: 'Sustain (or use your sustain pedal)', onToggle: on => setSustain(on) });
   const instSeg = segmented({ id: 'studio.inst', aria: 'Instrument', options: [{ value: 'synth', label: 'Synth', title: 'Play the synth presets' }, { value: 'sample', label: 'Sample', title: 'Play an uploaded or grabbed sound across the keys' }],
-    value: project.inst, onChange: v => { graph.inst(project).allNotesOff(); project.inst = v; changed(); renderInst(); } });
+    value: project.inst, onChange: v => { graph.inst(project).allNotesOff(); chopPads.clear(); project.inst = v; changed(); renderInst(); } });
   const targetSeg = segmented({ id: 'studio.target', aria: 'Keys play', options: [{ value: 'synth', label: 'Synth', title: 'Keys play the synth' }, { value: 'drums', label: 'Drums', title: 'Keys play the drum rows (C = kick, D = snare, D# = clap, F# = hat …)' }],
     value: target, onChange: v => { target = v; renderKeys(); } });
   const mixBtn = button({ id: 'studio.keysInMix', label: 'Keys in Mix', mode: 'toggle', cls: 'outline', color: 'var(--accent)', title: 'Keep your MIDI keyboard playing the synth while the MIX view is open',
@@ -479,7 +479,10 @@ export function mountStudio(root, engine, library, sampler = null) {
     engine.resume();
     lastVel = vel;
     const chopKeys = project.inst === 'sample' && project.sample.mode === 'chop';
-    if (target === 'drums' && chopKeys) note = chopPad(note, src);
+    // Chopped sample: keys are slice pads whichever target is selected (computer key A / the lowest
+    // on-screen key / MIDI C2 = slice 1). Without this, SYNTH target sent raw pitches that only hit
+    // slices when they happened to fall on C2 + n, so most computer keys played nothing.
+    if (chopKeys && src !== 'roll') note = chopPad(note, src);
     else if (target === 'drums' && src !== 'roll') {
       const r = drumRowFor(note);
       graph.hit(project, r, Math.max(0.15, vel), ctx.currentTime + 0.003); flashRow(r);

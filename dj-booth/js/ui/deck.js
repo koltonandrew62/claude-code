@@ -91,6 +91,20 @@ export function acceptDrops(el, index) {
 const appEl = document.getElementById('app');
 export const deckVisible = i => appEl.dataset.view !== 'studio' && (i < 2 || appEl.dataset.decks !== '2');
 
+// Size tiers for deck.css (classes .ch<N> = content height <= N px, .cw<N> = width <= N px) and the
+// jog diameter that fits. A ResizeObserver only runs when a deck changes size; CSS container queries
+// would re-resolve the whole deck's styles on every per-frame text update.
+const H_TIERS = [300, 236, 196, 172, 150], W_TIERS = [640, 520, 470, 460];
+function watchSize(root) {
+  const apply = (w, hgt) => {
+    for (const t of H_TIERS) root.classList.toggle(`ch${t}`, hgt <= t);
+    for (const t of W_TIERS) root.classList.toggle(`cw${t}`, w <= t);
+    const jog = appEl.dataset.decks === '2' ? clamp(Math.min(hgt - 250, 0.3 * w), 72, 240) : clamp(hgt - 120, 52, 128);
+    root.style.setProperty('--jog-fit', `${Math.round(jog)}px`);
+  };
+  new ResizeObserver(es => { const r = es[es.length - 1].contentRect; if (r.width && r.height) apply(r.width, r.height); }).observe(root);
+}
+
 // Shift state for pads (Shift + pad = delete hot cue), shared by all decks.
 let shiftHeld = false;
 window.addEventListener('keydown', e => { if (e.key === 'Shift') shiftHeld = true; });
@@ -108,6 +122,7 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
   root.replaceChildren();
   root.style.setProperty('--dc', `var(--deck-${n})`);
   root.addEventListener('pointerdown', () => opts.onFocus?.(i), true);
+  watchSize(root);
   acceptDrops(root, i);
 
   // ---------------------------------------------------------------- header
