@@ -12,8 +12,30 @@ import { Synth } from './synth.js';
 import { SampleInstrument } from './sampleinst.js';
 import { songSteps } from './project.js';
 import { grooveParts } from './grooves.js';
+import { stretchLoop } from './stretch.js';
 
 const LOOKAHEAD = 0.1, TICK_MS = 25;
+const LOOP_XF = 0.005;            // crossfade when the track backing is re-phased at a loop boundary
+const RESTRETCH_TOL = 0.003;      // tempo drift (0.3 %) carried by playbackRate before re-rendering the loop
+
+// Rendered backing loops: {buffer, start, dur, bpm, rate, loop: AudioBuffer}. Shared by the live graph
+// and the offline bounce (same sample rate), newest first.
+const loopCache = [];
+function cachedLoop(b, bpm, rate) {
+  return loopCache.find(e => e.buffer === b.buffer && e.start === b.start && e.dur === b.dur && e.rate === rate &&
+    Math.abs(bpm / e.bpm - 1) < 1e-6) || null;
+}
+function renderLoop(ctx, b, bpm) {
+  const rate = ctx.sampleRate;
+  let e = cachedLoop(b, bpm, rate);
+  if (e) return e;
+  const { channels, length } = stretchLoop(b.buffer, b.start, b.dur, bpm / b.bpm, rate);
+  const loop = new AudioBuffer({ length, numberOfChannels: 2, sampleRate: rate });
+  loop.copyToChannel(channels[0], 0); loop.copyToChannel(channels[1], 1);
+  e = { buffer: b.buffer, start: b.start, dur: b.dur, bpm, rate, loop };
+  loopCache.unshift(e); loopCache.length = Math.min(loopCache.length, 4);
+  return e;
+}
 
 /**
  * Backing description (resolved, playable):
@@ -92,7 +114,7 @@ export function createGraph(ctx, dest, project, sampleBuffer = null) {
     /** Set (or clear with null) the backing. Groove parts and their synths are prepared here. */
     setBacking(b) {
       graph.stopBackingTrack();
-      graph.backing = b;
+      graph.backing = b; graph._loop = null;
       if (b?.kind === 'groove') {
         const g = b.groove, parts = grooveParts(g);
         const kitRows = INSTRUMENTS.map((_, i) => ({ variation: KITS[g.kit].v[i], tune: 0, decay: 0, tone: 0 }));
@@ -104,25 +126,71 @@ export function createGraph(ctx, dest, project, sampleBuffer = null) {
     },
     /** Schedule the backing groove's step `abs` (running 16th count since start). */
     backingStep(abs, t, sd, swing) {
+      if (graph._trackSrc && abs > 0 && abs % graph._loopSteps() === 0) graph._loopBoundary(t, sd);
       const bk = graph._bk; if (!bk) return;
       const st = abs % bk.parts.steps, t0 = t + ((st & 1) ? swing * sd * 0.66 : 0);
       bk.parts.drums.forEach((row, r) => { if (row[st]) playDrum(ctx, backingBus, r, bk.kitRows[r], t0, velOf(row[st]) * 0.9, bstate); });
       for (const n of bk.parts.bass) if (n.s === st) graph._bass.playNote(n.n, n.v, t0, n.l * sd * 0.95);
       for (const n of bk.parts.chords) if (n.s === st) graph._chords.playNote(n.n, n.v, t0, n.l * sd * 0.95);
     },
+    /**
+     * Track backing: the loop region is time-stretched to the Studio tempo (pitch and key kept;
+     * see stretch.js) and restarted on every loop boundary from backingStep(), so it stays
+     * phase-locked to the sequencer. Small tempo moves are carried by playbackRate until a
+     * re-rendered loop is ready; it takes over at the next boundary.
+     */
+    prepareBacking(bpm) {
+      const b = graph.backing; if (b?.kind !== 'track' || !(bpm > 0)) return null;
+      graph._loop = renderLoop(ctx, b, bpm);
+      return graph._loop;
+    },
+    _loopSteps() { const b = graph.backing; return b?.kind === 'track' ? Math.max(1, Math.round(b.dur * b.bpm / 15)) : 0; },
+    _startLoopSrc(t, bpm, fadeIn) {
+      const L = graph._loop; if (!L) return;
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = L.loop; src.loop = true;
+      src.playbackRate.value = bpm / L.bpm;
+      if (fadeIn) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + LOOP_XF); }
+      src.connect(g).connect(backingBus); src.start(t, 0);
+      graph._trackSrc = src; graph._trackGain = g; graph._trackBpm = bpm;
+    },
     /** Start the looped track backing at ctx time t, tempo-locked to bpm. */
     startBackingTrack(t, bpm) {
       const b = graph.backing; if (b?.kind !== 'track') return;
       graph.stopBackingTrack();
-      const src = ctx.createBufferSource();
-      src.buffer = b.buffer; src.loop = true;
-      src.loopStart = b.start; src.loopEnd = b.start + b.dur;
-      src.playbackRate.value = bpm / b.bpm;
-      src.connect(backingBus); src.start(t, b.start);
-      graph._trackSrc = src;
+      if (!graph._loop || graph._loop.buffer !== b.buffer || graph._loop.start !== b.start || graph._loop.dur !== b.dur ||
+        Math.abs(bpm / graph._loop.bpm - 1) > RESTRETCH_TOL) graph.prepareBacking(bpm);
+      graph._startLoopSrc(t, bpm, false);
     },
-    setBackingRate(bpm) { const s = graph._trackSrc, b = graph.backing; if (s && b?.bpm) s.playbackRate.setTargetAtTime(bpm / b.bpm, ctx.currentTime, 0.05); },
-    stopBackingTrack() { try { graph._trackSrc?.stop(); } catch (e) { } graph._trackSrc = null; },
+    /** Loop boundary (called from backingStep): re-phase, and switch to a freshly rendered loop if one is due. */
+    _loopBoundary(t, sd) {
+      const s = graph._trackSrc, g = graph._trackGain; if (!s) return;
+      const bpm = 15 / sd;
+      if (graph._pendingLoop) { graph._loop = graph._pendingLoop; graph._pendingLoop = null; }
+      // fade the old source out while the new one (same audio, re-phased) fades in
+      g.gain.setValueAtTime(1, t); g.gain.linearRampToValueAtTime(0, t + LOOP_XF);
+      try { s.stop(t + LOOP_XF + 0.01); } catch (e) { }
+      graph._startLoopSrc(t, bpm, true);
+    },
+    setBackingRate(bpm) {
+      const s = graph._trackSrc, b = graph.backing, L = graph._loop;
+      if (!s || !b?.bpm || !L || !(bpm > 0)) return;
+      s.playbackRate.setTargetAtTime(bpm / L.bpm, ctx.currentTime, 0.05);
+      graph._trackBpm = bpm;
+      clearTimeout(graph._restretch);
+      if (Math.abs(bpm / L.bpm - 1) <= RESTRETCH_TOL) return;
+      // Re-render off the critical path once the tempo settles; it takes over at the next loop boundary.
+      graph._restretch = setTimeout(() => {
+        const bb = graph.backing; if (bb !== b || !graph._trackSrc) return;
+        graph._pendingLoop = renderLoop(ctx, bb, graph._trackBpm);
+      }, 250);
+    },
+    stopBackingTrack() {
+      clearTimeout(graph._restretch); graph._pendingLoop = null;
+      try { graph._trackSrc?.stop(); } catch (e) { }
+      try { graph._trackGain?.disconnect(); } catch (e) { }
+      graph._trackSrc = null; graph._trackGain = null;
+    },
     panic() { synth.panic(); sampler.panic(); graph._bass?.panic(); graph._chords?.panic(); graph.stopBackingTrack(); },
   };
   graph.apply(project, true);
@@ -187,6 +255,7 @@ export class Sequencer {
   start(at, clockOnly = false) {
     if (this.playing) return;
     const p = this.get();
+    if (!clockOnly) this.graph.prepareBacking?.(p.bpm);   // may take ~100 ms the first time: do it before timing the start
     this.playing = true; this.clockOnly = clockOnly;
     this.next = Math.max(at ?? 0, this.ctx.currentTime + 0.04);
     this.step = 0; this.abs = 0; this.pat = p.current;
