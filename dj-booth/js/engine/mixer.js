@@ -10,7 +10,8 @@
 
 import { settings } from '../core/store.js';
 import { clamp, dbToGain, gainToDb } from '../core/util.js';
-import { toast } from '../core/bus.js';
+import { bus, toast } from '../core/bus.js';
+import { num } from './guard.js';
 
 const TAU = 0.006;                         // de-zipper for gain moves
 const EQ_FREQ = { low: 150, mid: 1000, high: 5000 };
@@ -28,7 +29,17 @@ const LIMITER_MAKEUP_DB = 0.86;
 
 const BANDS = ['low', 'mid', 'high'];
 
-function setGain(param, v, ctx, tau = TAU) { param.setTargetAtTime(v, ctx.currentTime, tau); }
+function setGain(param, v, ctx, tau = TAU) {
+  if (!Number.isFinite(v)) { console.warn('[mixer] dropped a non-finite gain'); return; }
+  param.setTargetAtTime(v, ctx.currentTime, tau);
+}
+
+/** True if an analyser's current block holds a NaN / Infinity (reuses buf). */
+function analyserBad(an, buf) {
+  an.getFloatTimeDomainData(buf);
+  for (let i = 0; i < buf.length; i++) if (!Number.isFinite(buf[i])) return true;
+  return false;
+}
 
 /** Stereo peak reader: reuses its buffers, so it is cheap to call every frame. */
 class PeakMeter {
@@ -92,6 +103,22 @@ class Channel {
     this.beatIn = ctx.createGain(); this.beatOut = ctx.createGain();
     this.cueSend = ctx.createGain(); this.cueSend.gain.value = 0;
 
+    this._buildEq();
+    this.colorIn.connect(this.colorOut);     // colour FX inserts here
+    chain(this.colorOut, this.fader, this.xf, this.beatIn);
+    this.beatIn.connect(this.beatOut);       // beat FX inserts here
+    this.beatOut.connect(mixer.bus);
+    this.colorOut.connect(this.cueSend).connect(mixer.cueBus);
+    this.meter = new PeakMeter(ctx, this.colorOut);
+
+    this.applyEqMode(true);
+    this.applyFader();
+    this.applyXf();
+  }
+
+  /** EQ + isolator between input (trim) and colorIn. Rebuilt in place if a filter goes NaN. */
+  _buildEq() {
+    const ctx = this.ctx;
     // Classic EQ: shelving / peaking filters, transparent at 0.
     this.eqNodes = {
       low: biquad(ctx, 'lowshelf', EQ_FREQ.low, null, 0),
@@ -113,24 +140,26 @@ class Channel {
     chain(upHp[1], ...midLp, this.isoGains.mid, this.isoOut);
     chain(upHp[1], ...hiHp, this.isoGains.high, this.isoOut);
     this.isoOut.connect(this.colorIn);
-
-    this.colorIn.connect(this.colorOut);     // colour FX inserts here
-    chain(this.colorOut, this.fader, this.xf, this.beatIn);
-    this.beatIn.connect(this.beatOut);       // beat FX inserts here
-    this.beatOut.connect(mixer.bus);
-    this.colorOut.connect(this.cueSend).connect(mixer.cueBus);
-    this.meter = new PeakMeter(ctx, this.colorOut);
-
-    this.applyEqMode(true);
-    this.applyFader();
-    this.applyXf();
+    this._eqAll = [...Object.values(this.eqNodes), this.eqOut, ...lowLp, lowAp, ...upHp, ...midLp, ...hiHp, ...Object.values(this.isoGains), this.isoOut];
   }
 
-  setTrim(db) { setGain(this.input.gain, dbToGain(clamp(db, -12, 12)), this.ctx); }
+  /** Throw away the EQ / isolator filters (their state may hold NaN) and build fresh ones. */
+  rebuildEq() {
+    try { this.input.disconnect(); } catch (e) { /* none */ }
+    for (const n of this._eqAll) { try { n.disconnect(); } catch (e) { /* none */ } }
+    this._buildEq();
+    for (const b of BANDS) this.setEq(b, this._eq[b]);
+    this.applyEqMode(true);
+  }
+
+  /** True if this channel's pre-fader signal currently contains NaN / Infinity. */
+  hasBadSamples() { return analyserBad(this.meter.an[0], this.meter.buf) || analyserBad(this.meter.an[1], this.meter.buf); }
+
+  setTrim(db) { setGain(this.input.gain, dbToGain(num(db, -12, 12, 0)), this.ctx); }
 
   setEq(band, v) {
     if (!BANDS.includes(band)) return;
-    v = clamp(v, -1, 1);
+    v = num(v, -1, 1, 0);
     this._eq[band] = v;
     // Both chains track the knobs so a live mode switch is seamless.
     this.eqNodes[band].gain.setTargetAtTime(eqDb(v), this.ctx.currentTime, TAU);
@@ -144,7 +173,7 @@ class Channel {
     setGain(this.isoOut.gain, iso ? 1 : 0, this.ctx, 0.01);
   }
 
-  setFader(v) { this._fader = clamp(v, 0, 1); this.applyFader(); }
+  setFader(v) { this._fader = num(v, 0, 1, this._fader); this.applyFader(); }
   applyFader() { setGain(this.fader.gain, faderGain(this._fader, settings.get('chFaderCurve')), this.ctx); }
 
   setXfAssign(a) {
@@ -184,8 +213,12 @@ export class Mixer {
     masterBus.connect(this.masterIn);
     this.masterIn.connect(this.masterOut);   // master beat FX inserts here
     this.masterOut.connect(this.masterGain);
-    chain(this.masterGain, this.limiter, this.limiterTrim, this.limitOn, this.output);
-    chain(this.masterGain, this.limitOff, this.output);
+    // Master safety (NaN scrub, DC blocker, over-level guard) right before the output tap.
+    this.safety = { nan: 0, peak: 0, pinned: 0, guard: 1, active: false };
+    this.safetyNode = this._makeSafety();
+    chain(this.masterGain, this.limiter, this.limiterTrim, this.limitOn, this.safetyNode, this.output);
+    chain(this.masterGain, this.limitOff, this.safetyNode);
+    this._nanRun = 0; this._guardWarned = false;
     this.masterMeter = new PeakMeter(ctx, this.output);
 
     // main output: normal stereo master, or split cue (cue mono left, master mono right)
@@ -223,15 +256,80 @@ export class Mixer {
     settings.on('splitCue', () => this.applyCueRouting(false));
   }
 
-  setCrossfader(x) { this._xf = clamp(x, 0, 1); this.channels.forEach(c => c.applyXf()); }
+  setCrossfader(x) { this._xf = num(x, 0, 1, this._xf); this.channels.forEach(c => c.applyXf()); }
   get crossfader() { return this._xf; }
 
   /** 0..1, audio taper, unity at 1. */
-  setMasterLevel(v) { this._masterLevel = clamp(v, 0, 1); setGain(this.masterGain.gain, this._masterLevel ** 2, this.ctx); }
+  setMasterLevel(v) { this._masterLevel = num(v, 0, 1, this._masterLevel ?? 1); setGain(this.masterGain.gain, this._masterLevel ** 2, this.ctx); }
+  get masterLevelValue() { return this._masterLevel; }
 
   /** Headphone blend: 0 = cue only … 1 = master only. Persisted in settings. */
-  setCueMix(v) { settings.set('cueMix', clamp(v, 0, 1)); this.applyCueRouting(false); }
-  setCueLevel(v) { this._cueLevel = clamp(v, 0, 1); this.applyCueRouting(false); }
+  setCueMix(v) { settings.set('cueMix', num(v, 0, 1, 0.5)); this.applyCueRouting(false); }
+  setCueLevel(v) { this._cueLevel = num(v, 0, 1, this._cueLevel); this.applyCueRouting(false); }
+
+  // ------------------------------------------------------------ master safety
+
+  _makeSafety() {
+    try {
+      const node = new AudioWorkletNode(this.ctx, 'master-safety', {
+        numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit',
+      });
+      node.port.onmessage = e => this._onSafety(e.data);
+      node.onprocessorerror = () => this._safetyFailed();
+      this.safety.active = true;
+      return node;
+    } catch (e) {
+      console.warn('[mixer] master safety unavailable, using a plain gain', e);
+      return this.ctx.createGain();
+    }
+  }
+
+  /** The safety processor itself died: swap a plain gain in so the master keeps playing. */
+  _safetyFailed() {
+    console.error('[mixer] master safety processor failed; bypassing it');
+    const old = this.safetyNode, g = this.ctx.createGain();
+    try { this.limitOn.disconnect(); this.limitOff.disconnect(); old.disconnect(); } catch (e) { /* gone */ }
+    this.limitOn.connect(g); this.limitOff.connect(g); g.connect(this.output);
+    this.safetyNode = g; this.safety.active = false;
+  }
+
+  _onSafety(m) {
+    if (!m || m.type !== 'safety') return;
+    const s = this.safety;
+    s.nan = m.nan; s.peak = m.peak; s.pinned = m.pinned; s.guard = m.guard;
+    // NaN in the mix: the safety stage turns it into silence, then we find and rebuild the source.
+    if (m.nan > 0) {
+      if (++this._nanRun === 3) this.recoverNaN();
+    } else this._nanRun = 0;
+    if (m.guard < 0.99 && !this._guardWarned) {
+      this._guardWarned = true;
+      console.warn('[mixer] output pinned at full scale: over-level guard engaged');
+      toast('The master output was stuck at full level, so Afterhours turned it down. Check feedback FX and gains.', 'warn');
+      bus.emit('audio:guard', { engaged: true });
+    } else if (m.guard >= 0.99 && this._guardWarned) {
+      this._guardWarned = false;
+      bus.emit('audio:guard', { engaged: false });
+    }
+  }
+
+  /** Rebuild whatever is producing NaN: channel EQs that show it, else the master limiter. */
+  recoverNaN() {
+    const bad = this.channels.filter(c => c.hasBadSamples());
+    bad.forEach(c => c.rebuildEq());
+    if (!bad.length) this._rebuildLimiter();
+    console.warn(`[mixer] NaN in the master: rebuilt ${bad.length ? bad.map(c => `ch${c.index + 1} EQ`).join(', ') : 'the limiter'}`);
+    toast('A glitch produced invalid audio. Afterhours reset the affected part of the mixer.', 'warn');
+    bus.emit('audio:recovered', { what: bad.length ? bad.map(c => `ch${c.index + 1}`) : ['limiter'] });
+    this._nanRun = 0;
+  }
+
+  _rebuildLimiter() {
+    const old = this.limiter, l = this.ctx.createDynamicsCompressor();
+    for (const k of ['threshold', 'knee', 'ratio', 'attack', 'release']) l[k].value = old[k].value;
+    try { this.masterGain.disconnect(old); old.disconnect(); } catch (e) { /* gone */ }
+    this.masterGain.connect(l); l.connect(this.limiterTrim);
+    this.limiter = l;
+  }
   setSplitCue(b) { settings.set('splitCue', !!b); this.applyCueRouting(false); }
   /** Route the Studio's output into the cue bus too (studio monitor). */
   setStudioCue(b) { setGain(this.studioCue.gain, b ? 1 : 0, this.ctx); }

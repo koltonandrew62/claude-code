@@ -3,12 +3,15 @@
 
 import { INSTRUMENTS, KITS, variationCount } from './drums.js';
 import { PRESETS } from './synth.js';
+import { defaultSample } from './sampleinst.js';
+import { SCALES } from './fit.js';
 
 export const MAX_STEPS = 64;
 export const PATTERN_NAMES = 'ABCDEFGH'.split('');
 const ROWS = INSTRUMENTS.length;
 
-const emptyPattern = () => ({ steps: 16, drums: Array.from({ length: ROWS }, () => new Array(MAX_STEPS).fill(0)), notes: [] });
+// key: the key the pattern's notes were written in ({pc, scale}), so they can follow key changes.
+const emptyPattern = () => ({ steps: 16, drums: Array.from({ length: ROWS }, () => new Array(MAX_STEPS).fill(0)), notes: [], key: null });
 
 /** A pattern from step strings, e.g. {kick: 'x...x...'} — '1'/'2'/'3' or 'x' (=3) set velocity. */
 function patternFrom(rows) {
@@ -28,6 +31,7 @@ export function newProject(bpm = 124) {
   });
   // Am9 house-keys stabs on the off-beats.
   patterns[0].notes = [[3, 1.5], [6, 2], [11, 3]].flatMap(([s, l]) => [57, 60, 64, 67, 71].map(n => ({ s, l, n, v: 0.75 })));
+  patterns[0].key = { pc: 9, scale: 'minor' };
   patterns[1] = patternFrom({
     kick: 'x...x...x...x...', clap: '....x.......x...', chh: '2121212121212121', ohh: '..x...x...x...x.', perc: '...1..2....1.2..', rim: '..1.....1..1....',
   });
@@ -38,8 +42,19 @@ export function newProject(bpm = 124) {
     song: [{ p: 0, n: 2 }, { p: 1, n: 2 }], songMode: false,
     synth: { preset: PRESETS[0].name, vol: 0.75, cutoff: 0, attack: 0, release: 0, reverb: null, chorus: null, octave: 0 },
     master: 0.85, syncDj: false,
+    inst: 'synth', sample: defaultSample(),
+    fit: defaultFit(),
   };
 }
+
+export const defaultFit = () => ({
+  backing: { kind: 'beat' }, backingLevel: 0.75,      // backing: {kind:'beat'} | {kind:'groove', i} | {kind:'track', trackId, bar, bars}
+  key: { pc: 9, scale: 'minor' }, keyAuto: true,      // keyAuto: follow the backing's key
+  scaleLock: false, chord: 0,                          // chord: 0 off, 3 triad, 4 seventh
+  arp: { on: false, mode: 'up', rate: 1, oct: 1, gate: 0.6, latch: false }, // rate in 16ths (4 = 1/4 … 0.5 = 1/32)
+  quant: 1, qStrength: 1,                              // record quantize grid in 16ths (0 = off)
+  followKey: false,                                    // re-pitch recorded parts when the key changes
+});
 
 /** Validate/repair a loaded project (old saves, hand-edited files). Throws on garbage. */
 export function normalizeProject(raw, fallbackBpm) {
@@ -63,6 +78,7 @@ export function normalizeProject(raw, fallbackBpm) {
     if (!r) return e;
     e.steps = [16, 32, 64].includes(r.steps) ? r.steps : 16;
     if (Array.isArray(r.drums)) e.drums = e.drums.map((row, ri) => row.map((_, s) => num(r.drums[ri]?.[s], 0, 3, 0) | 0));
+    if (r.key && SCALES[r.key.scale] && Number.isInteger(r.key.pc)) e.key = { pc: r.key.pc % 12, scale: r.key.scale };
     if (Array.isArray(r.notes)) e.notes = r.notes.filter(n => n && Number.isFinite(n.s) && Number.isFinite(n.n))
       .slice(0, 2000).map(n => ({ s: num(n.s, 0, MAX_STEPS, 0), l: num(n.l, 0.05, MAX_STEPS, 1), n: num(n.n, 0, 127, 60) | 0, v: num(n.v, 0.05, 1, 0.8) }));
     return e;
@@ -81,6 +97,35 @@ export function normalizeProject(raw, fallbackBpm) {
   }
   p.master = num(raw.master, 0, 1, 0.85);
   p.syncDj = !!raw.syncDj;
+  p.inst = raw.inst === 'sample' ? 'sample' : 'synth';
+  if (raw.sample && typeof raw.sample === 'object') {
+    const s = raw.sample, d = p.sample;
+    const ref = s.ref && typeof s.ref === 'object' && ['blob', 'track'].includes(s.ref.kind) ? {
+      kind: s.ref.kind, id: String(s.ref.id || ''), trackId: String(s.ref.trackId || ''), start: num(s.ref.start, 0, 1e5, 0), dur: s.ref.dur == null ? null : num(s.ref.dur, 0.01, 1e4, 1),
+    } : null;
+    p.sample = {
+      ref, name: typeof s.name === 'string' ? s.name.slice(0, 80) : '', mode: s.mode === 'chop' ? 'chop' : 'pitched', root: num(s.root, 0, 127, 48) | 0,
+      start: num(s.start, 0, 1, 0), end: num(s.end, 0, 1, 1), loop: !!s.loop, reverse: !!s.reverse,
+      a: num(s.a, 0.001, 4, d.a), d: num(s.d, 0.01, 4, d.d), s: num(s.s, 0, 1, d.s), r: num(s.r, 0.005, 6, d.r), vol: num(s.vol, 0, 1, d.vol),
+      slices: [8, 16, 32].includes(s.slices) ? s.slices : 16, sliceBy: s.sliceBy === 'transient' ? 'transient' : 'grid',
+      grid: s.grid && Number.isFinite(s.grid.bpm) ? { bpm: num(s.grid.bpm, 40, 250, 120), offset: num(s.grid.offset, -100, 1e5, 0) } : null,
+    };
+    if (p.sample.end - p.sample.start < 0.001) { p.sample.start = 0; p.sample.end = 1; }
+  }
+  if (raw.fit && typeof raw.fit === 'object') {
+    const f = raw.fit, d = p.fit, b = f.backing || {};
+    p.fit = {
+      backing: b.kind === 'groove' ? { kind: 'groove', i: num(b.i, 0, 63, 0) | 0 } : b.kind === 'track' && b.trackId ? { kind: 'track', trackId: String(b.trackId), bar: num(b.bar, 1, 999, 1) | 0, bars: [1, 2, 4, 8, 16].includes(b.bars) ? b.bars : 8 } : { kind: 'beat' },
+      backingLevel: num(f.backingLevel, 0, 1, d.backingLevel),
+      key: f.key && SCALES[f.key.scale] ? { pc: num(f.key.pc, 0, 11, 9) | 0, scale: f.key.scale } : d.key, keyAuto: f.keyAuto !== false,
+      scaleLock: !!f.scaleLock, chord: [0, 3, 4].includes(f.chord) ? f.chord : 0,
+      arp: {
+        on: !!f.arp?.on, mode: ['up', 'down', 'updown', 'random', 'played'].includes(f.arp?.mode) ? f.arp.mode : 'up',
+        rate: [4, 2, 1, 0.5].includes(f.arp?.rate) ? f.arp.rate : 1, oct: num(f.arp?.oct, 1, 3, 1) | 0, gate: num(f.arp?.gate, 0.05, 1, 0.6), latch: !!f.arp?.latch,
+      },
+      quant: [0, 2, 1, 0.5].includes(f.quant) ? f.quant : 1, qStrength: num(f.qStrength, 0, 1, 1), followKey: !!f.followKey,
+    };
+  }
   return p;
 }
 

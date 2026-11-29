@@ -49,9 +49,12 @@ const REPORT_SEC = 0.016;
 const NORMAL = 0, BRAKE = 1, SPIN = 2;
 
 class DeckProcessor extends AudioWorkletProcessor {
-  constructor() {
+  constructor(options) {
     super();
     const sr = sampleRate;
+    // Fault-injection hooks for the .dev test pages only (the app never sets processorOptions.testHooks).
+    this.testHooks = !!options?.processorOptions?.testHooks;
+    this.crash = false; this.hang = false;
     this.L = null; this.R = null; this.N = 0;
     this.srcSR = sr; this.srcRatio = 1;
 
@@ -106,9 +109,12 @@ class DeckProcessor extends AudioWorkletProcessor {
   // ---------------------------------------------------------------- messages
 
   onMessage(m) {
+    if (!m || typeof m !== 'object' || !validMessage(m)) return;
     switch (m.type) {
+      case 'test:crash': if (this.testHooks) this.crash = true; break;
+      case 'test:hang': if (this.testHooks) this.hang = true; break;
       case 'load': {
-        this.L = m.L; this.R = m.R || m.L; this.N = this.L.length;
+        this.L = m.L; this.R = m.R instanceof Float32Array && m.R.length === m.L.length ? m.R : m.L; this.N = this.L.length;
         this.srcSR = m.sr; this.srcRatio = m.sr / sampleRate;
         this.pos = 0; this.ghost = 0; this.rate = 0;
         this.playing = false; this.frozen = true; this.amp = 0;
@@ -436,6 +442,8 @@ class DeckProcessor extends AudioWorkletProcessor {
 
   process(_inputs, outputs) {
     const out = outputs[0], oL = out[0], oR = out[1] || out[0], n = oL.length;
+    if (this.crash) throw new Error('test: forced processor crash');
+    if (this.hang) { oL.fill(0); if (oR !== oL) oR.fill(0); return true; }
     if (!this.L) { oL.fill(0); if (oR !== oL) oR.fill(0); this.report(n); return true; }
 
     this.choosePath();
@@ -461,7 +469,9 @@ class DeckProcessor extends AudioWorkletProcessor {
     }
 
     // Defensive: a non-finite value must never reach the mixer (it would silence the whole graph).
-    if (!Number.isFinite(this.pos) || !Number.isFinite(this.rate) || !Number.isFinite(oL[n - 1] + oR[n - 1])) {
+    let bad = !Number.isFinite(this.pos) || !Number.isFinite(this.rate);
+    if (!bad) { let acc = 0; for (let i = 0; i < n; i++) acc += oL[i] + oR[i]; bad = !Number.isFinite(acc); }
+    if (bad) {
       this.pos = Number.isFinite(this.pos) ? this.pos : 0; this.rate = 0;
       this.olaL.fill(0); this.olaR.fill(0); this.xfPos = xfLen;
       oL.fill(0); if (oR !== oL) oR.fill(0);
@@ -481,6 +491,20 @@ class DeckProcessor extends AudioWorkletProcessor {
   }
 }
 
+const fin = x => typeof x === 'number' && Number.isFinite(x);
+/** Drop any message whose numbers are not finite (they would poison the play head). */
+function validMessage(m) {
+  switch (m.type) {
+    case 'load': return m.L instanceof Float32Array && m.L.length > 1 && fin(m.sr) && m.sr >= 3000 && m.sr <= 768000;
+    case 'speed': return fin(m.tempo) && m.tempo > 0 && m.tempo < 8 && (m.shift == null || fin(m.shift));
+    case 'seek': return fin(m.pos);
+    case 'loop': return !m.active || (fin(m.in) && fin(m.out));
+    case 'scratchMove': case 'nudge': return fin(m.sec);
+    case 'brake': return fin(m.sec) && m.sec > 0;
+    default: return typeof m.type === 'string';
+  }
+}
+
 function coef(tau, sr) { return 1 - Math.exp(-1 / (tau * sr)); }
 function clampN(x, a, b) { return x < a ? a : x > b ? b : x; }
 function hermite(xm1, x0, x1, x2, t) {
@@ -491,3 +515,72 @@ function hermite(xm1, x0, x1, x2, t) {
 }
 
 registerProcessor('deck-processor', DeckProcessor);
+
+// ------------------------------------------------------------------ master safety
+// Last stage before the speakers: replaces non-finite samples with silence, removes DC
+// (one-pole high-pass at ~4 Hz) and, if the output sits pinned at full scale for a second
+// (runaway feedback, a stuck DC offset), pulls the level back 9 dB until it calms down.
+// Reports {type:'safety', nan, peak, pinned, guard} ~10x a second.
+
+const PIN_LEVEL = 0.995, PIN_SEC = 1.0, CALM_SEC = 3.0, GUARD_DOWN = 0.355; // -9 dB
+
+class MasterSafety extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.x1 = [0, 0]; this.y1 = [0, 0];
+    this.R = 1 - 2 * Math.PI * 4 / sampleRate;
+    this.nan = 0; this.peak = 0; this.pinnedSamples = 0; this.calmSamples = 0;
+    this.guard = 1; this.guardTarget = 1; this.guardStep = 1 / (0.05 * sampleRate);
+    this.blocks = 0; this.reportEvery = Math.max(1, Math.round(0.1 * sampleRate / 128));
+    this.bypassDc = false;
+    this.port.onmessage = e => { if (e.data?.type === 'reset') { this.guardTarget = 1; this.pinnedSamples = 0; this.x1 = [0, 0]; this.y1 = [0, 0]; } };
+  }
+
+  process(inputs, outputs) {
+    const inp = inputs[0], out = outputs[0], n = out[0].length;
+    let blockPeak = 0, pinned = true;
+    for (let c = 0; c < out.length; c++) {
+      const o = out[c], x = inp[c] || inp[0];
+      if (!x) { o.fill(0); pinned = false; continue; }
+      let x1 = this.x1[c], y1 = this.y1[c];
+      if (!Number.isFinite(x1) || !Number.isFinite(y1)) { x1 = 0; y1 = 0; }
+      const R = this.R;
+      for (let i = 0; i < n; i++) {
+        let v = x[i];
+        if (!Number.isFinite(v)) { v = 0; this.nan++; }
+        const y = v - x1 + R * y1;
+        x1 = v; y1 = y;
+        const a = Math.abs(v);
+        if (a > blockPeak) blockPeak = a;
+        if (a < PIN_LEVEL) pinned = false;
+        o[i] = y;
+      }
+      this.x1[c] = x1; this.y1[c] = y1;
+    }
+    if (!inp.length) pinned = false;
+    // Over-level guard.
+    if (pinned) { this.pinnedSamples += n; this.calmSamples = 0; } else { this.pinnedSamples = Math.max(0, this.pinnedSamples - n); this.calmSamples += n; }
+    if (this.pinnedSamples > PIN_SEC * sampleRate) this.guardTarget = GUARD_DOWN;
+    else if (this.guardTarget < 1 && this.calmSamples > CALM_SEC * sampleRate) this.guardTarget = 1;
+    if (this.guard !== this.guardTarget || this.guard !== 1) {
+      for (let c = 0; c < out.length; c++) {
+        const o = out[c];
+        let g = this.guard;
+        for (let i = 0; i < n; i++) {
+          g = g < this.guardTarget ? Math.min(this.guardTarget, g + this.guardStep * 0.1) : Math.max(this.guardTarget, g - this.guardStep);
+          o[i] *= g;
+        }
+        if (c === out.length - 1) this.guard = g;
+      }
+    }
+    if (blockPeak > this.peak) this.peak = blockPeak;
+    if (++this.blocks >= this.reportEvery) {
+      this.blocks = 0;
+      this.port.postMessage({ type: 'safety', nan: this.nan, peak: this.peak, pinned: this.pinnedSamples / sampleRate, guard: this.guard });
+      this.nan = 0; this.peak = 0;
+    }
+    return true;
+  }
+}
+
+registerProcessor('master-safety', MasterSafety);

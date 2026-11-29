@@ -9,6 +9,7 @@
 import { bus, toast } from '../core/bus.js';
 import { settings } from '../core/store.js';
 import { clamp, dbToGain, HOTCUE_COLORS } from '../core/util.js';
+import { num, numOrNull, MAX_TRACK_SEC, MAX_TRACK_BYTES } from './guard.js';
 
 export const TEMPO_RANGES = [6, 10, 16, 50];
 const SEC_PER_REV = 1.8;          // 33⅓ rpm platter: one revolution = 1.8 s of audio
@@ -34,15 +35,34 @@ function camelotPc(camelot) {
   return posMod(7 * (Number(m[1]) - 8), 12);
 }
 
+/** Refuse buffers the worklet cannot play or that would eat the machine's memory. */
+function checkBuffer(b) {
+  const bad = msg => Object.assign(new Error(msg), { code: 'bad-audio' });
+  if (!b || typeof b.getChannelData !== 'function' || !(b.length > 0) || !(b.numberOfChannels > 0)) throw bad('The file contains no audio.');
+  if (!Number.isFinite(b.sampleRate) || b.sampleRate < 3000 || b.sampleRate > 768000) throw bad(`Unsupported sample rate (${b.sampleRate}).`);
+  const bytes = b.length * Math.min(2, b.numberOfChannels) * 4;
+  if (b.duration > MAX_TRACK_SEC || bytes > MAX_TRACK_BYTES) {
+    throw Object.assign(new Error(`This track is too long to load (${Math.round(b.duration / 60)} min, ${Math.round(bytes / 1048576)} MB decoded). Afterhours plays tracks up to about 20 minutes.`), { code: 'too-big' });
+  }
+}
+
+function cleanCue(c, dur, i) {
+  if (!c || typeof c !== 'object' || !Number.isFinite(c.time) || c.time < 0 || c.time > dur) return null;
+  return { time: c.time, color: typeof c.color === 'string' ? c.color.slice(0, 32) : HOTCUE_COLORS[i], label: String(c.label ?? '').slice(0, 40) };
+}
+
 export class Deck {
   constructor(engine, index) {
     this.engine = engine;
     this.index = index;
     const ctx = this.ctx = engine.ctx;
 
-    this.node = new AudioWorkletNode(ctx, 'deck-processor', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
     this.gain = ctx.createGain();
-    this.node.connect(this.gain);
+    this.node = null;
+    this._pcm = null;          // the decoded AudioBuffer, kept so a crashed worklet can be rebuilt; released on unload
+    this._lastReport = 0;      // performance.now() of the last position report (dead-worklet watchdog)
+    this._rebuilds = 0;
+    this._makeNode();
     this.output = this.gain;
     this.analyser = ctx.createAnalyser();
     this.analyser.fftSize = 1024;
@@ -87,7 +107,6 @@ export class Deck {
       sync: false, master: false, cueDown: false, pitchBend: 0, trackGainDb: 0,
     };
 
-    this.node.port.onmessage = e => this._onMessage(e.data);
     settings.on('quantize', v => { this.state.quantize = !!v; });
     settings.on('jogMode', v => this.setVinyl(v === 'vinyl'));
     settings.on('keylockDefault', v => this.setKeylock(v));
@@ -99,11 +118,82 @@ export class Deck {
 
   // ------------------------------------------------------------ internals
 
-  _post(msg, transfer) { this.node.port.postMessage(msg, transfer || []); }
+  _post(msg, transfer) {
+    try { this.node.port.postMessage(msg, transfer || []); } catch (e) { console.error(`[deck ${this.index + 1}] post ${msg?.type} failed`, e); }
+  }
+
+  /** Create (or re-create) this deck's worklet node and wire it into the deck's gain. */
+  _makeNode() {
+    const opts = { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] };
+    if (this.engine.testHooks) opts.processorOptions = { testHooks: true };
+    const node = new AudioWorkletNode(this.ctx, 'deck-processor', opts);
+    node.connect(this.gain);
+    node.port.onmessage = e => { if (this.node === node) this._onMessage(e.data); };
+    node.onprocessorerror = e => {
+      if (this.node !== node) return;
+      console.error(`[deck ${this.index + 1}] worklet processorerror`, e?.message || e);
+      this.rebuild('processorerror');
+    };
+    this.node = node;
+    this._lastReport = performance.now();
+  }
+
+  /**
+   * Replace a crashed or silent worklet: new processor, PCM reloaded, position, tempo, key lock,
+   * key shift, direction and loop restored; cues are main-thread state and stay as they were.
+   * Other decks are not touched. Resolves true when the deck is back.
+   */
+  rebuild(reason = 'manual') {
+    const s = this.state, old = this.node;
+    const wasPlaying = s.playing;
+    const pos = s.loaded ? clamp(Number.isFinite(this._rep.pos) ? this._rep.pos : 0, 0, s.duration) : 0;
+    this._rebuilds++;
+    console.warn(`[deck ${this.index + 1}] rebuilding playback worklet (${reason}); pos ${pos.toFixed(3)}s, playing ${wasPlaying}`);
+    try { old.port.onmessage = null; old.onprocessorerror = null; old.disconnect(); } catch (e) { /* already gone */ }
+    try { old.port.close(); } catch (e) { /* closed */ }
+    try { this._makeNode(); } catch (e) {
+      console.error(`[deck ${this.index + 1}] could not rebuild the worklet`, e);
+      toast(`Deck ${this.index + 1} playback failed and could not restart. Reload the page.`, 'error');
+      return false;
+    }
+    this._seq = 0; this._tseq = 0;
+    this._slipSent = false; this._holds.clear(); this._scratching = false; this._motion = null;
+    this._rolls = []; this._rollSaved = null; this._censor = false;
+    if (s.loaded && this._pcm) {
+      this._postPcm(this._pcm);
+      this._lastSpeed = '';
+      this._sendSpeed();
+      if (s.reverse) this._post({ type: 'dir', reverse: true });
+      this._post({ type: 'seek', pos, keepGhost: false, seq: ++this._seq });
+      this._optimistic(pos);
+      if (s.loop?.active) { this._sendLoop(); if (s.slip) this._hold('loop', true); }
+      if (wasPlaying) { this._preview = null; this._latched = false; s.cueDown = false; this._post({ type: 'play', on: true, tseq: ++this._tseq }); }
+    } else {
+      this._lastSpeed = ''; this._sendSpeed();
+    }
+    bus.emit('deck:rebuilt', { deck: this.index, reason, position: pos, playing: wasPlaying });
+    toast(`Deck ${this.index + 1} audio glitched and was restarted${s.loaded ? ' at the same spot' : ''}.`, 'warn');
+    return true;
+  }
+
+  /** Watchdog (called by the engine ~4x a second): a playing deck must keep reporting. */
+  _checkAlive(now) {
+    if (!this.state.playing || this.ctx.state !== 'running') { this._lastReport = Math.max(this._lastReport, now - 1000); return; }
+    if (now - this._lastReport > 2000) this.rebuild('no position reports for 2 s');
+  }
+
+  _postPcm(buffer) {
+    const chans = [buffer.getChannelData(0).slice()];
+    if (buffer.numberOfChannels > 1) chans.push(buffer.getChannelData(1).slice());
+    this._post({ type: 'load', L: chans[0], R: chans[1] || null, sr: buffer.sampleRate, seq: ++this._seq }, chans.map(c => c.buffer));
+  }
 
   _onMessage(m) {
+    if (!m || typeof m !== 'object') return;
     if (m.type === 'pos') {
+      this._lastReport = performance.now();
       if (m.seq < this._seq) return;
+      if (!Number.isFinite(m.pos) || !Number.isFinite(m.t)) return;
       const r = this._rep;
       r.pos = m.pos; r.ghost = m.ghost; r.t = m.t; r.rate = m.rate; r.playing = m.playing;
       this._syncTick();
@@ -157,6 +247,7 @@ export class Deck {
   _sendSpeed() {
     const s = this.state;
     const tempo = this._tempoRatio() * (1 + s.pitchBend * BEND_DEPTH) * (1 + this._syncTrim);
+    if (!Number.isFinite(tempo) || tempo <= 0) { console.warn(`[deck ${this.index + 1}] ignored a bad tempo`, tempo); return; }
     const key = `${tempo}|${s.keylock}|${s.keyShift}`;
     if (key === this._lastSpeed) return;
     this._lastSpeed = key;
@@ -165,6 +256,7 @@ export class Deck {
 
   _seek(t, keepGhost = false) {
     const s = this.state;
+    if (!Number.isFinite(t)) return;
     t = clamp(t, 0, s.duration);
     const l = s.loop;
     if (l && l.active && (t < l.in || t >= l.out)) this._deactivateLoop(false);
@@ -244,26 +336,32 @@ export class Deck {
     if (s.playing && settings.get('loadLock')) {
       throw Object.assign(new Error(`Deck ${this.index + 1} is playing. Stop it first (load lock is on).`), { code: 'locked' });
     }
+    checkBuffer(buffer);
+    track = track && typeof track === 'object' ? track : {};
     this._resetPerformance();
     if (s.playing) this._setPlaying(false);
     s.playing = false;
 
-    const chans = [buffer.getChannelData(0).slice()];
-    if (buffer.numberOfChannels > 1) chans.push(buffer.getChannelData(1).slice());
-    this._post({ type: 'load', L: chans[0], R: chans[1] || null, sr: buffer.sampleRate, seq: ++this._seq }, chans.map(c => c.buffer));
+    if (buffer.sampleRate !== this.ctx.sampleRate) {
+      // The worklet resamples (srcRatio); just note it so a diagnostics dump shows it.
+      console.info(`[deck ${this.index + 1}] track at ${buffer.sampleRate} Hz on a ${this.ctx.sampleRate} Hz context: resampling`);
+    }
+    this._pcm = buffer;
+    this._postPcm(buffer);
 
-    const bpm = analysis?.bpm || track.bpm || 0;
+    const bpm = num(analysis?.bpm || track.bpm, 20, 400, 0);
+    const dur = buffer.duration;
     Object.assign(s, {
-      loaded: true, trackId: track.id ?? null, title: track.title || '', artist: track.artist || '',
-      duration: buffer.duration, baseBpm: bpm, beatOffset: analysis?.beatOffset ?? 0,
+      loaded: true, trackId: track.id ?? null, title: String(track.title || ''), artist: String(track.artist || ''),
+      duration: dur, baseBpm: bpm, beatOffset: num(analysis?.beatOffset, -60, dur, 0),
       key: analysis?.key || track.key || null, keyShift: 0, loop: null, loopBeats: null,
-      cues: Array.from({ length: 8 }, (_, i) => (track.cues && track.cues[i]) || null),
+      cues: Array.from({ length: 8 }, (_, i) => cleanCue(track.cues && track.cues[i], dur, i)),
     });
     s.bpm = bpm * this._tempoRatio();
-    s.cuePoint = clamp(track.cuePoint ?? (settings.get('autoCue') && bpm ? s.beatOffset : 0), 0, s.duration);
+    s.cuePoint = num(track.cuePoint ?? (settings.get('autoCue') && bpm ? s.beatOffset : 0), 0, dur, 0);
     this._loops = Array.isArray(track.loops) ? track.loops.slice() : [];
     this._played = false;
-    this._gainDb = analysis?.gainDb ?? track.gainDb ?? 0;
+    this._gainDb = num(analysis?.gainDb ?? track.gainDb, -24, 24, 0);
     this._applyGain();
     this._lastSpeed = '';
     this._sendSpeed();
@@ -278,6 +376,7 @@ export class Deck {
     this._resetPerformance();
     if (s.playing) this._setPlaying(false);
     this._post({ type: 'unload' });
+    this._pcm = null;   // release the decoded audio (the worklet drops its copy on 'unload')
     Object.assign(s, {
       loaded: false, trackId: null, title: '', artist: '', duration: 0, playing: false,
       baseBpm: 0, bpm: 0, beatOffset: 0, key: null, cuePoint: 0, cues: emptyCues(),
@@ -359,14 +458,15 @@ export class Deck {
   setCue(time) {
     const s = this.state;
     if (!s.loaded) return;
+    if (time != null && numOrNull(time) == null) return;
     s.cuePoint = clamp(this._snap(time ?? this._extrapolate()), 0, s.duration);
     this._emitCues();
   }
 
-  seek(sec) { if (this.state.loaded) this._seek(sec); }
-  seekRel(sec) { if (this.state.loaded) this._seek(this._extrapolate() + sec); }
+  seek(sec) { sec = numOrNull(sec); if (this.state.loaded && sec != null) this._seek(sec); }
+  seekRel(sec) { sec = numOrNull(sec); if (this.state.loaded && sec != null) this._seek(this._extrapolate() + sec); }
 
-  brake(seconds = 0.8) { this._rampStop('brake', seconds); }
+  brake(seconds = 0.8) { this._rampStop('brake', num(seconds, 0.05, 10, 0.8)); }
   spinback() { this._rampStop('spin'); }
 
   _rampStop(kind, seconds) {
@@ -382,6 +482,8 @@ export class Deck {
   /** Tempo fader in percent. Moving it on a synced (non-master) deck releases sync. */
   setTempo(pct) {
     const s = this.state;
+    pct = numOrNull(pct);
+    if (pct == null) return;
     if (s.sync && !s.master) this.setSync(false);
     this._applyTempo(clamp(pct, -s.tempoRange, s.tempoRange));
     this.engine._tempoChanged(this);
@@ -389,6 +491,7 @@ export class Deck {
 
   _applyTempo(pct) {
     const s = this.state;
+    if (!Number.isFinite(pct)) return;
     s.tempoPct = pct;
     s.bpm = s.baseBpm * this._tempoRatio();
     this._sendSpeed();
@@ -396,13 +499,14 @@ export class Deck {
 
   setTempoRange(r) {
     const s = this.state;
+    r = Number(r);
     if (!TEMPO_RANGES.includes(r)) return;
     s.tempoRange = r;
     if (Math.abs(s.tempoPct) > r) { this._applyTempo(clamp(s.tempoPct, -r, r)); this.engine._tempoChanged(this); }
   }
 
   setKeylock(b) { this.state.keylock = !!b; this._sendSpeed(); }
-  setKeyShift(semis) { this.state.keyShift = clamp(Math.round(semis) || 0, -6, 6); this._sendSpeed(); }
+  setKeyShift(semis) { this.state.keyShift = Math.round(num(semis, -6, 6, 0)); this._sendSpeed(); }
 
   /** Shift (with key lock) to the nearest transposition that matches the master deck's key. */
   matchKey() {
@@ -418,7 +522,7 @@ export class Deck {
     this.setKeyShift(d);
   }
 
-  pitchBend(amount) { this.state.pitchBend = clamp(amount || 0, -1, 1); this._sendSpeed(); }
+  pitchBend(amount) { this.state.pitchBend = num(amount, -1, 1, 0); this._sendSpeed(); }
 
   // ------------------------------------------------------------------- sync
 
@@ -536,7 +640,7 @@ export class Deck {
 
   hotCue(slot) {
     const s = this.state;
-    if (!s.loaded || slot < 0 || slot > 7) return;
+    if (!s.loaded || !Number.isInteger(slot) || slot < 0 || slot > 7) return;
     const c = s.cues[slot];
     if (!c) {
       const cues = s.cues.slice();
@@ -573,16 +677,16 @@ export class Deck {
 
   deleteHotCue(slot) {
     const s = this.state;
-    if (!s.cues[slot]) return;
+    if (!Number.isInteger(slot) || !s.cues[slot]) return;
     const cues = s.cues.slice(); cues[slot] = null; s.cues = cues;
     this._emitCues();
   }
 
-  setHotCueColor(slot, color) { this._editCue(slot, { color }); }
+  setHotCueColor(slot, color) { if (typeof color === 'string' && color.length < 33) this._editCue(slot, { color }); }
   setHotCueLabel(slot, text) { this._editCue(slot, { label: String(text ?? '').slice(0, 40) }); }
 
   _editCue(slot, patch) {
-    const s = this.state, c = s.cues[slot];
+    const s = this.state, c = Number.isInteger(slot) ? s.cues[slot] : null;
     if (!c) return;
     const cues = s.cues.slice(); cues[slot] = { ...c, ...patch }; s.cues = cues;
     this._emitCues();
@@ -643,7 +747,8 @@ export class Deck {
 
   beatLoop(beats) {
     const s = this.state;
-    if (!s.loaded) return;
+    beats = numOrNull(beats);
+    if (!s.loaded || beats == null) return;
     beats = clamp(beats, MIN_LOOP_BEATS, MAX_LOOP_BEATS);
     const len = beats * (this.beatLen || 0.5);  // no grid: assume 120 BPM
     if (s.loop?.active) {
@@ -670,7 +775,8 @@ export class Deck {
 
   loopMove(beats) {
     const s = this.state, l = s.loop;
-    if (!s.loaded || !l || l.out == null) return;
+    beats = numOrNull(beats, -1024, 1024);
+    if (!s.loaded || !l || l.out == null || beats == null) return;
     const d = beats * (this.beatLen || 0.5);
     if (l.in + d < 0 || l.out + d > s.duration) return;
     const pos = this._extrapolate();
@@ -684,7 +790,8 @@ export class Deck {
   /** Momentary loop with slip: on release playback continues where it would have been. */
   loopRoll(beats, down) {
     const s = this.state;
-    if (!s.loaded) return;
+    beats = numOrNull(beats);
+    if (!s.loaded || beats == null) return;
     beats = clamp(beats, MIN_LOOP_BEATS, MAX_LOOP_BEATS);
     if (down) {
       if (!this._rolls.length) {
@@ -714,7 +821,8 @@ export class Deck {
   /** Jump by ±beats keeping the phase. Inside an active loop this moves the loop. */
   beatJump(beats) {
     const s = this.state;
-    if (!s.loaded) return;
+    beats = numOrNull(beats, -1024, 1024);
+    if (!s.loaded || beats == null) return;
     if (s.loop?.active) { this.loopMove(beats); return; }
     let t = this._extrapolate() + beats * (this.beatLen || 0.5);
     if (!s.playing) t = this._snap(t);
@@ -749,6 +857,7 @@ export class Deck {
   /** Jog rotation in revolutions (+ = forward). Scratch when touched in vinyl mode, else nudge / search. */
   jogMove(deltaRev) {
     const s = this.state;
+    deltaRev = num(deltaRev, -50, 50, 0);
     if (!s.loaded || !deltaRev) return;
     if (this._scratching) this._post({ type: 'scratchMove', sec: deltaRev * SEC_PER_REV });
     else if (s.playing) this.nudge(deltaRev * NUDGE_SEC_PER_REV);
@@ -757,7 +866,8 @@ export class Deck {
 
   /** Move the playhead by `sec`: a short tempo bend while playing, a plain seek while paused. */
   nudge(sec) {
-    if (!this.state.loaded) return;
+    sec = num(sec, -5, 5, 0);
+    if (!this.state.loaded || !sec) return;
     if (this.state.playing) {
       this._post({ type: 'nudge', sec });
       this._syncQuietUntil = this.ctx.currentTime + 0.5;

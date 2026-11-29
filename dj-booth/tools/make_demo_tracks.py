@@ -1405,9 +1405,9 @@ def cover(i, hue, path, size=500):
         a = band(np.sin(r * 2 * np.pi * 9) * 0.02, 0.006) * (r < 0.42)
     elif m == 1:  # shuffled grid of squares
         g = 8
-        gx, gy = np.floor(x * g), np.floor(y * g)
-        on = (rng.random((g, g)) > 0.55)[gy.astype(int), gx.astype(int)]
-        fx, fy = x * g % 1, y * g % 1
+        u, v = np.clip((x - 0.07) / 0.86, 0, 0.9999), np.clip((y - 0.07) / 0.86, 0, 0.9999)
+        on = (rng.random((g, g)) > 0.55)[np.floor(v * g).astype(int), np.floor(u * g).astype(int)]
+        fx, fy = u * g % 1, v * g % 1
         a = on * fill(np.maximum(np.abs(fx - 0.5), np.abs(fy - 0.5)) - 0.33)
     elif m == 2:  # sunrise: disc with horizontal cuts
         a = fill(r - 0.3) * (np.sin(y * 2 * np.pi * 14) > -0.2 + 1.2 * (y - 0.2))
@@ -1415,9 +1415,9 @@ def cover(i, hue, path, size=500):
         a = band(np.sin((x + y) * 2 * np.pi * 7) * 0.03, 0.009) * fill(np.abs(x - 0.5) - 0.38) * fill(
             np.abs(y - 0.5) - 0.38)
     elif m == 4:  # lattice
-        d = np.minimum(np.abs((x * 10) % 1 - 0.5), np.abs((y * 10) % 1 - 0.5)) / 10
-        dd = np.minimum(np.abs(((x + y) * 7) % 1 - 0.5), np.abs(((x - y) * 7) % 1 - 0.5)) / 7
-        a = np.maximum(band(d - 0.05, 0.002), 0.6 * band(dd - 0.07, 0.002)) * (r < 0.45)
+        edge = lambda u, k: (0.5 - np.abs((u * k) % 1 - 0.5)) / k   # distance to the nearest grid line
+        a = np.maximum(band(np.minimum(edge(x, 10), edge(y, 10)), 0.0025),
+                       0.55 * band(np.minimum(edge(x + y, 7), edge(x - y, 7)), 0.0018)) * fill(r - 0.4)
     elif m == 5:  # disco: radial rays + ring
         a = np.maximum((np.sin(ang * 24) > 0.3) * (r > 0.18) * (r < 0.44), band(r - 0.12, 0.012))
     elif m == 6:  # earth: stacked arcs
@@ -1428,6 +1428,7 @@ def cover(i, hue, path, size=500):
         a = np.zeros_like(x)
         for k in range(7):
             a = np.maximum(a, band(y - (0.2 + 0.1 * k) - 0.05 * np.sin(x * 2 * np.pi * (2 + k * 0.5) + k), 0.004))
+    a = a * fill(np.maximum(np.abs(x - 0.5), np.abs(y - 0.5)) - 0.445)   # keep motifs inside the frame
     shade = 0.75 + 0.25 * (1 - y)
     img = bg[None, None, :] * (1 - a[..., None]) + (acc * shade[..., None]) * a[..., None]
     # thin frame and a soft vignette keep it from looking computer-flat (no grain: it bloats the PNG)

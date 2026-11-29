@@ -12,6 +12,7 @@ import { button, fader, segmented } from '../core/controls.js';
 import { h, onFrame, setText, setClass, fmtTime, fitCanvas, clamp, HOTCUE_COLORS } from '../core/util.js';
 import { openMenu } from './overlays.js';
 import { drawWave } from './waveform.js';
+import { ICONS, iconLabel } from './icons.js';
 
 const TRACK_MIME = 'application/x-afterhours-track';
 const SEC_PER_REV = 1.8;              // must match the engine's platter (33⅓ rpm)
@@ -24,8 +25,12 @@ const PAD_ROLLS = [1 / 16, 1 / 8, 1 / 4, 1 / 2, 1, 2, 4, 8];
 const PAD_MODES = [
   { value: 'hotcue', label: 'Cues', title: 'Hot cues (Shift + pad deletes, right-click edits)' },
   { value: 'loop', label: 'Loop', title: 'Beat loops' }, { value: 'jump', label: 'Jump', title: 'Beat jumps' },
-  { value: 'roll', label: 'Roll', title: 'Loop rolls (hold)' }, { value: 'sampler', label: 'Smpl', title: 'Sampler pads (current bank)' },
+  { value: 'roll', label: 'Roll', title: 'Loop rolls (hold)' }, { value: 'sampler', label: 'Sampler', title: 'Sampler pads (current bank)' },
 ];
+const PLAY_KEYS = ['A or Space', 'S', 'D', 'F'];
+const CUE_KEYS = ['Q', 'W', 'E', 'R'];
+/** Tooltip text with its keyboard shortcut; overlays.js renders the [keys] part as key caps. */
+export const tip = (text, keys) => (keys ? `${text} [${keys}]` : text);
 
 export const fmtBeats = b => (b < 1 ? `1/${Math.round(1 / b)}` : String(b));
 
@@ -106,10 +111,11 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
   acceptDrops(root, i);
 
   // ---------------------------------------------------------------- header
+  // Read like a player's screen: who/what on the left, the numbers that matter on the right.
   const art = h('div', { class: 'd-art' });
   const title = h('div', { class: 'd-title' }), artist = h('div', { class: 'd-artist' });
-  const flagMaster = h('span', { class: 'd-flag is-master' }, 'MASTER'), flagSync = h('span', { class: 'd-flag is-sync' }, 'SYNC');
-  const keyEl = h('span', { class: 'd-key num', title: 'Key (green: harmonic match with the master deck)' });
+  const flagMaster = h('span', { class: 'd-flag is-master' }, 'Master'), flagSync = h('span', { class: 'd-flag is-sync' }, 'Sync');
+  const keyEl = h('span', { class: 'd-key num', title: 'Key. Green: same or compatible key with the tempo master' });
   const bpmVal = h('span', { class: 'd-bpm-val num' }), bpmSub = h('span', { class: 'd-bpm-sub num' });
   const remain = h('span', { class: 'd-remain num' }), elapsed = h('span', { class: 'd-elapsed num' });
   const head = h('header', { class: 'd-head' },
@@ -117,8 +123,8 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
     h('div', { class: 'd-meta' }, title, artist),
     h('div', { class: 'd-flags' }, flagMaster, flagSync),
     keyEl,
-    h('div', { class: 'd-bpm', title: 'Effective BPM · tempo' }, bpmVal, bpmSub),
-    h('div', { class: 'd-time', title: 'Remaining · elapsed' }, remain, elapsed));
+    h('div', { class: 'd-bpm', title: 'Effective BPM and tempo' }, bpmVal, bpmSub),
+    h('div', { class: 'd-time', title: 'Remaining and elapsed time' }, remain, elapsed));
 
   // ---------------------------------------------------------------- overview
   const ovCanvas = h('canvas', { class: 'd-ov-cv', 'aria-label': `Deck ${n} track overview: click to jump` });
@@ -136,65 +142,124 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
     ovCanvas.onpointerup = ovCanvas.onpointercancel = () => { ovCanvas.onpointermove = null; };
   });
 
-  // ---------------------------------------------------------------- jog + transport
-  const plat = h('div', { class: 'jog-plat' }, h('i', { class: 'jog-mark' }));
-  const jogLabel = h('span', { class: 'jog-label' });
-  const jog = h('div', { class: 'jog', role: 'group', 'aria-label': `Deck ${n} jog wheel`, title: 'Jog: touch the platter to scratch (vinyl mode), the outer ring to nudge' },
-    h('div', { class: 'jog-ring' }), plat, h('div', { class: 'jog-center' }, jogLabel));
-  wireJog(jog, deck);
+  // ---------------------------------------------------------------- layout (club media player order)
+  //   [ hot cue / pad row (A–H under the screen) ......................................... ]
+  //   [ LOOP: in · out · reloop ] [ jog mode · slip · quantize ] [ range · master tempo  | T ]
+  //   [ beat loop · beat jump   ] [        jog wheel          ] [ beat sync · master    | E ]
+  //   [ cue/loop call · search  ] [ direction · censor · brake] [ key shift             | M ]
+  //   [ CUE        PLAY / PAUSE ] [                           ] [ reset · bend          | P ]
+  const tbtn = (key, label, title, fn, cls = '') => button({ id: id(key), label, title, cls, onPress: fn });
+  const ibtn = (key, icon, title, fn, cls = '', mode) => button({ id: id(key), html: ICONS[icon], aria: title.replace(/ \[.*\]$/, ''), title, cls: `ico-btn ${cls}`, mode, onPress: fn });
 
-  const cueBtn = button({ id: id('cue'), label: 'Cue', cls: 'd-cue', mode: 'momentary', title: 'Cue (hold to preview from the cue point)', onPress: () => deck.cueDown(), onRelease: () => deck.cueUp() });
-  const playBtn = button({ id: id('play'), cls: 'd-play', html: '<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M2 1l8 6-8 6z" fill="currentColor"/><rect x="14" y="1" width="3" height="12" fill="currentColor"/><rect x="19" y="1" width="3" height="12" fill="currentColor"/></svg>', aria: `Deck ${n} play / pause`, title: 'Play / pause', onPress: () => deck.togglePlay() });
+  // transport (bottom left, the biggest buttons)
+  const cueBtn = button({ id: id('cue'), label: 'Cue', cls: 'd-cue', mode: 'momentary', title: tip('Cue: hold to preview from the cue point', CUE_KEYS[i]), onPress: () => deck.cueDown(), onRelease: () => deck.cueUp() });
+  const playBtn = button({ id: id('play'), cls: 'd-play', html: ICONS.playPause, aria: `Deck ${n} play / pause`, title: tip('Play / pause', PLAY_KEYS[i]), onPress: () => deck.togglePlay() });
   playBtn.label = 'Play';
   const trans = h('div', { class: 'd-trans' }, cueBtn.el, playBtn.el);
 
-  // ---------------------------------------------------------------- controls
-  const tbtn = (key, label, title, fn, cls = '') => button({ id: id(key), label, title, cls, onPress: fn });
-  const syncBtn = tbtn('sync', 'Sync', 'Beat sync to the master deck', () => deck.setSync(!s.sync), 'outline');
-  const masterBtn = tbtn('master', 'Master', 'Make this deck the tempo master', () => deck.setMaster(!s.master), 'outline');
-  const lockBtn = tbtn('keylock', 'Key lock', 'Keep the pitch when the tempo changes', () => deck.setKeylock(!s.keylock), 'outline');
-  const keyDn = tbtn('keydown', '−', 'Key shift down a semitone', () => deck.setKeyShift(s.keyShift - 1), 'sq');
-  const keyUp = tbtn('keyup', '+', 'Key shift up a semitone', () => deck.setKeyShift(s.keyShift + 1), 'sq');
-  const keyMatch = tbtn('keymatch', 'Match', 'Shift to the master deck\'s key (Shift-click resets)', () => (shiftHeld ? deck.setKeyShift(0) : deck.matchKey()));
-  const quantBtn = tbtn('quantize', 'Quant', 'Quantize cues, loops and jumps to the beat', () => deck.setQuantize(!s.quantize), 'outline');
-  const slipBtn = tbtn('slip', 'Slip', 'Slip: the track keeps running underneath loops, scratches and reverse', () => deck.setSlip(!s.slip), 'outline');
-  const vinylBtn = tbtn('vinyl', 'Vinyl', 'Vinyl jog mode: touching the platter scratches', () => deck.setVinyl(!s.vinyl), 'outline');
-  const revBtn = tbtn('reverse', 'Rev', 'Reverse playback', () => deck.setReverse(!s.reverse), 'outline');
-  const censorBtn = button({ id: id('censor'), label: 'Censor', mode: 'momentary', title: 'Hold: reverse, then carry on where the track would have been', onPress: () => deck.censor(true), onRelease: () => deck.censor(false) });
-  const brakeBtn = tbtn('brake', 'Brake', 'Vinyl brake stop (Shift-click: spinback)', () => (shiftHeld ? deck.spinback() : deck.brake()));
-  const keyShiftVal = h('span', { class: 'd-keyshift num' });
-  const ctl = h('div', { class: 'd-ctl' },
-    h('div', { class: 'grp g-sync' }, syncBtn.el, masterBtn.el),
-    h('div', { class: 'grp g-key' }, lockBtn.el, keyDn.el, keyShiftVal, keyUp.el, keyMatch.el),
-    h('div', { class: 'grp g-mode' }, quantBtn.el, slipBtn.el, vinylBtn.el),
-    h('div', { class: 'grp g-fx' }, revBtn.el, censorBtn.el, brakeBtn.el));
-
-  // ---------------------------------------------------------------- loop + jump
+  // loop section
   const loopIn = tbtn('loopin', 'In', 'Loop in', () => deck.loopIn());
   const loopOut = tbtn('loopout', 'Out', 'Loop out', () => deck.loopOut());
-  const reloop = tbtn('reloop', 'Reloop', 'Reloop / exit', () => (s.loop?.active ? deck.exitLoop() : deck.reloop()));
-  const halve = tbtn('loophalve', '½', 'Halve the loop (or the auto loop size)', () => { if (s.loop?.active) deck.loopHalve(); else stepLoopSize(-1); }, 'sq');
-  const dbl = tbtn('loopdouble', '×2', 'Double the loop (or the auto loop size)', () => { if (s.loop?.active) deck.loopDouble(); else stepLoopSize(1); }, 'sq');
-  const autoBtn = tbtn('autoloop', '4', 'Auto beat loop (on / off)', () => deck.beatLoop(autoLoop), 'd-autoloop outline');
+  const reloop = tbtn('reloop', 'Reloop', 'Reloop / exit', () => (s.loop?.active ? deck.exitLoop() : deck.reloop()), 'd-reloop');
+  const halve = tbtn('loophalve', '½', tip('Halve the loop (or the auto loop size)', '['), () => { if (s.loop?.active) deck.loopHalve(); else stepLoopSize(-1); }, 'sq');
+  const dbl = tbtn('loopdouble', '×2', tip('Double the loop (or the auto loop size)', ']'), () => { if (s.loop?.active) deck.loopDouble(); else stepLoopSize(1); }, 'sq');
+  const autoBtn = tbtn('autoloop', '4', tip('Auto beat loop on / off. Scroll to change the size', 'L'), () => deck.beatLoop(autoLoop), 'd-autoloop outline');
   autoBtn.el.addEventListener('wheel', e => { e.preventDefault(); stepLoopSize(e.deltaY < 0 ? 1 : -1); }, { passive: false });
   const stepLoopSize = d => { autoLoop = LOOP_SIZES[clamp(LOOP_SIZES.indexOf(autoLoop) + d, 0, LOOP_SIZES.length - 1)]; };
-  const jBack = tbtn('jumpback', '◀', 'Beat jump back', () => deck.beatJump(-jump), 'sq');
-  const jFwd = tbtn('jumpfwd', '▶', 'Beat jump forward', () => deck.beatJump(jump), 'sq');
-  const jSize = button({ label: '4', cls: 'd-jumpsize', title: 'Beat jump size: click for bigger, Shift-click or wheel for smaller',
+
+  // beat jump
+  const jBack = ibtn('jumpback', 'jumpBack', tip('Beat jump back', '←'), () => deck.beatJump(-jump), 'sq');
+  const jFwd = ibtn('jumpfwd', 'jumpFwd', tip('Beat jump forward', '→'), () => deck.beatJump(jump), 'sq');
+  const jSize = button({ label: '4', cls: 'd-jumpsize', title: 'Beat jump size: click for bigger, Shift-click or scroll for smaller',
     onPress: () => stepJump(shiftHeld ? -1 : 1) });
   jSize.el.addEventListener('wheel', e => { e.preventDefault(); stepJump(e.deltaY < 0 ? 1 : -1); }, { passive: false });
   const stepJump = d => { jump = JUMP_SIZES[(JUMP_SIZES.indexOf(jump) + d + JUMP_SIZES.length) % JUMP_SIZES.length] ?? 4; };
-  const loop = h('div', { class: 'd-loop' },
-    h('div', { class: 'grp g-loop' }, h('span', { class: 'grp-cap' }, 'Loop'), loopIn.el, loopOut.el, reloop.el, halve.el, autoBtn.el, dbl.el),
-    h('div', { class: 'grp g-jump' }, h('span', { class: 'grp-cap' }, 'Jump'), jBack.el, jSize.el, jFwd.el));
 
-  // ---------------------------------------------------------------- pads
+  // cue / loop call (previous / next stored cue point) and track search
+  const callCue = dir => {
+    if (!s.loaded) return;
+    const pts = [s.cuePoint, ...s.cues.filter(Boolean).map(c => c.time)].filter(t => t != null).sort((a, b) => a - b);
+    const pos = s.position, eps = 0.06;
+    const t = dir < 0 ? pts.reverse().find(x => x < pos - eps) : pts.find(x => x > pos + eps);
+    if (t == null) { toast(dir < 0 ? 'No cue point before this one.' : 'No cue point after this one.'); return; }
+    deck.seek(t);
+  };
+  const callPrev = ibtn('callprev', 'callPrev', 'Cue / loop call: previous cue point', () => callCue(-1), 'sq');
+  const callNext = ibtn('callnext', 'callNext', 'Cue / loop call: next cue point', () => callCue(1), 'sq');
+  let searchTimer = 0;
+  const searchHold = dir => { clearInterval(searchTimer); if (!s.loaded) return; deck.seekRel(dir * 0.5); searchTimer = setInterval(() => deck.seekRel(dir * 0.6), 60); };
+  const searchStop = () => { clearInterval(searchTimer); searchTimer = 0; };
+  const sBack = button({ id: id('searchback'), html: ICONS.searchBack, cls: 'ico-btn sq', mode: 'momentary', aria: 'Search backward', title: 'Search backward (hold)', onPress: () => searchHold(-1), onRelease: searchStop });
+  const sFwd = button({ id: id('searchfwd'), html: ICONS.searchFwd, cls: 'ico-btn sq', mode: 'momentary', aria: 'Search forward', title: 'Search forward (hold)', onPress: () => searchHold(1), onRelease: searchStop });
+  const trackSearch = dir => {
+    if (dir < 0) { if (s.loaded) deck.seek(0); return; }
+    const list = library?.tracks?.() || [];
+    const k = list.findIndex(t => t.id === s.trackId);
+    const next = list[k + 1] || (k < 0 ? list[0] : null);
+    if (next) bus.emit('deck:load-request', { deck: i, trackId: next.id });
+    else toast('That was the last track in the library.');
+  };
+  const tPrev = ibtn('trackprev', 'trackPrev', 'Track search: back to the start of the track', () => trackSearch(-1), 'sq');
+  const tNext = ibtn('tracknext', 'trackNext', 'Track search: load the next track in the library', () => trackSearch(1), 'sq');
+
+  const cap = t => h('span', { class: 'grp-cap' }, t);
+  const colL = h('div', { class: 'd-colL' },
+    h('div', { class: 'grp g-loop' }, cap('Loop'), loopIn.el, loopOut.el, reloop.el),
+    h('div', { class: 'grp g-bloop' }, cap('Beat'), halve.el, autoBtn.el, dbl.el, h('i', { class: 'grp-gap' }), jBack.el, jSize.el, jFwd.el),
+    h('div', { class: 'grp g-call' }, cap('Call'), callPrev.el, callNext.el, h('i', { class: 'grp-gap' }), tPrev.el, sBack.el, sFwd.el, tNext.el),
+    trans);
+
+  // ---------------------------------------------------------------- jog area
+  const plat = h('div', { class: 'jog-plat' }, h('i', { class: 'jog-mark' }));
+  const jogLabel = h('span', { class: 'jog-label' });
+  const jogPos = h('span', { class: 'jog-pos num' });
+  const jog = h('div', { class: 'jog', role: 'group', 'aria-label': `Deck ${n} jog wheel`, title: 'Jog: touch the platter to scratch (vinyl mode), the outer ring to nudge. Scroll to nudge' },
+    h('div', { class: 'jog-ring' }), plat, h('div', { class: 'jog-center' }, jogLabel, jogPos));
+  wireJog(jog, deck);
+
+  const vinylBtn = tbtn('vinyl', 'Vinyl', 'Jog mode: vinyl (touching the platter scratches) or CDJ (nudge)', () => deck.setVinyl(!s.vinyl), 'outline');
+  const slipBtn = tbtn('slip', 'Slip', 'Slip: the track keeps running underneath loops, scratches and reverse', () => deck.setSlip(!s.slip), 'outline');
+  const quantBtn = tbtn('quantize', 'Quant', 'Quantize cues, loops and jumps to the beat', () => deck.setQuantize(!s.quantize), 'outline');
+  const revBtn = button({ id: id('reverse'), html: iconLabel('reverse', 'Rev'), title: 'Direction: reverse playback', aria: 'Reverse', cls: 'outline ico-btn', onPress: () => deck.setReverse(!s.reverse) });
+  revBtn.label = 'Reverse';
+  const censorBtn = button({ id: id('censor'), label: 'Censor', mode: 'momentary', title: 'Hold: reverse, then carry on where the track would have been', onPress: () => deck.censor(true), onRelease: () => deck.censor(false) });
+  const brakeBtn = tbtn('brake', 'Brake', 'Vinyl brake stop (Shift-click: spinback)', () => (shiftHeld ? deck.spinback() : deck.brake()));
+  const colC = h('div', { class: 'd-colC' },
+    h('div', { class: 'grp g-jogmode' }, vinylBtn.el, slipBtn.el, quantBtn.el),
+    h('div', { class: 'd-jog' }, jog),
+    h('div', { class: 'grp g-dir' }, revBtn.el, censorBtn.el, brakeBtn.el));
+
+  // ---------------------------------------------------------------- tempo section (right)
+  const rangeBtn = button({ id: id('temporange'), label: '±10', cls: 'd-range num', title: 'Tempo range: ±6 / ±10 / ±16 / wide', onPress: () => deck.setTempoRange(RANGES[(RANGES.indexOf(s.tempoRange) + 1) % RANGES.length]) });
+  const lockBtn = button({ id: id('keylock'), html: iconLabel('lock', 'Key'), aria: 'Key lock', title: tip('Master tempo (key lock): keep the pitch when the tempo changes', 'K'), cls: 'outline ico-btn', onPress: () => deck.setKeylock(!s.keylock) });
+  lockBtn.label = 'Key lock';
+  const syncBtn = tbtn('sync', 'Sync', tip('Beat sync to the tempo master', 'G'), () => deck.setSync(!s.sync), 'outline');
+  const masterBtn = tbtn('master', 'Master', 'Make this deck the tempo master', () => deck.setMaster(!s.master), 'outline');
+  const keyDn = ibtn('keydown', 'minus', 'Key shift down a semitone', () => deck.setKeyShift(s.keyShift - 1), 'sq');
+  const keyUp = ibtn('keyup', 'plus', 'Key shift up a semitone', () => deck.setKeyShift(s.keyShift + 1), 'sq');
+  const keyMatch = tbtn('keymatch', 'Match', 'Key sync: shift to the master deck\'s key (Shift-click resets)', () => (shiftHeld ? deck.setKeyShift(0) : deck.matchKey()));
+  const keyShiftVal = h('span', { class: 'd-keyshift num', title: 'Key shift in semitones' });
+  const tempo = fader({ id: id('tempo'), label: `Deck ${n} tempo`, orient: 'v', min: -1, max: 1, value: 0, def: 0, invert: true, ticks: true, cls: 'd-tempo-fader',
+    fmt: v => `${v * s.tempoRange >= 0 ? '+' : ''}${(v * s.tempoRange).toFixed(2)}%`, onChange: v => deck.setTempo(v * s.tempoRange) });
+  const resetBtn = tbtn('temporeset', 'Reset', 'Tempo reset to 0%', () => deck.setTempo(0), 'd-treset');
+  const bendDn = button({ id: id('benddown'), html: ICONS.minus, cls: 'sq ico-btn', mode: 'momentary', aria: 'Pitch bend down', title: 'Pitch bend: slow down while held', onPress: () => deck.pitchBend(-1), onRelease: () => deck.pitchBend(0) });
+  const bendUp = button({ id: id('bendup'), html: ICONS.plus, cls: 'sq ico-btn', mode: 'momentary', aria: 'Pitch bend up', title: 'Pitch bend: speed up while held', onPress: () => deck.pitchBend(1), onRelease: () => deck.pitchBend(0) });
+  const tempoPct = h('span', { class: 'd-tempo-pct num' });
+  const colR = h('div', { class: 'd-colR' },
+    h('div', { class: 'd-tbtns' },
+      h('div', { class: 'grp g-range' }, rangeBtn.el, lockBtn.el),
+      h('div', { class: 'grp g-sync' }, syncBtn.el, masterBtn.el),
+      h('div', { class: 'grp g-key' }, keyDn.el, keyShiftVal, keyUp.el, keyMatch.el),
+      h('div', { class: 'grp g-bend' }, bendDn.el, resetBtn.el, bendUp.el)),
+    h('div', { class: 'd-tempo' }, tempoPct, tempo.el));
+
+  // ---------------------------------------------------------------- pads (hot cue row)
   const mode = segmented({ id: id('padmode'), aria: `Deck ${n} pad mode`, cls: 'd-padmode', options: PAD_MODES, value: padMode, onChange: v => { padMode = v; padsSig = ''; } });
   const pads = Array.from({ length: 8 }, (_, k) => {
     const lab = h('span', { class: 'pad-lab' }), sub = h('span', { class: 'pad-sub num' });
-    const b = button({ id: id(`pad${k + 1}`), cls: 'pad', mode: 'momentary', aria: `Deck ${n} pad ${k + 1}`, onPress: () => padDown(k), onRelease: () => padUp(k) });
+    const b = button({ id: id(`pad${k + 1}`), cls: 'pad', mode: 'momentary', aria: `Deck ${n} pad ${k + 1}`, title: tip(`Pad ${k + 1}. Hot cues: right-click to colour or label, Shift-click deletes`, `${k + 1}`), onPress: () => padDown(k), onRelease: () => padUp(k) });
     b.label = `Pad ${k + 1}`;
-    b.el.replaceChildren(h('span', { class: 'pad-num num' }, String(k + 1)), lab, sub);
+    b.el.replaceChildren(h('span', { class: 'pad-num num' }, String.fromCharCode(65 + k)), lab, sub);
     b.el.addEventListener('contextmenu', e => { e.preventDefault(); if (padMode === 'hotcue' && s.loaded) cueMenu(k, e.clientX, e.clientY); });
     return { b, lab, sub };
   });
@@ -223,39 +288,28 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
 
   function cueMenu(k, x, y) {
     const cue = s.cues[k];
-    if (!cue) { toast(`Hot cue ${k + 1} is empty: press the pad to set it.`); return; }
+    if (!cue) { toast(`Hot cue ${String.fromCharCode(65 + k)} is empty: press the pad to set it.`); return; }
     const sw = h('div', { class: 'swatches' }, HOTCUE_COLORS.map(c => h('button', {
       type: 'button', class: `swatch${c === cue.color ? ' is-on' : ''}`, style: { background: c }, 'aria-label': `Colour ${c}`,
       onclick: () => { deck.setHotCueColor(k, c); menu.close(); },
     })));
-    const inp = h('input', { class: 'inp', type: 'text', maxlength: 40, placeholder: `Hot cue ${k + 1} label`, value: cue.label || '' });
+    const inp = h('input', { class: 'inp', type: 'text', maxlength: 40, placeholder: `Name this cue (e.g. Drop)`, value: cue.label || '' });
     inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { deck.setHotCueLabel(k, inp.value.trim()); menu.close(); } });
     inp.addEventListener('change', () => deck.setHotCueLabel(k, inp.value.trim()));
     const menu = openMenu(x, y, [
-      { el: h('div', { class: 'menu-title' }, `Hot cue ${k + 1} · ${fmtTime(cue.time)}`) },
+      { el: h('div', { class: 'menu-title' }, `Hot cue ${String.fromCharCode(65 + k)} · ${fmtTime(cue.time)}`) },
       { el: sw }, { el: inp }, { sep: true },
       { label: 'Delete hot cue', danger: true, onClick: () => deck.deleteHotCue(k) },
     ]);
     inp.focus();
   }
 
-  // ---------------------------------------------------------------- tempo
-  const rangeBtn = button({ id: id('temporange'), label: '±10', cls: 'd-range num', title: 'Tempo range', onPress: () => deck.setTempoRange(RANGES[(RANGES.indexOf(s.tempoRange) + 1) % RANGES.length]) });
-  const tempo = fader({ id: id('tempo'), label: `Deck ${n} tempo`, orient: 'v', min: -1, max: 1, value: 0, def: 0, invert: true, ticks: true, cls: 'd-tempo-fader',
-    fmt: v => `${v * s.tempoRange >= 0 ? '+' : ''}${(v * s.tempoRange).toFixed(2)}%`, onChange: v => deck.setTempo(v * s.tempoRange) });
-  const resetBtn = tbtn('temporeset', '0', 'Reset tempo to 0%', () => deck.setTempo(0), 'sq');
-  const bendDn = button({ id: id('benddown'), label: '−', cls: 'sq', mode: 'momentary', title: 'Pitch bend: slow down while held', onPress: () => deck.pitchBend(-1), onRelease: () => deck.pitchBend(0) });
-  const bendUp = button({ id: id('bendup'), label: '+', cls: 'sq', mode: 'momentary', title: 'Pitch bend: speed up while held', onPress: () => deck.pitchBend(1), onRelease: () => deck.pitchBend(0) });
-  const tempoPct = h('span', { class: 'd-tempo-pct num' });
-  const tempoCol = h('div', { class: 'd-tempo' }, rangeBtn.el, tempoPct, tempo.el, resetBtn.el, h('div', { class: 'd-bend' }, bendDn.el, bendUp.el));
-
   // ---------------------------------------------------------------- empty / loading state
   const emptyMsg = h('div', { class: 'd-empty-msg' });
   const empty = h('div', { class: 'd-empty' }, emptyMsg);
 
-  const body = h('div', { class: 'd-body' },
-    h('div', { class: 'd-jog' }, jog, trans), ctl, loop, padsEl, tempoCol, empty);
-  root.append(head, ov, body);
+  const body = h('div', { class: 'd-body' }, colL, colC, colR);
+  root.append(head, ov, h('div', { class: 'd-main' }, padsEl, body, empty));
 
   // ---------------------------------------------------------------- load events
   let artUrl = null;
@@ -292,7 +346,7 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
     setClass(root, 'is-playing', s.playing);
     setClass(empty, 'is-on', !s.loaded || !!loading);
     if (loading) setText(emptyMsg, `Loading ${loading.title}…`);
-    else if (!s.loaded) setText(emptyMsg, 'Drop a track here, or double-click one in the library');
+    else if (!s.loaded) setText(emptyMsg, 'Empty deck. Drag a track here, or double-click one in the library.');
 
     // header
     setText(title, s.loaded ? s.title || 'Untitled' : loading ? 'Loading…' : 'No track');
@@ -307,8 +361,11 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
       const rel = s.master ? null : keyRelation(k, mk);
       keyEl.dataset.rel = rel || '';
     }
+    // Tempo % shown is the one the BPM readout implies (sync can move the rate without the
+    // stored tempoPct catching up), so the two numbers always agree.
+    const pct = effPct(s);
     setText(bpmVal, s.loaded && s.bpm ? s.bpm.toFixed(2) : '—');
-    setText(bpmSub, `${s.tempoPct >= 0 ? '+' : '−'}${Math.abs(s.tempoPct).toFixed(2)}%`);
+    setText(bpmSub, `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}%`);
     const left = Math.max(0, s.duration - pos);
     setText(remain, s.loaded ? '−' + fmtTime(left) : '−00:00.0');
     setText(elapsed, fmtTime(pos));
@@ -324,7 +381,8 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
     lit(syncBtn, s.sync); lit(masterBtn, s.loaded && s.master); lit(lockBtn, s.keylock);
     lit(quantBtn, s.quantize); lit(slipBtn, s.slip); lit(vinylBtn, s.vinyl); lit(revBtn, s.reverse);
     setText(keyShiftVal, s.keyShift ? `${s.keyShift > 0 ? '+' : ''}${s.keyShift}` : '0');
-    setText(jogLabel, s.vinyl ? 'VINYL' : 'CDJ');
+    setText(jogLabel, s.vinyl ? 'Vinyl' : 'Nudge');
+    setText(jogPos, s.loaded ? fmtTime(pos).replace(/\.\d$/, '') : '');
     setClass(slipBtn.el, 'is-slipping', s.slip && Math.abs(s.slipPosition - pos) > 0.05);
 
     // loop section
@@ -339,8 +397,8 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
 
     // tempo
     setText(rangeBtn.el, `±${s.tempoRange}`);
-    setText(tempoPct, `${s.tempoPct >= 0 ? '+' : '−'}${Math.abs(s.tempoPct).toFixed(2)}`);
-    const t = s.tempoRange ? clamp(s.tempoPct / s.tempoRange, -1, 1) : 0;
+    setText(tempoPct, `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}%`);
+    const t = s.tempoRange ? clamp((s.pitchBend ? s.tempoPct : pct) / s.tempoRange, -1, 1) : 0;
     if (Math.abs(t - tempo.get()) > 1e-4) tempo.set(t, true);
 
     plat.style.transform = `rotate(${(((pos / SEC_PER_REV) % 1) * 360).toFixed(1)}deg)`;
@@ -429,6 +487,13 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
     loopSize: () => autoLoop,
     setSampler(x) { sampler = x; padsSig = ''; },
   };
+}
+
+/** Tempo % implied by the effective BPM (falls back to the stored tempo when there is no grid). */
+function effPct(s) {
+  if (!s.loaded || !(s.baseBpm > 0) || !(s.bpm > 0)) return s.tempoPct || 0;
+  const p = (s.bpm / s.baseBpm - 1) * 100;
+  return Math.abs(p - s.tempoPct) < 0.005 ? s.tempoPct : p;
 }
 
 /** Key of the tempo-master deck (with its key shift), for harmonic colouring. */
