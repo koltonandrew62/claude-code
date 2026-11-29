@@ -12,7 +12,7 @@
 // insert style processors (filter, trans, roll...) crossfade back to dry.
 
 import { clamp } from '../core/util.js';
-import { glide, reverbIR, softClipCurve, PitchShifter, Crusher } from './colorfx.js';
+import { glide, cycleLatency, reverbIR, softClipCurve, PitchShifter, Crusher } from './colorfx.js';
 
 export const BEAT_STEPS = [1 / 16, 1 / 8, 1 / 4, 1 / 2, 3 / 4, 1, 2, 4, 8, 16];
 const FRACTIONS = { 0.0625: '1/16', 0.125: '1/8', 0.25: '1/4', 0.5: '1/2', 0.75: '3/4' };
@@ -86,10 +86,22 @@ const gate01 = (x, period) => {
   return 0;
 };
 
+/**
+ * Feedback delay line whose repeats land exactly every `setTime` seconds. Web Audio
+ * (Chromium) adds one render quantum to every cycle, so the in-loop delay is
+ * shortened by that much and the same amount is added in front of the loop: the
+ * first repeat and every following one stay on the beat.
+ *   input → pre(q) → sum → delay(T − q) → [taps]   ·   fb → sum
+ */
 function delayLoop(ctx, maxSec) {
-  const sum = ctx.createGain(), delay = ctx.createDelay(maxSec), fb = ctx.createGain();
-  sum.connect(delay); fb.connect(sum);
-  return { sum, delay, fb };
+  const q = cycleLatency(ctx);
+  const input = ctx.createDelay(0.01), sum = ctx.createGain(), delay = ctx.createDelay(maxSec), fb = ctx.createGain();
+  input.delayTime.value = q;
+  input.connect(sum).connect(delay); fb.connect(sum);
+  return {
+    input, delay, fb, q,
+    setTime(t, tau = 0.03) { glide(delay.delayTime, Math.max(q, t - q), ctx, tau); },
+  };
 }
 
 /**
@@ -105,10 +117,10 @@ const TYPES = {
     build(ctx) {
       const input = ctx.createGain(), L = delayLoop(ctx, 20), hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter();
       hp.type = 'highpass'; hp.frequency.value = 180; lp.type = 'lowpass'; lp.frequency.value = 5500;
-      input.connect(L.sum); L.delay.connect(hp).connect(lp); lp.connect(L.fb);
+      input.connect(L.input); L.delay.connect(hp).connect(lp); lp.connect(L.fb);
       return {
         input, output: lp,
-        setTime(b, bs) { glide(L.delay.delayTime, clamp(b * bs, 0.01, 19), ctx, 0.03); },
+        setTime(b, bs) { L.setTime(clamp(b * bs, 0.01, 19)); },
         setLevel(l) { glide(L.fb.gain, 0.42 + 0.28 * l, ctx, 0.05); },
         dispose() { input.disconnect(); lp.disconnect(); L.fb.disconnect(); },
       };
@@ -140,10 +152,10 @@ const TYPES = {
     build(ctx) {
       const input = ctx.createGain(), L = delayLoop(ctx, 20);
       L.fb.gain.value = 0.18;
-      input.connect(L.sum); L.delay.connect(L.fb);
+      input.connect(L.input); L.delay.connect(L.fb);
       return {
         input, output: L.delay,
-        setTime(b, bs) { glide(L.delay.delayTime, clamp(b * bs, 0.01, 19), ctx, 0.03); },
+        setTime(b, bs) { L.setTime(clamp(b * bs, 0.01, 19)); },
         setLevel() {},
         dispose() { input.disconnect(); L.delay.disconnect(); L.fb.disconnect(); },
       };
@@ -282,7 +294,7 @@ const TYPES = {
     build(ctx, clock) {
       const input = ctx.createGain(), inGate = ctx.createGain(), L = delayLoop(ctx, 20), out = ctx.createGain();
       L.fb.gain.value = 0;
-      input.connect(inGate).connect(L.sum); L.delay.connect(L.fb); L.delay.connect(out);
+      input.connect(inGate).connect(L.input); L.delay.connect(L.fb); L.delay.connect(out);
       let beats = 1, len = 0.5, engaged = false;
       const exactLen = (b, bs) => Math.round(clamp(b * bs, 0.005, 19) * ctx.sampleRate) / ctx.sampleRate;
       return {
@@ -291,7 +303,7 @@ const TYPES = {
           beats = b; len = exactLen(b, bs);
           const at = engaged ? clock.next(Math.min(b, 0.25)) : ctx.currentTime;
           L.delay.delayTime.cancelScheduledValues(at);
-          L.delay.delayTime.setValueAtTime(len, at);
+          L.delay.delayTime.setValueAtTime(len - L.q, at);
         },
         setLevel() {},
         engage(on) {
@@ -317,10 +329,10 @@ const TYPES = {
       const hp = ctx.createBiquadFilter(), sat = ctx.createWaveShaper();
       hp.type = 'highpass'; hp.frequency.value = 160; sat.curve = softClipCurve(1.3);
       ps.setSemis(2.5, 0.001);
-      input.connect(L.sum); L.delay.connect(ps.input); ps.output.connect(hp).connect(sat); sat.connect(L.fb);
+      input.connect(L.input); L.delay.connect(ps.input); ps.output.connect(hp).connect(sat); sat.connect(L.fb);
       return {
         input, output: sat,
-        setTime(b, bs) { glide(L.delay.delayTime, clamp(b * bs - ps.latency, 0.005, 19), ctx, 0.03); },
+        setTime(b, bs) { L.setTime(clamp(b * bs - ps.latency, 0.008, 19)); },
         setLevel(l) { glide(L.fb.gain, 0.55 + 0.25 * l, ctx, 0.05); },
         dispose() { ps.dispose(); input.disconnect(); sat.disconnect(); L.fb.disconnect(); },
       };

@@ -157,6 +157,7 @@ function saveSession() {
 async function restoreDecks(library) {
   const session = readJson(SESSION_KEY);
   if (!session) {
+    if (window.innerWidth < 700) settings.set('deckCount', 2); // phones start with two roomy decks
     await library.addDemoTracks();
     const demos = library.tracks().filter(t => t.source === 'demo');
     if (!demos.length) return; // nothing to put on the decks yet; try again next start

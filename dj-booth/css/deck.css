@@ -51,13 +51,13 @@
 /* ------------------------------------------------------------------ body grid */
 .d-body {
   position: relative; flex: 1; min-height: 0; display: grid; gap: 4px 8px;
-  grid-template-columns: calc(var(--jog) + 6px) minmax(0, 1fr) 156px 30px;
+  grid-template-columns: calc(var(--jog) + 6px) minmax(0, 1fr) 164px 30px;
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas: "jog pads ctl tempo" "jog loop loop tempo";
 }
 .d-jog { grid-area: jog; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 0; }
 .d-ctl { grid-area: ctl; display: flex; flex-direction: column; gap: 3px; align-items: stretch; }
-.d-ctl .grp > .ctl-btn { flex: 1; }
+.d-ctl .grp > .ctl-btn { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: clip; }
 .d-loop { grid-area: loop; display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .d-pads { grid-area: pads; display: flex; flex-direction: column; gap: 3px; min-height: 0; }
 .d-tempo { grid-area: tempo; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 0; }
@@ -159,6 +159,13 @@
 #app[data-decks="2"] .pad-lab { font-size: 11.5px; }
 #app[data-decks="2"] .pad-num { font-size: 10px; }
 #app[data-decks="2"] .jog-label { font-size: 9px; }
+
+/* One-screen desktop: the jog grows with the deck's height (decks have a definite size here). */
+@media (min-width: 1100px) {
+  .deck { container-type: size; }
+  .d-body { --jog: clamp(60px, calc(100cqh - 112px), 132px); }
+  #app[data-decks="2"] .d-body { --jog: clamp(110px, min(calc(100cqh - 150px), 30cqw), 220px); }
+}
 
 /* ------------------------------------------------------------------ stacked (< 1100 px): decks size to content */
 @media (max-width: 1099px) {

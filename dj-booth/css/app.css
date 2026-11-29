@@ -225,7 +225,9 @@ select.inp { padding-right: 24px; }
 @media (max-width: 699px) {
   #app { --waves-h: 112px; }
   #app[data-decks="4"] { --waves-h: 176px; }
-  #stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "l" "r" "m"; }
+  #stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; }
+  #stage .deck-col { display: contents; }
+  #deck-0 { order: 1; } #deck-1 { order: 2; } #deck-2 { order: 3; } #deck-3 { order: 4; } #mixer { order: 5; grid-area: auto; }
   #fxbar { grid-template-columns: minmax(0, 1fr); gap: 1px; }
   .tb-mid { order: 3; width: 100%; justify-content: space-between; }
   .tb-left { gap: 10px; }
