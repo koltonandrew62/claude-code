@@ -59,6 +59,7 @@ export class Deck {
     this._censor = false;
     this._rolls = [];
     this._rollSaved = null;
+    this._rollIn = 0;
     this._scratching = false;
     this._syncTrim = 0;
     this._syncMult = 1;
@@ -677,10 +678,14 @@ export class Deck {
   loopRoll(beats, down) {
     const s = this.state;
     if (!s.loaded) return;
+    beats = clamp(beats, MIN_LOOP_BEATS, MAX_LOOP_BEATS);
     if (down) {
       if (!this._rolls.length) {
-        this._rollSaved = s.loop?.active ? null : s.loop;
+        // The roll replaces any loop; a previous loop survives as an inactive one (RELOOP brings it back).
+        this._rollSaved = s.loop ? { ...s.loop, active: false } : null;
+        this._rollIn = this._loopStart(this._extrapolate());
         this._hold('roll', true);
+        this._holds.delete('loop');
       }
       this._rolls = this._rolls.filter(b => b !== beats).concat(beats);
     } else {
@@ -688,18 +693,13 @@ export class Deck {
       this._rolls = this._rolls.filter(b => b !== beats);
     }
     if (this._rolls.length) {
-      const b = this._rolls[this._rolls.length - 1], len = b * (this.beatLen || 0.5);
-      const inT = s.loop?.active && s.loopBeats != null && this._rolls.length > 1 ? s.loop.in : this._loopStart(this._extrapolate());
-      const wasActive = !!s.loop?.active;
-      s.loop = { in: inT, out: Math.min(inT + len, s.duration), active: true };
+      const b = this._rolls[this._rolls.length - 1];
+      s.loop = { in: this._rollIn, out: Math.min(this._rollIn + b * (this.beatLen || 0.5), s.duration), active: true };
       s.loopBeats = b;
-      if (!wasActive && s.slip) this._holds.add('loop');
       this._sendLoop();
       return;
     }
-    // last roll released: drop the roll loop and slip back
     s.loop = this._rollSaved; s.loopBeats = null; this._rollSaved = null;
-    this._holds.delete('loop');
     this._sendLoop();
     this._hold('roll', false);
   }
