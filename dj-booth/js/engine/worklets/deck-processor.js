@@ -12,8 +12,10 @@
 //             on or a key shift is set. Time advances at `rate`, pitch is
 //             scaled by `pitchStep()` independently.
 // Every discontinuity (seek, loop toggle, slip return, reverse, path switch) is
-// covered by an equal-power crossfade from a snapshot of the old path's next
-// few milliseconds ("tail") into the new one. Loop wraps are sample-accurate and
+// covered by a crossfade from a snapshot of the old path's next few
+// milliseconds ("tail") into the new one: equal-power for jumps (unrelated
+// audio), equal-gain for loop toggles and path switches (the same audio, where
+// an equal-power fade would bump the level by up to 3 dB). Loop wraps are sample-accurate and
 // click-free thanks to a short seam crossfade before the loop-out point.
 //
 // Messages in (all positions/durations in seconds of source audio):
@@ -74,8 +76,14 @@ class DeckProcessor extends AudioWorkletProcessor {
     this.xfLen = xn; this.xfPos = xn;
     this.tailL = new Float32Array(xn); this.tailR = new Float32Array(xn);
     this.tmpL = new Float32Array(xn); this.tmpR = new Float32Array(xn);
-    this.xfIn = new Float32Array(xn); this.xfOut = new Float32Array(xn);
-    for (let i = 0; i < xn; i++) { const a = (i + 0.5) / xn * Math.PI / 2; this.xfIn[i] = Math.sin(a); this.xfOut[i] = Math.cos(a); }
+    this.xfPowIn = new Float32Array(xn); this.xfPowOut = new Float32Array(xn);
+    this.xfLinIn = new Float32Array(xn); this.xfLinOut = new Float32Array(xn);
+    for (let i = 0; i < xn; i++) {
+      const u = (i + 0.5) / xn, a = u * Math.PI / 2;
+      this.xfPowIn[i] = Math.sin(a); this.xfPowOut[i] = Math.cos(a);
+      this.xfLinIn[i] = u; this.xfLinOut[i] = 1 - u;
+    }
+    this.xfIn = this.xfPowIn; this.xfOut = this.xfPowOut;
 
     // WSOLA
     const G = 2 * Math.round(GRAIN_SEC * sr / 2), H = G / 2;
@@ -142,7 +150,7 @@ class DeckProcessor extends AudioWorkletProcessor {
         break;
       case 'loop': {
         this.seq = m.seq;
-        if (!this.frozen) this.captureTail();
+        if (!this.frozen) this.captureTail(true);
         const a = m.in * this.srcSR, b = m.out * this.srcSR;
         this.loopOn = !!m.active && b - a >= 2;
         if (this.loopOn) {
@@ -325,8 +333,11 @@ class DeckProcessor extends AudioWorkletProcessor {
 
   // ------------------------------------------------------------- rendering
 
-  /** Snapshot what the current path would play next, mixed with any crossfade still in progress. */
-  captureTail() {
+  /**
+   * Snapshot what the current path would play next, mixed with any crossfade still in progress.
+   * `same`: the new path continues the same audio (equal-gain fade) rather than jumping elsewhere.
+   */
+  captureTail(same = false) {
     const n = this.xfLen, tL = this.tmpL, tR = this.tmpR;
     if (this.stretchOn) {
       const left = this.H - this.readyIdx;
@@ -344,6 +355,7 @@ class DeckProcessor extends AudioWorkletProcessor {
     }
     this.tailL.set(tL); this.tailR.set(tR);
     this.xfPos = 0;
+    this.xfIn = same ? this.xfLinIn : this.xfPowIn; this.xfOut = same ? this.xfLinOut : this.xfPowOut;
   }
 
   /** Pick direct or stretch path for this block; switching is crossfaded. */
@@ -351,7 +363,7 @@ class DeckProcessor extends AudioWorkletProcessor {
     const want = (this.keylock || this.shift !== 1) && !this.scratching &&
       this.motion === NORMAL && this.rate > 0.05;
     if (want === this.stretchOn) return;
-    if (!this.frozen) this.captureTail();
+    if (!this.frozen && this.amp > 0) this.captureTail(true);
     this.stretchOn = want;
     if (want) this.stretchInit(this.pos);
   }

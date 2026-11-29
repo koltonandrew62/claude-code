@@ -18,9 +18,17 @@ async function loadWorklet(ctx) {
     await ctx.audioWorklet.addModule(url);
   } catch (err) {
     // Some sandboxed frames refuse worklet modules by URL but accept a Blob of the same source.
-    const src = await (await fetch(url)).text();
-    const blobUrl = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-    try { await ctx.audioWorklet.addModule(blobUrl); } finally { URL.revokeObjectURL(blobUrl); }
+    let blobUrl = null;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      blobUrl = URL.createObjectURL(new Blob([await res.text()], { type: 'text/javascript' }));
+      await ctx.audioWorklet.addModule(blobUrl);
+    } catch (fallbackErr) {
+      throw new Error(`Could not load the playback worklet (${err.message}; Blob fallback: ${fallbackErr.message})`);
+    } finally {
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+    }
   }
 }
 

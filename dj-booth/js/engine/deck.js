@@ -17,6 +17,8 @@ const BEND_DEPTH = 0.05;          // pitchBend(±1) = ±5 %
 const AT_CUE_EPS = 0.01;
 const MIN_LOOP_BEATS = 1 / 32, MAX_LOOP_BEATS = 64;
 const SYNC_JUMP_SEC = 0.06;       // phase errors above this are fixed with a jump, below with a gentle bend
+const SYNC_SETTLE_SEC = 0.5;      // just after a synced start: errors above SYNC_SETTLE_JUMP jump instead
+const SYNC_SETTLE_JUMP = 0.004;   //   (two decks' start messages can reach the audio thread a few ms apart)
 const SYNC_GAIN = 1 / 0.4;        // proportional phase correction: ~0.4 s to settle
 const SYNC_MAX_TRIM = 0.02;
 const SYNC_DEADBAND = 0.0005;
@@ -46,7 +48,7 @@ export class Deck {
     this.analyser.fftSize = 1024;
     this.output.connect(this.analyser);
 
-    this._rep = { pos: 0, ghost: 0, t: 0, rate: 0 };
+    this._rep = { pos: 0, ghost: 0, t: 0, rate: 0, playing: false };
     this._seq = 0;          // position-changing commands, echoed by the worklet so stale reports are ignored
     this._tseq = 0;         // transport commands, so a stale "stopped" cannot pause a restarted deck
     this._holds = new Set();
@@ -64,6 +66,7 @@ export class Deck {
     this._syncTrim = 0;
     this._syncMult = 1;
     this._syncQuietUntil = 0;
+    this._syncSettleUntil = 0;
     this._lastSpeed = '';
     this._gainDb = 0;
 
@@ -102,7 +105,7 @@ export class Deck {
     if (m.type === 'pos') {
       if (m.seq < this._seq) return;
       const r = this._rep;
-      r.pos = m.pos; r.ghost = m.ghost; r.t = m.t; r.rate = m.rate;
+      r.pos = m.pos; r.ghost = m.ghost; r.t = m.t; r.rate = m.rate; r.playing = m.playing;
       this._syncTick();
     } else if (m.type === 'stopped') {
       if (m.tseq !== this._tseq) return;
@@ -285,6 +288,7 @@ export class Deck {
     this._lastSpeed = '';
     this._sendSpeed();
     this.engine._deckUnloaded(this);
+    bus.emit('deck:unloaded', { deck: this.index });
   }
 
   /** Release every momentary performance action (used when the track changes). */
@@ -465,6 +469,7 @@ export class Deck {
   _alignToMaster() {
     const s = this.state, m = this.engine._master;
     if (!s.sync || settings.get('syncMode') !== 'beat' || !m || m === this || !m.state.playing) return;
+    this._syncSettleUntil = this.ctx.currentTime + SYNC_SETTLE_SEC;
     const e = this._phaseError();
     if (e != null && Math.abs(e) > 0.0005) this._seek(this._extrapolate() - e, false);
   }
@@ -475,12 +480,14 @@ export class Deck {
     let trim = 0;
     const active = s.sync && s.playing && !this._motion && settings.get('syncMode') === 'beat' &&
       m && m !== this && m.state.playing && !this._scratching && !s.pitchBend && !this._holds.size &&
-      !s.reverse && !this._censor && this.ctx.currentTime > this._syncQuietUntil;
+      !s.reverse && !this._censor && this.ctx.currentTime > this._syncQuietUntil &&
+      m._rep.playing && this._rep.playing;  // both worklets have actually started (no stale pre-start reports)
     if (active) {
       const e = this._phaseError();
       if (e != null) {
         const eTime = e / this._tempoRatio();
-        if (Math.abs(eTime) > SYNC_JUMP_SEC) {
+        const jumpAt = this.ctx.currentTime < this._syncSettleUntil ? SYNC_SETTLE_JUMP : SYNC_JUMP_SEC;
+        if (Math.abs(eTime) > jumpAt) {
           this._seek(this._extrapolate() - e, false);
           this._syncQuietUntil = this.ctx.currentTime + 0.1;
         } else if (Math.abs(eTime) > SYNC_DEADBAND) {

@@ -16,6 +16,9 @@ const TAU = 0.006;                         // de-zipper for gain moves
 const EQ_FREQ = { low: 150, mid: 1000, high: 5000 };
 const EQ_CUT_DB = 26, EQ_BOOST_DB = 6;
 const XOVER_LOW = 250, XOVER_HIGH = 2500;  // isolator crossover points
+// Web Audio reads lowpass/highpass Q as resonance in dB (allpass Q is linear), so a
+// Butterworth section (Q = 1/√2) is −3.01 dB there.
+const BUTTERWORTH_Q_DB = 20 * Math.log10(Math.SQRT1_2);
 const BUTTERWORTH_Q = Math.SQRT1_2;
 const METER_FFT = 1024;                    // ~21 ms at 48 kHz: covers one animation frame
 // Chrome's DynamicsCompressor adds automatic make-up gain; with the settings below it
@@ -100,7 +103,7 @@ class Channel {
 
     // Isolator: 3-way Linkwitz-Riley (LR4) split, flat when summed. The low band gets the
     // matching all-pass of the upper crossover so all three bands stay phase-aligned.
-    const lr4 = (type, f) => [biquad(ctx, type, f, BUTTERWORTH_Q), biquad(ctx, type, f, BUTTERWORTH_Q)];
+    const lr4 = (type, f) => [biquad(ctx, type, f, BUTTERWORTH_Q_DB), biquad(ctx, type, f, BUTTERWORTH_Q_DB)];
     const lowLp = lr4('lowpass', XOVER_LOW), lowAp = biquad(ctx, 'allpass', XOVER_HIGH, BUTTERWORTH_Q);
     const upHp = lr4('highpass', XOVER_LOW), midLp = lr4('lowpass', XOVER_HIGH), hiHp = lr4('highpass', XOVER_HIGH);
     this.isoGains = { low: ctx.createGain(), mid: ctx.createGain(), high: ctx.createGain() };
