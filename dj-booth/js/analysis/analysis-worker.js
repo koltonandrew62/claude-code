@@ -132,14 +132,21 @@ function detectKey(ds, sr) {
     mean /= (kMax - kMin + 3);
     frame.fill(0);
     let fmax = 0;
-    const near = x => { const i = Math.round(x); return Math.max(mag[i - 1] || 0, mag[i], mag[i + 1] || 0); };
+    // Magnitude of a spectral peak sitting exactly at fractional bin x (0 when no peak is there). Low bins
+    // are ~3 Hz apart, so anything looser would let a bass note "explain away" an unrelated chord tone.
+    const peakAt = x => {
+      let best = 0;
+      for (const i of [Math.floor(x), Math.ceil(x)]) {
+        if (i > 1 && mag[i] >= mag[i - 1] && mag[i] >= mag[i + 1] && mag[i] > best) best = mag[i];
+      }
+      return best;
+    };
     for (let k = kMin; k <= kMax; k++) {
       let m = mag[k];
       if (!(m > mean && m >= mag[k - 1] && m >= mag[k + 1])) continue;
-      // Partials 3 and 5 of a lower note add a fifth / major third that isn't in the harmony: if a strong
-      // peak sits where the fundamental would be, count this one as mostly overtone.
-      if (k >= 6 && near(k / 3) > 1.5 * m) m *= 0.25;
-      else if (k >= 10 && near(k / 5) > 2 * m) m *= 0.4;
+      // The 3rd partial of a lower note adds a fifth that isn't in the harmony: if a strong peak sits where
+      // its fundamental would be, count this one as mostly overtone.
+      if (k >= 6 && peakAt(k / 3) > 1.5 * m) m *= 0.25;
       frame[binPc[k]] += m * binW[k];
     }
     for (let i = 0; i < 12; i++) if (frame[i] > fmax) fmax = frame[i];
