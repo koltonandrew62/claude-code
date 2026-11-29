@@ -12,7 +12,7 @@ export const PRESETS = [
   { name: 'Keys', cat: 'Keys', osc: [{ w: 'sine' }, { w: 'triangle', r: 2, g: 0.18 }, { w: 'sine', r: 7, g: 0.22, dec: 0.12 }, { w: 'sine', r: 14, g: 0.06, dec: 0.05 }],
     filter: { f: 4200, q: 0.5, env: 1800, kt: 0.4, d: 0.6, s: 0.3 }, amp: { a: 0.004, d: 2.2, s: 0.22, r: 0.45 }, chorus: 0.55, reverb: 0.22, mod: 'tremolo', gain: 0.55 },
   { name: 'Grand Piano', cat: 'Keys', osc: [{ w: 'piano' }, { w: 'piano', r: 1, det: 4, g: 0.6 }, { w: 'sine', r: 3.003, g: 0.08, dec: 0.4 }],
-    filter: { f: 1800, q: 0.4, env: 5000, kt: 0.7, d: 0.9, s: 0.15, vel: 1 }, amp: { a: 0.002, d: 3.2, s: 0.0, r: 0.55 }, reverb: 0.28, mod: 'vibrato', gain: 0.5 },
+    filter: { f: 1800, q: 0.4, env: 5000, kt: 0.7, d: 0.9, s: 0.15, vel: 1 }, amp: { a: 0.002, d: 3.2, s: 0.0, r: 0.55 }, reverb: 0.28, mod: 'vibrato', gain: 0.32 },
   { name: 'Organ', cat: 'Keys', osc: [{ w: 'organ' }], filter: { f: 6000, q: 0.4, env: 0, kt: 0.2, d: 0.1, s: 1 },
     amp: { a: 0.006, d: 0.1, s: 1, r: 0.07 }, chorus: 0.75, reverb: 0.2, mod: 'vibrato', gain: 0.38 },
   { name: 'Warm Pad', cat: 'Pads', osc: [{ w: 'sawtooth', det: -12 }, { w: 'sawtooth', det: 12 }, { w: 'sawtooth', r: 0.5, g: 0.5 }, { w: 'triangle', r: 2, g: 0.25 }],
@@ -22,9 +22,9 @@ export const PRESETS = [
   { name: 'Pluck', cat: 'Synth', osc: [{ w: 'sawtooth' }, { w: 'square', r: 1, det: 6, g: 0.5 }],
     filter: { f: 350, q: 2, env: 5200, kt: 0.5, d: 0.17, s: 0, vel: 0.8 }, amp: { a: 0.002, d: 0.38, s: 0, r: 0.25 }, reverb: 0.32, chorus: 0.3, mod: 'filter', gain: 0.34 },
   { name: 'House Bass', cat: 'Bass', osc: [{ w: 'sawtooth', r: 0.5 }, { w: 'square', r: 0.5, det: 5, g: 0.6 }, { w: 'sine', r: 0.25, g: 0.6 }],
-    filter: { f: 260, q: 4, env: 1600, kt: 0.3, d: 0.16, s: 0.15, vel: 0.6 }, amp: { a: 0.003, d: 0.5, s: 0.7, r: 0.07 }, mod: 'filter', gain: 0.42 },
+    filter: { f: 260, q: 4, env: 1600, kt: 0.3, d: 0.16, s: 0.15, vel: 0.6 }, amp: { a: 0.003, d: 0.5, s: 0.7, r: 0.07 }, mod: 'filter', gain: 0.3 },
   { name: 'Sub Bass', cat: 'Bass', osc: [{ w: 'sine', r: 0.5 }, { w: 'triangle', r: 0.5, g: 0.25 }],
-    filter: { f: 900, q: 0.5, env: 0, kt: 0, d: 0.1, s: 1 }, amp: { a: 0.006, d: 0.3, s: 0.95, r: 0.09 }, mod: 'vibrato', gain: 0.6 },
+    filter: { f: 900, q: 0.5, env: 0, kt: 0, d: 0.1, s: 1 }, amp: { a: 0.006, d: 0.3, s: 0.95, r: 0.09 }, mod: 'vibrato', gain: 0.4 },
   { name: 'Reese Bass', cat: 'Bass', osc: [{ w: 'sawtooth', r: 0.5, det: -14 }, { w: 'sawtooth', r: 0.5, det: 14 }, { w: 'sine', r: 0.25, g: 0.5 }],
     filter: { f: 600, q: 1.5, env: 400, kt: 0.2, d: 0.5, s: 0.6 }, amp: { a: 0.01, d: 0.4, s: 0.9, r: 0.12 }, chorus: 0.2, mod: 'filter', gain: 0.32 },
   { name: 'Acid 303', cat: 'Bass', osc: [{ w: 'sawtooth', r: 0.5 }],
@@ -44,6 +44,7 @@ export const PRESETS = [
 export const presetIndex = name => Math.max(0, PRESETS.findIndex(p => p.name === name));
 
 const MAX_VOICES = 16;
+const VOICE_GAIN = 0.5; // headroom: a 3-note chord at full velocity peaks around -6 dBFS
 const waveCache = new WeakMap();
 
 /** Custom periodic waves (harmonic amplitude tables) for piano and organ timbres. */
@@ -186,7 +187,7 @@ export class Synth {
     }
     filter.detune.value = this.cutoffMod;
     const amp = ctx.createGain();
-    const lvl = p.gain * (0.25 + 0.75 * vel);
+    const lvl = p.gain * VOICE_GAIN * (0.25 + 0.75 * vel);
     amp.gain.setValueAtTime(0, t);
     amp.gain.linearRampToValueAtTime(lvl, t + atk);
     amp.gain.setTargetAtTime(lvl * am.s, t + atk, am.d / 3);

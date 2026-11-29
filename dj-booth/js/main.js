@@ -49,7 +49,7 @@ async function step(what, fn) {
 
 const ctx = {
   engine: null, library: null, colorFx: null, beatFx: null, sampler: null,
-  browser: null, studio: null, decks: [], waves: null, overlays: null, topbar: null,
+  browser: null, studio: null, decks: [], waves: null, overlays: null,
   focused: 0,
 };
 
@@ -81,7 +81,7 @@ async function boot() {
   const library = ctx.library;
 
   // Panels. Ours first (static imports), then the dynamically loaded ones.
-  ctx.topbar = await step('Top bar', () => mountTopbar($id('topbar'), engine, ctx.overlays, { midiLearn, keymap: KEYMAP }));
+  await step('Top bar', () => mountTopbar($id('topbar'), engine, ctx.overlays, { midiLearn, keymap: KEYMAP }));
   ctx.waves = await step('Waveforms', () => mountWaves($id('waves'), engine));
   ctx.decks = await Promise.all(engine.decks.map((d, i) => step(`Deck ${i + 1}`, () =>
     mountDeck($id(`deck-${i}`), d, engine, library, { sampler: ctx.sampler, onFocus: focusDeck }))));
@@ -289,7 +289,7 @@ function tapTempo() {
 }
 
 /** The keyboard map. `help` rows feed the shortcuts overlay; `down`/`up` act. */
-export const KEYMAP = [
+const KEYMAP = [
   { keys: 'Space', help: 'Play / pause deck 1', code: 'Space', down: () => ctx.engine.decks[0].togglePlay() },
   { keys: 'A S D F', help: 'Play / pause deck 1–4', codes: ['KeyA', 'KeyS', 'KeyD', 'KeyF'], down: i => i < deckCount() && ctx.engine.decks[i].togglePlay() },
   { keys: 'Q W E R', help: 'Cue deck 1–4 (hold to preview)', codes: ['KeyQ', 'KeyW', 'KeyE', 'KeyR'],
@@ -304,7 +304,7 @@ export const KEYMAP = [
   { keys: '↑ ↓', help: 'Move the library selection', codes: ['ArrowUp', 'ArrowDown'], down: i => ctx.browser?.moveSelection(i ? 1 : -1) },
   { keys: 'Enter', help: 'Load the selected track to the focused deck', code: 'Enter', plain: true,
     down: () => { const id = ctx.browser?.selectedId(); if (id) loadTrack(ctx.focused, id); } },
-  { keys: 'Tab', help: 'Focus the next deck', code: 'Tab', plain: true, down: () => focusDeck((ctx.focused + 1) % deckCount()) },
+  { keys: '`', help: 'Focus the next deck', code: 'Backquote', down: () => focusDeck((ctx.focused + 1) % deckCount()) },
   { keys: 'L', help: 'Beat loop on the focused deck (auto loop size)', code: 'KeyL', down: () => fDeck().beatLoop(ctx.decks[ctx.focused]?.loopSize() || 4) },
   { keys: '[ ]', help: 'Halve / double the loop', codes: ['BracketLeft', 'BracketRight'], down: i => (i ? fDeck().loopDouble() : fDeck().loopHalve()) },
   { keys: 'G', help: 'Sync the focused deck', code: 'KeyG', down: () => { const d = fDeck(); d.setSync(!d.state.sync); } },
@@ -313,7 +313,6 @@ export const KEYMAP = [
   { keys: 'Z X', help: 'Crossfader hard left / right (hold)', codes: ['KeyZ', 'KeyX'],
     down: i => { const m = ctx.engine.mixer, x0 = m.crossfader; m.setCrossfader(i ? 1 : 0); return () => m.setCrossfader(x0); } },
   { keys: 'Ctrl/⌘ + F', help: 'Search the library', code: 'KeyF', mod: true, down: () => ctx.browser?.focusSearch() },
-  { keys: 'Ctrl/⌘ + R', help: 'Start / stop recording the mix', code: 'KeyR', mod: true, down: () => ctx.topbar?.toggleRecord() },
   { keys: 'M', help: 'Switch between MIX and STUDIO', code: 'KeyM', global: true, down: () => bus.emit('view', { view: app.dataset.view === 'mix' ? 'studio' : 'mix' }) },
   { keys: '?', help: 'Show these shortcuts', key: '?', global: true, down: () => ctx.overlays.openShortcuts(KEYMAP) },
   { keys: ',', help: 'Settings', code: 'Comma', global: true, down: () => ctx.overlays.openSettings() },
@@ -341,7 +340,7 @@ function matchKey(e) {
 }
 
 function onKeyDown(e) {
-  if (!ctx.engine || typingInField(e) || ctx.overlays.isOpen()) return;
+  if (!ctx.engine || e.defaultPrevented || typingInField(e) || ctx.overlays.isOpen()) return;
   const m = matchKey(e);
   if (!m) return;
   const [k, i] = m;

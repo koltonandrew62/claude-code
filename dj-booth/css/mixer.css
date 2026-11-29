@@ -100,8 +100,10 @@
   .mx-knobs .ctl-knob .ctl-label { display: none; }
   .mx-scale { display: none; }
 }
-@container mixer (max-width: 300px) {
+@container mixer (max-width: 380px) {
+  .mx-cfxrow { flex-wrap: wrap; }
   .mx-cfxrow .mx-sec { display: none; }
+  .mx-cfx.ctl-btn { flex: 1 1 30%; }
 }
 
 /* =================================================================== beat fx */
@@ -118,7 +120,7 @@
 .bfx-body { flex: 1; min-height: 0; display: flex; gap: 8px; align-items: stretch; }
 
 .bfx-types {
-  position: relative; flex: 0 0 96px; overflow-y: auto; background: var(--screen); border: 1px solid var(--line); border-radius: var(--radius);
+  position: relative; flex: 0 0 96px; max-height: 132px; overflow-y: auto; background: var(--screen); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 2px; outline: none; scrollbar-width: thin; scrollbar-color: var(--bg-4) transparent; min-height: 0;
 }
 .bfx-types:focus-visible { border-color: var(--accent); }

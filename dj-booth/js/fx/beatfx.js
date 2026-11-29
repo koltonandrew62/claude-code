@@ -87,16 +87,14 @@ const gate01 = (x, period) => {
 };
 
 /**
- * Feedback delay line whose repeats land exactly every `setTime` seconds. Web Audio
- * (Chromium) adds one render quantum to every cycle, so the in-loop delay is
- * shortened by that much and the same amount is added in front of the loop: the
- * first repeat and every following one stay on the beat.
- *   input → pre(q) → sum → delay(T − q) → [taps]   ·   fb → sum
+ * Feedback delay line whose repeats land exactly every `setTime` seconds. Chromium
+ * makes a DelayNode that sits in a cycle one render quantum (q) longer than its
+ * delayTime (measured: first repeat and loop period both T + q), so it is set to T − q.
+ *   input → sum → delay(T − q) → [taps]   ·   fb → sum
  */
 function delayLoop(ctx, maxSec) {
   const q = cycleLatency(ctx);
-  const input = ctx.createDelay(0.01), sum = ctx.createGain(), delay = ctx.createDelay(maxSec), fb = ctx.createGain();
-  input.delayTime.value = q;
+  const input = ctx.createGain(), sum = ctx.createGain(), delay = ctx.createDelay(maxSec), fb = ctx.createGain();
   input.connect(sum).connect(delay); fb.connect(sum);
   return {
     input, delay, fb, q,
@@ -128,21 +126,33 @@ const TYPES = {
   },
 
   pingpong: {
+    // Left repeats at T, 3T, 5T…, right at 2T, 4T…, each one `fb` quieter. Built as two
+    // independent single-delay loops of period 2T (a cycle with two DelayNodes does not
+    // keep exact time in Chromium), fed by plain pre-delays of T and 2T.
     tail: 14, dry: () => 1, wet: l => l,
     build(ctx) {
-      const input = ctx.createGain(), mono = ctx.createGain();
+      const input = ctx.createGain(), mono = ctx.createGain(), tone = ctx.createBiquadFilter();
       mono.channelCount = 1; mono.channelCountMode = 'explicit';
-      const dl = ctx.createDelay(20), dr = ctx.createDelay(20), fb = ctx.createGain(), tone = ctx.createBiquadFilter();
-      const merge = ctx.createChannelMerger(2), out = ctx.createGain();
       tone.type = 'lowpass'; tone.frequency.value = 6500;
-      input.connect(mono).connect(tone).connect(dl);
-      dl.connect(dr); dr.connect(fb).connect(dl);
-      dl.connect(merge, 0, 0); dr.connect(merge, 0, 1); merge.connect(out);
+      const preL = ctx.createDelay(20), preR = ctx.createDelay(20), inR = ctx.createGain();
+      const L = delayLoop(ctx, 40), R = delayLoop(ctx, 40), merge = ctx.createChannelMerger(2), out = ctx.createGain();
+      input.connect(mono).connect(tone);
+      tone.connect(preL); tone.connect(inR).connect(preR);
+      preL.connect(L.input); L.delay.connect(L.fb); preL.connect(merge, 0, 0); L.delay.connect(merge, 0, 0);
+      preR.connect(R.input); R.delay.connect(R.fb); R.delay.connect(merge, 0, 1); preR.connect(merge, 0, 1);
+      merge.connect(out);
       return {
         input, output: out,
-        setTime(b, bs) { const t = clamp(b * bs, 0.01, 19); glide(dl.delayTime, t, ctx, 0.03); glide(dr.delayTime, t, ctx, 0.03); },
-        setLevel(l) { glide(fb.gain, 0.4 + 0.3 * l, ctx, 0.05); },
-        dispose() { input.disconnect(); out.disconnect(); fb.disconnect(); },
+        setTime(b, bs) {
+          const t = clamp(b * bs, 0.01, 9.5);
+          glide(preL.delayTime, t - L.q, ctx, 0.03); glide(preR.delayTime, 2 * t - L.q, ctx, 0.03);
+          L.setTime(2 * t); R.setTime(2 * t);
+        },
+        setLevel(l) {
+          const fb = 0.4 + 0.3 * l;
+          glide(inR.gain, fb, ctx, 0.05); glide(L.fb.gain, fb * fb, ctx, 0.05); glide(R.fb.gain, fb * fb, ctx, 0.05);
+        },
+        dispose() { input.disconnect(); out.disconnect(); L.fb.disconnect(); R.fb.disconnect(); },
       };
     },
   },
@@ -198,21 +208,25 @@ const TYPES = {
   },
 
   flanger: {
+    // Feed-forward comb (a feedback loop would pick up the cycle's 128-sample latency
+    // and smear the comb): two swept taps, the second inverted for deeper "jet" notches.
     tail: 0.1, dry: l => 1 - 0.5 * l, wet: l => 0.5 * l + 0.05,
     build(ctx, clock) {
-      const input = ctx.createGain(), L = delayLoop(ctx, 0.05), depth = ctx.createGain();
+      const input = ctx.createGain(), d1 = ctx.createDelay(0.05), d2 = ctx.createDelay(0.05), depth = ctx.createGain();
+      const t2 = ctx.createGain(), out = ctx.createGain();
       const lfo = new SyncedLfo(ctx, clock, tri01);
-      L.delay.delayTime.value = 0.0008; depth.gain.value = 0.0045; L.fb.gain.value = 0.65;
-      lfo.out.connect(depth).connect(L.delay.delayTime);
-      input.connect(L.sum); L.delay.connect(L.fb);
+      d1.delayTime.value = 0.0006; d2.delayTime.value = 0.0012; depth.gain.value = 0.006;
+      lfo.out.connect(depth); depth.connect(d1.delayTime); depth.connect(d2.delayTime);
+      input.connect(d1).connect(out); input.connect(d2).connect(t2).connect(out);
+      t2.gain.value = -0.35;
       let beats = 1;
       return {
-        input, output: L.delay,
+        input, output: out,
         setTime(b) { beats = b; lfo.sync(b); },
-        setLevel(l) { glide(L.fb.gain, 0.45 + 0.4 * l, ctx, 0.05); },
+        setLevel(l) { glide(t2.gain, -0.2 - 0.3 * l, ctx, 0.05); },
         engage(on) { if (on) lfo.sync(beats, true); },
         tick() { lfo.sync(beats); },
-        dispose() { lfo.stop(); input.disconnect(); L.delay.disconnect(); L.fb.disconnect(); },
+        dispose() { lfo.stop(); input.disconnect(); out.disconnect(); },
       };
     },
   },
@@ -220,27 +234,27 @@ const TYPES = {
   phaser: {
     tail: 0.1, dry: l => 1 - 0.5 * l, wet: l => 0.5 * l + 0.05,
     build(ctx, clock) {
-      const input = ctx.createGain(), sum = ctx.createGain(), fb = ctx.createGain(), sweep = ctx.createGain();
+      // 8 all-pass stages swept exponentially (LFO → detune) give four moving notches
+      // against the dry; no feedback loop, for the same reason as the flanger.
+      const input = ctx.createGain(), sweep = ctx.createGain();
       const lfo = new SyncedLfo(ctx, clock, sine01);
-      sweep.gain.value = 4200; fb.gain.value = 0.45;
+      sweep.gain.value = 4200;
       lfo.out.connect(sweep);
-      const stages = [];
-      let prev = sum;
-      for (let i = 0; i < 6; i++) {
+      let prev = input;
+      for (let i = 0; i < 8; i++) {
         const ap = ctx.createBiquadFilter();
         ap.type = 'allpass'; ap.frequency.value = 320; ap.Q.value = 0.6; ap.detune.value = -600;
         sweep.connect(ap.detune);
-        prev.connect(ap); prev = ap; stages.push(ap);
+        prev.connect(ap); prev = ap;
       }
-      input.connect(sum); prev.connect(fb).connect(sum);
       let beats = 1;
       return {
         input, output: prev,
         setTime(b) { beats = b; lfo.sync(b); },
-        setLevel(l) { glide(fb.gain, 0.25 + 0.4 * l, ctx, 0.05); },
+        setLevel() {},
         engage(on) { if (on) lfo.sync(beats, true); },
         tick() { lfo.sync(beats); },
-        dispose() { lfo.stop(); input.disconnect(); prev.disconnect(); fb.disconnect(); },
+        dispose() { lfo.stop(); input.disconnect(); prev.disconnect(); },
       };
     },
   },

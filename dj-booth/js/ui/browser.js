@@ -381,6 +381,7 @@ export function mountBrowser(root, library, engine) {
     setText(c[9], t.playCount ? String(t.playCount) : '');
     setText(c[10], fmtDate(t.addedAt));
     setText(c[11], t.comment || '');
+    setClass(r.el, 'is-odd', idx & 1);   // stripe by list index, not pool slot, so stripes scroll with rows
     setClass(r.el, 'is-sel', t.id === selected);
     setClass(r.el, 'is-analyzing', !t.analyzed);
     setClass(r.el, 'is-played', t.playCount > 0);
@@ -461,9 +462,9 @@ export function mountBrowser(root, library, engine) {
   }
   function ensureVisible(i) {
     if (i < 0) return;
-    const top = i * ROW_H, view = scroller.clientHeight - HEAD_H;
+    const top = i * ROW_H, visH = scroller.clientHeight - HEAD_H;
     if (top < scroller.scrollTop) scroller.scrollTop = top;
-    else if (top + ROW_H > scroller.scrollTop + view) scroller.scrollTop = top + ROW_H - view;
+    else if (top + ROW_H > scroller.scrollTop + visH) scroller.scrollTop = top + ROW_H - visH;
   }
   function moveSelection(delta) {
     if (dataDirty) computeRows();

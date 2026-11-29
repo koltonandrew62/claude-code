@@ -15,7 +15,7 @@
     "genre": "Tech House",
     "bpm": 126,
     "key": "9A",
-    "duration": 215.33
+    "duration": 214.33
   },
   {
     "file": "03-saturday-light.mp3",
@@ -24,7 +24,7 @@
     "genre": "Piano House",
     "bpm": 124,
     "key": "5B",
-    "duration": 218.77
+    "duration": 217.77
   },
   {
     "file": "04-northern-lines.mp3",
@@ -33,7 +33,7 @@
     "genre": "Progressive House",
     "bpm": 128,
     "key": "2A",
-    "duration": 212.0
+    "duration": 211.0
   },
   {
     "file": "05-iron-lattice.mp3",
@@ -51,7 +51,7 @@
     "genre": "Nu-Disco",
     "bpm": 118,
     "key": "10B",
-    "duration": 213.53
+    "duration": 212.53
   },
   {
     "file": "07-red-earth-ritual.mp3",
@@ -60,7 +60,7 @@
     "genre": "Afro House",
     "bpm": 120,
     "key": "4A",
-    "duration": 226.0
+    "duration": 225.0
   },
   {
     "file": "08-wire-pressure.mp3",
@@ -69,6 +69,6 @@
     "genre": "Bass House",
     "bpm": 127,
     "key": "11A",
-    "duration": 213.65
+    "duration": 212.65
   }
 ]

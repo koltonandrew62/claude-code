@@ -122,9 +122,9 @@ function masterSection(mixer) {
     options: [{ value: 'eq', label: 'EQ', title: 'Classic EQ (−26 / +6 dB)' }, { value: 'isolator', label: 'Iso', title: 'Isolator with full kill' }],
     onChange: v => settings.set('eqMode', v) });
 
-  const cueMix = knob({ id: 'mixer.cueMix', label: 'Cue/Mst', min: 0, max: 1, value: settings.get('cueMix') ?? 0.5, def: 0.5,
+  const cueMix = knob({ id: 'mixer.cueMix', label: 'Mix', aria: 'Headphone mix, cue to master', min: 0, max: 1, value: settings.get('cueMix') ?? 0.5, def: 0.5,
     bipolar: false, size: 'sm', fmt: v => `${Math.round((1 - v) * 100)} % cue`, onChange: v => mixer.setCueMix(v) });
-  const cueLevel = knob({ id: 'mixer.cueLevel', label: 'Phones', min: 0, max: 1, value: 0.8, def: 0.8, size: 'sm', fmt: levelDb,
+  const cueLevel = knob({ id: 'mixer.cueLevel', label: 'Level', aria: 'Headphone level', min: 0, max: 1, value: 0.8, def: 0.8, size: 'sm', fmt: levelDb,
     onChange: v => mixer.setCueLevel(v) });
   mixer.setCueLevel(0.8);
   const split = button({ id: 'mixer.splitCue', label: 'Split', mode: 'toggle', on: !!settings.get('splitCue'), cls: 'mx-split',
@@ -157,12 +157,12 @@ function masterSection(mixer) {
 /** Headphone output device picker (only where AudioContext.setSinkId exists). */
 function outputPicker(mixer) {
   const sel = h('select', { class: 'mx-out', 'aria-label': 'Headphone output device', title: 'Send the headphone mix to another output device' },
-    h('option', { value: '' }, 'Phones: off'));
+    h('option', { value: '' }, 'Out: off'));
   let listed = false;
   const fill = async () => {
     const outs = await mixer.listOutputs();
     const cur = sel.value;
-    sel.replaceChildren(h('option', { value: '' }, 'Phones: off'),
+    sel.replaceChildren(h('option', { value: '' }, 'Out: off'),
       ...outs.map(o => h('option', { value: o.deviceId }, o.label)));
     sel.value = outs.some(o => o.deviceId === cur) ? cur : '';
     listed = true;

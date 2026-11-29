@@ -34,7 +34,7 @@ export function mountTopbar(root, engine, overlays, { midiLearn, keymap }) {
   // ---------------------------------------------------------------- recorder
   const recTime = h('span', { class: 'tb-rec-time num' }, '00:00');
   const recBtn = button({
-    id: 'app.rec', cls: 'tb-rec', html: '<i class="rec-dot" aria-hidden="true"></i><span>REC</span>', title: 'Record the mix (Ctrl/⌘ + R)',
+    id: 'app.rec', cls: 'tb-rec', html: '<i class="rec-dot" aria-hidden="true"></i><span>REC</span>', title: 'Record the mix',
     aria: 'Record the mix', onPress: () => toggleRecord(),
   });
   recBtn.el.append(recTime);

@@ -22,8 +22,9 @@ const PAD_LOOPS = [1 / 4, 1 / 2, 1, 2, 4, 8, 16, 32];
 const PAD_JUMPS = [-1, -2, -4, -8, 1, 2, 4, 8];
 const PAD_ROLLS = [1 / 16, 1 / 8, 1 / 4, 1 / 2, 1, 2, 4, 8];
 const PAD_MODES = [
-  { value: 'hotcue', label: 'Hot cue' }, { value: 'loop', label: 'Beat loop' }, { value: 'jump', label: 'Jump' },
-  { value: 'roll', label: 'Roll' }, { value: 'sampler', label: 'Sampler' },
+  { value: 'hotcue', label: 'Cues', title: 'Hot cues (Shift + pad deletes, right-click edits)' },
+  { value: 'loop', label: 'Loop', title: 'Beat loops' }, { value: 'jump', label: 'Jump', title: 'Beat jumps' },
+  { value: 'roll', label: 'Roll', title: 'Loop rolls (hold)' }, { value: 'sampler', label: 'Smpl', title: 'Sampler pads (current bank)' },
 ];
 
 export const fmtBeats = b => (b < 1 ? `1/${Math.round(1 / b)}` : String(b));
@@ -80,6 +81,10 @@ export function acceptDrops(el, index) {
     else if (e.dataTransfer.files?.length) bus.emit('deck:files-dropped', { deck: index, files: [...e.dataTransfer.files] });
   });
 }
+
+/** Whether deck `i` is on screen, without touching layout (reading offsetWidth per frame forces reflow). */
+const appEl = document.getElementById('app');
+export const deckVisible = i => appEl.dataset.view !== 'studio' && (i < 2 || appEl.dataset.decks !== '2');
 
 // Shift state for pads (Shift + pad = delete hot cue), shared by all decks.
 let shiftHeld = false;
@@ -279,7 +284,7 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
   const lit = (btn, on) => { if (btn._lit !== on) { btn._lit = on; btn.setOn(on); } };
   let padsSig = '', lastKeySig = '';
   onFrame(now => {
-    if (root.offsetWidth === 0) return; // hidden (2-deck mode or studio view)
+    if (!deckVisible(i)) return;
     const blink = (now % 1000) < 500;
     const pos = s.position;
     setClass(root, 'is-loaded', s.loaded);

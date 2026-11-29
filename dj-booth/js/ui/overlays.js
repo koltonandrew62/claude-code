@@ -13,21 +13,23 @@ let openMenuEl = null;
 
 // ------------------------------------------------------------------ saving files
 
-// claude.use() can resolve long after startup (or to null); never block on it.
-let downloads; // undefined = still asking, null = unavailable, object = capability
-const downloadsReady = (window.claude?.use
-  ? Promise.resolve().then(() => window.claude.use('downloads')).catch(() => null)
-  : Promise.resolve(undefined)).then(d => { downloads = d ?? (window.claude ? null : undefined); return downloads; });
+// claude.use() can resolve long after startup (or to null); never block on it. Asked lazily, once,
+// on the first save so a late-injected window.claude is still found.
+let downloads; // undefined = plain web server (link fallback), null = unavailable, object = capability
+let downloadsAsk = null;
+const downloadsReady = () => downloadsAsk || (downloadsAsk = (window.claude?.use
+  ? Promise.resolve().then(() => window.claude.use('downloads')).catch(() => null).then(d => { downloads = d || null; })
+  : Promise.resolve()));
 
 /** True when a file can be saved in this environment (false inside a viewer that refused downloads). */
 export async function canSave() {
-  await downloadsReady;
+  await downloadsReady();
   return downloads !== null;
 }
 
 /** Save a Blob as a file. Resolves true when saved, false when declined / impossible (with a toast). */
 export async function saveFile(filename, blob) {
-  await downloadsReady;
+  await downloadsReady();
   if (downloads) {
     try {
       await downloads.save({ filename, data: blob });

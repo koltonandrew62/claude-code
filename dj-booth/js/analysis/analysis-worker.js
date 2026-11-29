@@ -366,16 +366,20 @@ export async function analyzeSignal(mono, sampleRate, opts = {}) {
     for (let i = 0; i < F; i++) zm[i] = on[i] - mean;
     const fine = refineTempo(zm, R, coarse);
     bpm = fine.bpm;
-    bpmConfidence = Math.max(0, Math.min(1, fine.salience / (4 * sum) / 0.35));
+    bpmConfidence = Math.max(0, Math.min(1, fine.salience / (4 * sum) / 0.15));
     const r = Math.round(bpm);
     bpm = Math.abs(bpm - r) < 0.05 ? r : Math.round(bpm * 100) / 100;
     if (pause) await pause();
 
-    // --- beat phase: offset maximising an onset sum along the grid. Linear (not log) low-band flux makes
-    // the kick dominate, so off-beat bass lines and hats don't pull the grid half a beat out.
+    // --- beat phase: offset maximising an onset sum along the grid. Linear (not log) energy flux makes the
+    // kick dominate, so off-beat bass lines and hats don't pull the grid half a beat out. Full-band energy,
+    // not just the low band: a kick's pitch sweep reaches the low band tens of ms after its attack.
     const P = 60 * R / bpm, sm = new Float32Array(F), lin = new Float32Array(F);
     let linSum = 0;
-    for (let i = 1; i < F; i++) { const d = eLo[i] - eLo[i - 1]; if (d > 0) { lin[i] = d; linSum += d; } }
+    for (let i = 1; i < F; i++) {
+      const d = (eLo[i] + eMid[i] + eHi[i]) - (eLo[i - 1] + eMid[i - 1] + eHi[i - 1]);
+      if (d > 0) { lin[i] = d; linSum += d; }
+    }
     const kl = F / (linSum || 1), ko = 0.25 / (sum / F || 1);
     for (let i = 1; i < F - 1; i++) {
       sm[i] = 0.25 * (lin[i - 1] * kl + on[i - 1] * ko) + 0.5 * (lin[i] * kl + on[i] * ko) + 0.25 * (lin[i + 1] * kl + on[i + 1] * ko);
@@ -386,8 +390,16 @@ export async function analyzeSignal(mono, sampleRate, opts = {}) {
       for (let t = p; t < F - 2; t += P) s += at(sm, t);
       if (s > bestS) { bestS = s; bestP = p; }
     }
-    // Flux peaks one frame after the attack starts; the band filters add ~1 ms of delay.
-    const beat = 60 / bpm, t0 = (bestP - 0.5) * ONSET_HOP / sr;
+    // Energy flux finds the right beat but peaks while a long kick is still building up. Pull the grid onto
+    // the attack itself: the strongest log-flux alignment up to 90 ms earlier (less than a 16th at 165 BPM).
+    const early = Math.round(0.09 * R), late = Math.round(0.01 * R);
+    let attackP = bestP, attackS = -1;
+    for (let p = bestP - early; p <= bestP + late; p += 0.25) {
+      let s = 0;
+      for (let t = ((p % P) + P) % P; t < F - 2; t += P) s += at(on, t);
+      if (s > attackS * 1.02) { attackS = s; attackP = p; } // ties go to the earlier candidate
+    }
+    const beat = 60 / bpm, t0 = attackP * ONSET_HOP / sr;
 
     // --- downbeat: which of the 4 beat phases carries the most low-band energy (+ the first audible beat)
     let firstAudible = 0;
@@ -408,7 +420,9 @@ export async function analyzeSignal(mono, sampleRate, opts = {}) {
     const bar = 4 * beat;
     let d = t0 + down * beat;
     d -= Math.floor((d - (firstAudible - 0.25 * beat)) / bar) * bar;
+    if (d < 0 && d > -0.03) d = 0; // a downbeat right at the start (decoder padding can put it a hair early)
     while (d < 0) d += bar;
+    if (opts.debug) opts.debug({ t0, firstAudible, score, down, attackP, bestP });
     beatOffset = Math.round(d * 10000) / 10000;
   }
 

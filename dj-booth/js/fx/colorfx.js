@@ -28,6 +28,12 @@ export function glide(param, v, ctx, tau = 0.012, exact = false) {
   if (exact) param.setValueAtTime(v, t + tau * 9);
 }
 
+/**
+ * Extra delay Chromium gives a DelayNode that is part of a cycle (one render quantum).
+ * Feedback loops subtract it from their delayTime so repeats stay on the beat.
+ */
+export const cycleLatency = ctx => 128 / ctx.sampleRate;
+
 const noiseCache = new WeakMap();
 /** 2 s of stereo white noise (cached per context). */
 export function noiseBuffer(ctx) {
@@ -216,7 +222,7 @@ const TYPES = {
     tail: 12,
     mix: v => ({ dry: 1, send: Math.pow(Math.abs(v), 1.3), ret: 1 }),
     build(ctx) {
-      const input = ctx.createGain(), sum = ctx.createGain(), delay = ctx.createDelay(4);
+      const input = ctx.createGain(), sum = ctx.createGain(), delay = ctx.createDelay(4), q = cycleLatency(ctx);
       const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), sat = ctx.createWaveShaper(), fb = ctx.createGain();
       hp.type = 'highpass'; hp.frequency.value = 280; lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 1.2;
       sat.curve = softClipCurve(1.6);
@@ -225,7 +231,7 @@ const TYPES = {
       sat.connect(fb).connect(sum);
       let beats = 0.75, beatSec = 0.5, fbMax = 0.55;
       // slow glide: changing the time warbles the repeats like a tape echo instead of jumping
-      const setTime = () => glide(delay.delayTime, clamp(beats * beatSec, 0.02, 3.9), ctx, 0.12);
+      const setTime = () => glide(delay.delayTime, clamp(beats * beatSec, 0.02, 3.9) - q, ctx, 0.12);
       return {
         input, output: sat,
         apply(v) {

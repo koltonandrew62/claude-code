@@ -6,7 +6,7 @@
 // The Sequencer schedules with ctx.currentTime: a 25 ms timer fills a 100 ms
 // horizon. renderSteps() walks the same step logic through an OfflineAudioContext.
 
-import { playDrum, prepareDrum, velOf, INSTRUMENTS } from './drums.js';
+import { playDrum, prepareDrum, velOf, variationCount, INSTRUMENTS } from './drums.js';
 import { Synth } from './synth.js';
 import { songSteps } from './project.js';
 
@@ -17,7 +17,7 @@ export function createGraph(ctx, dest, project) {
   const comp = ctx.createDynamicsCompressor();
   // Gentle bus glue; it only catches peaks when many hits stack up.
   comp.threshold.value = -8; comp.ratio.value = 3; comp.knee.value = 6; comp.attack.value = 0.004; comp.release.value = 0.12;
-  const trim = ctx.createGain(); trim.gain.value = 0.62;  // undo the compressor's automatic make-up gain
+  const trim = ctx.createGain(); trim.gain.value = 0.85;  // undo the compressor's automatic make-up gain
   master.connect(comp).connect(trim).connect(dest);
   const drumBus = ctx.createGain(); drumBus.connect(master);
   const rows = INSTRUMENTS.map(() => {
@@ -44,7 +44,7 @@ export function createGraph(ctx, dest, project) {
         set(rows[i].g.gain, on ? r.vol * r.vol * 1.2 : 0);
         set(rows[i].pan.pan, r.pan);
       });
-      set(synthVol.gain, p.synth.vol * p.synth.vol * 1.4);
+      set(synthVol.gain, p.synth.vol * p.synth.vol * 2);
       set(master.gain, p.master);
       if (synth.preset.name !== p.synth.preset) synth.setPreset(p.synth.preset);
       if (!instant || !(ctx instanceof OfflineAudioContext)) warm(p);
@@ -58,8 +58,20 @@ export function createGraph(ctx, dest, project) {
       const g = ctx.createGain(); g.gain.value = row.vol * row.vol * 1.2;
       const pan = ctx.createStereoPanner(); pan.pan.value = row.pan;
       g.connect(pan).connect(audition);
-      playDrum(ctx, g, r, row, ctx.currentTime + 0.005, vel, state);
-      setTimeout(() => g.disconnect(), 4000);
+      // Wait briefly for the cached render so a freshly picked sound previews at its mix level.
+      const wait = new Promise(res => setTimeout(res, 60));
+      Promise.race([prepareDrum(r, row, ctx.sampleRate).catch(() => { }), wait])
+        .then(() => playDrum(ctx, g, r, row, ctx.currentTime + 0.003, vel, state));
+      setTimeout(() => g.disconnect(), 5000);
+    },
+    /** Pre-render every variation of every row in the background so ◀ ▶ browsing is instant. */
+    async warmAll(p) {
+      for (let r = 0; r < p.rows.length; r++) {
+        for (let v = 0; v < variationCount(r); v++) {
+          await prepareDrum(r, { ...p.rows[r], variation: v }, ctx.sampleRate).catch(() => { });
+          await new Promise(res => setTimeout(res, 0)); // stay out of the way of the UI
+        }
+      }
     },
   };
   graph.apply(project, true);

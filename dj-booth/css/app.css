@@ -240,3 +240,6 @@ select.inp { padding-right: 24px; }
   .keys-cols { grid-template-columns: 1fr; }
   .hint { bottom: 8px; font-size: var(--fs-xs); }
 }
+
+/* The library hint is about the MIX view. */
+#app[data-view="studio"] ~ #overlays .hint { display: none; }

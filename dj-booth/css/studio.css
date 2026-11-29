@@ -119,8 +119,9 @@
 .studio .st-select:focus-visible { outline: 1px solid var(--accent); }
 
 /* ---------------------------------------------------------------- keys */
-.studio .st-keys { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: var(--gap); }
+.studio .st-keys { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: var(--gap); flex: 1 0 auto; min-height: 250px; max-height: 420px; }
 .studio .st-synth { display: flex; flex-direction: column; gap: 6px; }
+.studio .st-synth .st-keyhint { margin-top: auto; padding-top: 6px; border-top: 1px solid var(--line); }
 .studio .st-synth .st-select { flex: 1; }
 .studio .st-knobrow { display: flex; gap: 2px; justify-content: space-between; padding: 4px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .studio .st-oct-val { min-width: 22px; text-align: center; color: var(--text-0); }
@@ -144,7 +145,7 @@
 .studio .st-playhead { position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: var(--text-0); opacity: 0; pointer-events: none; }
 .studio .st-playhead.is-on { opacity: .8; }
 
-.studio .st-piano { position: relative; height: 104px; touch-action: none; user-select: none; flex: none; }
+.studio .st-piano { position: relative; height: 104px; min-height: 104px; touch-action: none; user-select: none; flex: 1 1 104px; max-height: 170px; }
 .studio .st-key { position: absolute; top: 0; box-sizing: border-box; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; }
 .studio .st-key.white { height: 100%; background: linear-gradient(#d9dce2, #eef0f4 12%); border: 1px solid #0b0c0e; border-radius: 0 0 3px 3px; z-index: 1; }
 .studio .st-key.black { height: 62%; background: linear-gradient(#22252b, #0b0c0e); border: 1px solid #000; border-radius: 0 0 2px 2px; z-index: 2; }
@@ -182,6 +183,8 @@
 @media (max-width: 1100px) {
   .studio .st-main, .studio .st-keys { grid-template-columns: minmax(0, 1fr); }
   .studio .st-songlist { max-height: 160px; }
+  .studio .st-keys { max-height: none; flex: none; }
+  .studio .st-piano { flex: none; }
 }
 @media (max-width: 600px) {
   #studio.studio { padding: 4px; gap: 4px; }

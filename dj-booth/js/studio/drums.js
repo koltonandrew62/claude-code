@@ -209,17 +209,19 @@ const VOICES = {
 
 // ------------------------------------------------------------------ catalogue
 
+// peak: level each rendered hit is normalised to, so every variation of a row sits
+// at the same mix level and swapping sounds never jumps in volume.
 export const INSTRUMENTS = [
-  { id: 'kick', name: 'Kick', voice: 'kick', gm: 36 },
-  { id: 'snare', name: 'Snare', voice: 'snare', gm: 38 },
-  { id: 'clap', name: 'Clap', voice: 'clap', gm: 39 },
-  { id: 'chh', name: 'Closed Hat', short: 'C.Hat', voice: 'hat', gm: 42 },
-  { id: 'ohh', name: 'Open Hat', short: 'O.Hat', voice: 'hat', gm: 46 },
-  { id: 'perc', name: 'Perc', voice: 'perc', gm: 47 },
-  { id: 'rim', name: 'Rim', voice: 'perc', gm: 37 },
-  { id: 'tom', name: 'Tom', voice: 'tom', gm: 45 },
-  { id: 'shaker', name: 'Shaker', voice: 'shaker', gm: 70 },
-  { id: 'crash', name: 'Cymbal', voice: 'cymbal', gm: 49 },
+  { id: 'kick', name: 'Kick', voice: 'kick', gm: 36, peak: 1 },
+  { id: 'snare', name: 'Snare', voice: 'snare', gm: 38, peak: 0.8 },
+  { id: 'clap', name: 'Clap', voice: 'clap', gm: 39, peak: 0.75 },
+  { id: 'chh', name: 'Closed Hat', short: 'C.Hat', voice: 'hat', gm: 42, peak: 0.45 },
+  { id: 'ohh', name: 'Open Hat', short: 'O.Hat', voice: 'hat', gm: 46, peak: 0.45 },
+  { id: 'perc', name: 'Perc', voice: 'perc', gm: 47, peak: 0.6 },
+  { id: 'rim', name: 'Rim', voice: 'perc', gm: 37, peak: 0.55 },
+  { id: 'tom', name: 'Tom', voice: 'tom', gm: 45, peak: 0.75 },
+  { id: 'shaker', name: 'Shaker', voice: 'shaker', gm: 70, peak: 0.4 },
+  { id: 'crash', name: 'Cymbal', voice: 'cymbal', gm: 49, peak: 0.45 },
 ];
 
 export const VARIATIONS = {
@@ -361,7 +363,9 @@ export function prepareDrum(rowIndex, row, sampleRate) {
   c = { buffer: null };
   c.promise = octx.startRendering().then(full => {
     const d = full.getChannelData(0);
-    let end = d.length;
+    let end = d.length, pk = 0;
+    for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > pk) pk = a; }
+    if (pk > 1e-4) { const k = inst.peak / pk; for (let i = 0; i < d.length; i++) d[i] *= k; }
     while (end > 1 && Math.abs(d[end - 1]) < SILENCE) end--;
     const buf = new AudioBuffer({ length: Math.max(1, end), sampleRate, numberOfChannels: 1 });
     buf.copyToChannel(d.subarray(0, end), 0);

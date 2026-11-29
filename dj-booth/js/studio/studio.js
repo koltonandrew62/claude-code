@@ -245,6 +245,10 @@ export function mountStudio(root, engine, library) {
   buildPiano();
 
   const keysSection = h('div', { class: 'st-keys' }, synthPanel, h('div', { class: 'st-keys-right' }, rollPanel, piano));
+  const help = h('p', { class: 'st-hint st-keyhint' },
+    'Computer keys: A W S E D F T G Y H U J K play notes · Z / X octave · 1–8 kits · [ ] sounds · Space play · Ctrl+Z undo. ',
+    'Click a sound name to hear it, ◀ ▶ to swap it. Right-click or scroll a step for softer hits.');
+  synthPanel.append(help);
 
   // ---------- song chain + project
   const nameIn = h('input', { class: 'st-input', type: 'text', maxlength: '80', 'aria-label': 'Project name', value: project.name });
@@ -265,13 +269,9 @@ export function mountStudio(root, engine, library) {
       h('span', { class: 'st-lbl' }, 'Project'), nameIn,
       h('div', { class: 'st-group' }, newBtn.el, saveBtn.el, loadBtn.el, fileIn)));
 
-  const help = h('p', { class: 'st-hint st-keyhint' },
-    'Keys: A W S E D F T G Y H U J K play notes · Z / X octave · 1–8 kits · [ ] sounds · Space play · Ctrl+Z undo. ',
-    'Click a sound name to hear it, ◀ ▶ to swap it. Right-click or scroll a step for softer hits.');
-
   root.append(transport,
     h('div', { class: 'st-main' }, h('div', { class: 'st-drums' }, kitBar, grid), songPanel),
-    keysSection, help);
+    keysSection);
 
   // ================================================================== behaviour
 
@@ -775,6 +775,7 @@ export function mountStudio(root, engine, library) {
 
   // ================================================================== mount
   renderAll();
+  setTimeout(() => graph.warmAll(project), 1500);
   const api = {
     show() { if (shown) return; shown = true; renderAll(); },
     hide() {

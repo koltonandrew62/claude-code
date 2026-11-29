@@ -10,7 +10,7 @@
 import { bus } from '../core/bus.js';
 import { settings } from '../core/store.js';
 import { h, onFrame, clamp, HOTCUE_COLORS, DECK_COLORS } from '../core/util.js';
-import { acceptDrops } from './deck.js';
+import { acceptDrops, deckVisible } from './deck.js';
 
 const ZOOMS = [2, 4, 8, 16, 32];
 const TILE = 512;            // tile width in device pixels
@@ -155,7 +155,7 @@ export function mountWaves(root, engine) {
     });
 
     function draw() {
-      if (el.offsetWidth === 0) return; // lane hidden
+      if (!deckVisible(i)) return;
       if (!sized) {
         sized = true;
         dpr = window.devicePixelRatio || 1;
