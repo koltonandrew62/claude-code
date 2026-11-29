@@ -106,7 +106,7 @@ async function boot() {
   if (fxMod && ctx.beatFx) await step('Beat FX panel', () => fxMod.mountFxPanel($id('beatfx'), ctx.beatFx, engine));
   if (sampPanelMod && ctx.sampler) await step('Sampler panel', () => sampPanelMod.mountSampler($id('sampler'), ctx.sampler));
   if (browserMod && library) ctx.browser = await step('Library browser', () => browserMod.mountBrowser($id('browser'), library, engine));
-  if (studioMod) ctx.studio = await step('Studio', () => studioMod.mountStudio($id('studio'), engine, library));
+  if (studioMod) ctx.studio = await step('Studio', () => studioMod.mountStudio($id('studio'), engine, library, ctx.sampler));
   if (!library) $id('browser').append(h('div', { class: 'panel-missing' }, 'The music library is unavailable in this browser.'));
 
   wireEvents();
