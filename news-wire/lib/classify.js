@@ -1,7 +1,8 @@
+(function () {
 'use strict';
 // Tags each story with categories, stock tickers and a simple keyword-based tone.
 
-const { UNIVERSE } = require('./feeds');
+const { UNIVERSE } = typeof require === 'function' ? require('./feeds') : self.NW.feeds;
 
 // Company / index names -> ticker. Case-sensitive, whole-word matches.
 const NAMES = [
@@ -118,4 +119,7 @@ function buildKnownSet(watchlist) {
   return s;
 }
 
-module.exports = { enrich, extractTickers, buildKnownSet, tone };
+const api = { enrich, extractTickers, buildKnownSet, tone };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else (self.NW = self.NW || {}).classify = api;
+})();

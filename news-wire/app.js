@@ -78,7 +78,7 @@ function release() {
   feed.prepend(card(s, true));
   while (feed.children.length > MAX_CARDS) feed.lastChild.remove();
   $('empty').hidden = true;
-  if (isWatch(s)) alertWatch(s);
+  if (isWatch(s) && !document.hidden) alertWatch(s);
   updateCounts();
   return true;
 }
@@ -217,8 +217,9 @@ function updateCounts() {
   $('stReleased').textContent = S.shown.length.toLocaleString();
   $('stKnown').textContent = S.all.size.toLocaleString();
   const tenMin = Date.now() - 600e3;
-  S.arrivals = S.arrivals.filter((t) => t > tenMin);
-  $('stRate').textContent = S.arrivals.length.toLocaleString();
+  let recent = 0;
+  for (const st of S.all.values()) if (st.published > tenMin) recent++;
+  $('stRate').textContent = recent.toLocaleString();
 }
 
 function renderWatch() {
@@ -305,12 +306,16 @@ function alertWatch(s) {
 
 // ------------------------------------------------------------------ data in
 function addStories(list, initial) {
-  let added = 0;
+  let added = 0, alerted = 0;
   for (const s of list) {
     if (S.all.has(s.id)) continue;
     S.all.set(s.id, s);
     S.pending.add(s.id);
-    if (!initial) S.arrivals.push(Date.now());
+    if (!initial) {
+      S.arrivals.push(Date.now());
+      // Tab in the background: alert as soon as a watchlist story arrives (max 3 at once).
+      if (document.hidden && isWatch(s) && performance.now() > 60e3 && s.published > Date.now() - 30 * 60e3 && alerted++ < 3) alertWatch(s);
+    }
     added++;
   }
   if (S.pending.size > 4000) {
@@ -321,40 +326,38 @@ function addStories(list, initial) {
 }
 
 function connect() {
-  const es = new EventSource('/stream');
-  es.addEventListener('snapshot', (e) => {
-    const data = JSON.parse(e.data);
-    S.maxAgeMs = (data.config.maxAgeHours || 12) * 3600e3;
-    S.status = data.status;
-    const first = !S.gotSnapshot;
-    addStories(data.stories, true);
-    S.gotSnapshot = true;
-    if (first) {
-      // Fill the screen right away with the most recent few, oldest at the bottom.
+  const E = self.NewsEngine;
+  S.maxAgeMs = E.config.maxAgeHours * 3600e3;
+  E.on('stories', (list) => {
+    addStories(list, !S.gotSnapshot);
+    if (!S.gotSnapshot || !S.shown.length) {
+      // First stories in: fill the screen right away, then start the 1-every-N-seconds release.
+      S.gotSnapshot = true;
       rerender();
       S.nextAt = Date.now() + S.interval;
+      renderWatch(); renderTrending();
     }
-    renderStatus(); renderWatch(); renderTrending(); updateCounts();
+    updateCounts();
   });
-  es.addEventListener('stories', (e) => { addStories(JSON.parse(e.data), false); updateCounts(); });
-  es.addEventListener('status', (e) => { S.status = JSON.parse(e.data); renderStatus(); });
-  es.onopen = () => { S.connected = true; setLive(); syncWatch(); };
-  es.onerror = () => { S.connected = false; setLive(); };
+  E.on('status', (st) => { S.status = st; renderStatus(); renderTrending(); renderWatch(); });
+  E.start(S.watch);
+  S.connected = navigator.onLine;
+  addEventListener('online', () => { S.connected = true; setLive(); });
+  addEventListener('offline', () => { S.connected = false; setLive(); });
+  setLive();
 }
 
 function setLive() {
   const live = $('liveText');
   live.className = !S.connected ? 'off' : S.paused ? 'paused' : 'on';
-  live.textContent = !S.connected ? 'reconnecting…' : S.paused ? 'paused' : 'on the air';
+  live.textContent = !S.connected ? 'offline, waiting for internet…' : S.paused ? 'paused' : 'on the air';
 }
 
 // ------------------------------------------------------------------ controls
 function setQuery(q) { $('q').value = q; S.q = q.trim(); rerender(); S.nextAt = Math.min(S.nextAt, Date.now() + 400); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 
 function saveWatch() { save('nw.watchlist', S.watch); renderWatch(); rerender(); syncWatch(); }
-function syncWatch() {
-  fetch('/api/watchlist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tickers: S.watch }) }).catch(() => {});
-}
+function syncWatch() { self.NewsEngine.setWatchlist(S.watch); }
 
 function togglePause() {
   S.paused = !S.paused;
@@ -406,6 +409,7 @@ function init() {
   };
   $('watchOnly').checked = S.watchOnly;
   $('watchOnly').onchange = (e) => { S.watchOnly = e.target.checked; save('nw.watchOnly', S.watchOnly); rerender(); };
+  $('q').form.onsubmit = (e) => e.preventDefault();
   let qTimer;
   $('q').oninput = (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { S.q = e.target.value.trim(); rerender(); }, 150); };
   $('addForm').onsubmit = (e) => {

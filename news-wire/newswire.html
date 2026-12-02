@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The NewsWire</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23fdfbf4'/><text x='16' y='25' font-family='Georgia' font-size='26' font-weight='bold' text-anchor='middle'>N</text></svg>">
+  <link rel="icon" href="icons/icon32.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -44,7 +44,7 @@
 
   <div class="layout">
     <main>
-      <form class="searchrow" onsubmit="return false">
+      <form class="searchrow">
         <label for="q">Search:</label>
         <input id="q" type="search" placeholder="words, a source, or $TICKER" autocomplete="off">
         <small>(press / to search, space to pause)</small>
@@ -74,7 +74,7 @@
         <table class="stats">
           <tr><td>Stories shown</td><td id="stReleased">0</td></tr>
           <tr><td>Stories collected</td><td id="stKnown">0</td></tr>
-          <tr><td>New in last 10 min</td><td id="stRate">0</td></tr>
+          <tr><td>Published in last 10 min</td><td id="stRate">0</td></tr>
           <tr><td>Sources working</td><td id="stSources">0/0</td></tr>
         </table>
       </div>
@@ -92,6 +92,10 @@
     Headlines link to the original publishers. Bullish/bearish marks are a rough keyword guess, not advice.
   </footer>
 </div>
+<script src="lib/feeds.js"></script>
+<script src="lib/rss.js"></script>
+<script src="lib/classify.js"></script>
+<script src="engine.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

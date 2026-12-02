@@ -1,3 +1,4 @@
+(function () {
 'use strict';
 // Every news source NewsWire polls. Add or remove lines freely.
 // category: default bucket for the feed (stories are also auto-tagged by keywords).
@@ -105,13 +106,6 @@ const FEEDS = [
   { name: 'Decrypt', url: 'https://decrypt.co/feed', category: 'crypto', every: 240 },
 ];
 
-// SEC EDGAR live 8-K filings (material company events). SEC requires a contact in the User-Agent,
-// so this feed is only enabled when you set SEC_USER_AGENT="Your Name your@email.com".
-if (process.env.SEC_USER_AGENT) {
-  FEEDS.push({ name: 'SEC EDGAR 8-K filings', url: 'https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=8-K&company=&dateb=&owner=include&start=0&count=100&output=atom',
-    category: 'markets', every: 120, headers: { 'User-Agent': process.env.SEC_USER_AGENT } });
-}
-
 // Stock universe swept continuously via Yahoo Finance per-ticker headline feeds (batched).
 // Your watchlist tickers get their own dedicated, faster feeds on top of this.
 const UNIVERSE = (
@@ -145,4 +139,7 @@ function watchlistFeeds(ticker) {
   ];
 }
 
-module.exports = { FEEDS, UNIVERSE, universeFeeds, watchlistFeeds };
+const api = { FEEDS, UNIVERSE, universeFeeds, watchlistFeeds };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else (self.NW = self.NW || {}).feeds = api;
+})();

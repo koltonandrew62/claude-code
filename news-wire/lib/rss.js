@@ -1,3 +1,4 @@
+(function () {
 'use strict';
 // Minimal, dependency-free RSS 2.0 / Atom parser. Good enough for news feeds.
 
@@ -81,4 +82,7 @@ function parseFeed(xml) {
   return out;
 }
 
-module.exports = { parseFeed, clean, decodeEntities };
+const api = { parseFeed, clean, decodeEntities };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else (self.NW = self.NW || {}).rss = api;
+})();
