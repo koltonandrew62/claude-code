@@ -123,6 +123,14 @@ class ExecutionConfig:
     # (simple put-skew model). 0 disables skew.
     put_skew: float = 0.0
     call_skew: float = 0.0
+    # Liquidity. A 0DTE strike can't absorb unlimited size at the quoted
+    # price: the first `impact_free_contracts` fill at the modeled bid/ask,
+    # and each further 100 contracts costs `size_slippage_per_100` more per
+    # share, on both the buy and the sell. Orders are capped at
+    # `max_contracts_per_order`.
+    max_contracts_per_order: int = 500
+    impact_free_contracts: int = 100
+    size_slippage_per_100: float = 0.01
 
 
 @dataclass

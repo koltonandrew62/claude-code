@@ -19,6 +19,8 @@ How a trade is simulated
 * Every position is closed at the open of the first bar that runs past the
   flatten time (15:45 ET; 12:45 ET on 13:00 early-close days), or at the
   open of the day's last bar, so nothing is held into the close or overnight.
+* Orders are capped at 500 contracts; past 100 contracts each further 100
+  cost $0.01 a share more on the buy and on the sell (liquidity).
 * If two stops trigger in the same bar (e.g. the $50 ratchet and the
   initial % stop), the higher one fills: a falling price reaches it first.
 """
@@ -38,7 +40,7 @@ from .data import interval_minutes
 from .indicators import build_features
 from .options_math import bs_price, bs_delta, years_to_expiry, iv_for_strike
 from .risk import RiskManager
-from .sizing import round_price, size_order, tier_for_premium
+from .sizing import round_price, size_impact, size_order, tier_for_premium
 from .strategies.base import Strategy
 
 CLOSE_MIN = 16 * 60
@@ -253,6 +255,8 @@ def run_backtest(
 
     def close(i_time, px, S_now, reason):
         nonlocal pos
+        # Selling size pushes the bid down (see ExecutionConfig liquidity).
+        px = max(round_price(px - size_impact(pos.contracts, exe)), 0.0)
         proceeds = px * 100 * pos.contracts - _fees(pos.contracts, exe)
         trades.append(
             Trade(pos.entry_time, i_time, pos.direction, pos.strike, pos.contracts, pos.tier, pos.entry_px, px,
@@ -296,6 +300,7 @@ def run_backtest(
                 pick = pick_contract(pending_entry, o[i], m_open, iv, pricer, cfg, strategy.tier_order, risk, strategy)
                 if pick is not None:
                     K, a, dsz = pick
+                    a = dsz.premium if dsz.premium is not None else a
                     pos = Position(pending_entry, K, dsz.contracts, dsz.tier.name, ts, a, dsz.cost, o[i], pend_tgt, pend_stp)
                     risk.on_open(dsz.cost)
         pending_entry = 0

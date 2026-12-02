@@ -26,6 +26,27 @@ class SizeDecision:
     tier: PremiumTier | None
     cost: float  # premium paid + entry fees, dollars
     reason: str
+    premium: float | None = None  # fill price per share, size impact included
+
+
+def size_impact(n: int, execution: ExecutionConfig) -> float:
+    """Extra price per share, per side, for an order of n contracts."""
+    extra = max(n - execution.impact_free_contracts, 0)
+    return execution.size_slippage_per_100 * extra / 100.0
+
+
+def _fit(n: int, premium: float, budget: float, execution: ExecutionConfig) -> tuple[int, float, float]:
+    """Largest count <= n (and <= the order cap) whose cost, size impact
+    included, fits the budget. Returns (n, fill premium, cost)."""
+    n = min(n, execution.max_contracts_per_order)
+    fee = execution.commission_per_contract + execution.fees_per_contract
+    while n >= 1:
+        px = round_price(premium + size_impact(n, execution))
+        cost = n * (px * 100 + fee)
+        if cost <= budget + 1e-9:
+            return n, px, cost
+        n -= 1
+    return 0, round_price(premium), 0.0
 
 
 def size_order(
@@ -55,10 +76,11 @@ def size_order(
             return SizeDecision(0, None, 0.0, f"premium {premium:.2f} outside {lo:.2f}-{hi:.2f}")
         budget = min(risk.risk_fraction * equity, cap)
         n = math.floor(budget / per_contract) if budget > 0 else 0
+        n, px, cost = _fit(n, premium, budget, execution)
         t = PremiumTier("fraction", lo, hi, max(n, 0))
         if n < 1:
             return SizeDecision(0, t, 0.0, f"one contract at {premium:.2f} exceeds the ${budget:.0f} budget")
-        return SizeDecision(n, t, n * per_contract, "ok")
+        return SizeDecision(n, t, cost, "ok", px)
 
     tier = tier_for_premium(premium, tiers)
     if tier is None:
@@ -70,4 +92,7 @@ def size_order(
         if risk.on_cap_exceeded == "skip" or max_by_cap < 1:
             return SizeDecision(0, tier, 0.0, f"{n}x at {premium:.2f} breaks the capital cap (${cap:.0f} free)")
         n = max_by_cap
-    return SizeDecision(n, tier, n * per_contract, "ok")
+    n, px, cost = _fit(n, premium, max(cap, 0.0), execution)
+    if n < 1:
+        return SizeDecision(0, tier, 0.0, f"{premium:.2f} with size impact breaks the capital cap")
+    return SizeDecision(n, tier, cost, "ok", px)
