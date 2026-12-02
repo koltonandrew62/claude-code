@@ -161,9 +161,10 @@ position and exits.
    the same command with `--live` added, then type
    `TRADE LIVE`. Anything else quits without sending an order.
 
-### How the equity floor works (hard rule)
+### How the equity floor works (hard rule: 25% maximum drawdown)
 
-Equity may never fall below **max($950, 50% of the account's highest value)**.
+Equity may never fall below **max($950, 75% of the account's highest value)**,
+so the account can never end more than 25% below its high.
 Before every entry the bot computes
 
     room = equity - open options (at market, or cost if higher) - stock/funds
@@ -172,11 +173,19 @@ Before every entry the bot computes
 and the new trade's premium plus fees both ways must fit in `room`. Bets
 shrink as equity nears the floor and stop when one contract no longer fits.
 
-* $1,500 account, high $1,500: floor = max($950, $750) = **$950**, room **$550**.
-* Account grows to a $4,000 high: floor = max($950, $2,000) = **$2,000**. It
+* $1,500 account, high $1,500: floor = max($950, $1,125) = **$1,125**, room **$375**.
+* Account grows to a $4,000 high: floor = max($950, $3,000) = **$3,000**. It
   never goes back down, even if the account later falls.
+* **When the account is about 25% below its high the bot stops opening
+  trades**: no contract fits the room left. That is the drawdown limit
+  working. Review what happened before you reset the high with
+  `--equity-peak <today's value>` (which lowers the floor).
 * The high is only raised from Schwab's real balances while flat, and is
   saved in `logs/equity_peak.json` (`--equity-peak` sets it by hand).
+* **Bet size (bet ramp):** each trade spends at most 15% of the account at
+  $1,500 or less, rising the same step per doubling to 25% from $10,000
+  ($3,000 -> 18.7%, $6,000 -> 22.3%). Smaller if the floor room, settled
+  cash or the loss-streak brake say so.
 * Entry orders are never stacked: before each entry the bot reads today's
   orders at Schwab; an older BUY order still working (unconfirmed cancel,
   lost connection, a crashed earlier run) is cancelled and that signal is

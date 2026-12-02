@@ -82,6 +82,22 @@ class RiskConfig:
     risk_fraction: float = 0.20
     fraction_min_premium: float = 0.30
     fraction_max_premium: float = 8.00
+    # BET-SIZE RAMP (owner's rule, 2026-12-02: "bet 15% -> 25% of the account
+    # as it grows"). RULE, "fraction" sizing only: a trade may spend at most
+    #     ramp(equity) = bet_ramp_min + (bet_ramp_max - bet_ramp_min) x t,
+    #     t = clip(log(equity / bet_ramp_from) / log(bet_ramp_to / bet_ramp_from), 0, 1)
+    # of current equity, on top of risk_fraction, max_capital_pct, settled
+    # cash and the equity floor (the smallest wins). Defaults: 15% at $1,500
+    # or less, rising the same step for every doubling, 25% from $10,000 up:
+    #     $1,500 -> 15%   $3,000 -> 18.7%   $6,000 -> 22.3%   $10,000+ -> 25%
+    # Why: a small account stays small-bet while it proves the edge; bets grow
+    # only as profits do. bet_ramp_min=None turns the ramp off (research).
+    # Strategies cannot override it. Allowed: 0 < min <= max <= 0.50,
+    # 0 < bet_ramp_from < bet_ramp_to.
+    bet_ramp_min: float | None = 0.15
+    bet_ramp_max: float = 0.25
+    bet_ramp_from: float = 1500.0
+    bet_ramp_to: float = 10_000.0
     # DAILY LOSS STOP. RULE: no new entries for the rest of the day once
     #     equity <= day-start equity - daily loss limit, where
     #     daily loss limit = min(daily_max_loss_pct x day-start equity,
@@ -118,19 +134,22 @@ class RiskConfig:
     loss_streak_halve: int | None = 3
     loss_streak_stop: int | None = 5
     loss_streak_size_mult: float = 0.5
-    # EQUITY FLOOR (owner's HARD RULE, 2026-12-02). RULE:
+    # EQUITY FLOOR = MAX DRAWDOWN (owner's HARD RULE, 2026-12-02: "max
+    # drawdown 15-25%", set to 25%). RULE:
     #     floor = max(equity_floor, floor_peak_fraction x highest equity)
     # where the highest equity is measured only while no position is open.
     # Every order is sized so that even if it AND every open option went to
     # zero (premium lost, selling fees paid), equity would still be at least
     # the floor. Bets shrink automatically as equity nears the floor, and no
     # new trade opens once a single contract no longer fits. Defaults $950
-    # and 0.50 (never more than 50% below the account's high). Strategies
+    # and 0.75 (never more than 25% below the account's high): at $1,500 the
+    # floor is $1,125 and all open trades together may lose at most $375; at
+    # a $4,000 high the floor is $3,000. Strategies
     # cannot override either. equity_floor=None turns the floor off (research
     # only); floor_peak_fraction=None keeps it fixed at $950. Allowed:
     # equity_floor >= 0 and below starting_equity; floor_peak_fraction 0-1.
     equity_floor: float | None = 950.0
-    floor_peak_fraction: float | None = 0.50
+    floor_peak_fraction: float | None = 0.75
     # Broker rules for a small account:
     #   "cash"   - (default) no pattern-day-trader limit, but each purchase
     #              must be paid with settled cash; option sale proceeds settle
@@ -152,6 +171,18 @@ class RiskConfig:
     last_entry_time: time = time(15, 15)
     flatten_time: time = time(15, 45)
 
+    def bet_ramp(self, equity: float) -> float | None:
+        """Most a "fraction" trade may spend, as a share of equity (the
+        bet-size ramp above); None when the ramp is off."""
+        if self.bet_ramp_min is None:
+            return None
+        lo, hi = float(self.bet_ramp_min), float(self.bet_ramp_max)
+        a, b = float(self.bet_ramp_from), float(self.bet_ramp_to)
+        if not (equity > 0 and 0 < a < b):
+            return lo
+        t = min(max(math.log(equity / a) / math.log(b / a), 0.0), 1.0)
+        return lo + (hi - lo) * t
+
     def problems(self) -> list[str]:
         """Plain-English list of impossible or dangerous settings ([] = ok)."""
         p: list[str] = []
@@ -171,6 +202,15 @@ class RiskConfig:
         if v is None or not 0.01 <= v <= 0.50:
             p.append("risk_fraction must be between 0.01 and 0.50 of equity "
                      f"(owner's rule: at most 50% per trade); got {self.risk_fraction!r}")
+        if self.bet_ramp_min is not None:
+            lo, hi = num("bet_ramp_min"), num("bet_ramp_max")
+            if lo is None or hi is None or not 0 < lo <= hi <= 0.50:
+                p.append("bet ramp must satisfy 0 < bet_ramp_min <= bet_ramp_max <= 0.50 of equity "
+                         f"(got {self.bet_ramp_min!r} -> {self.bet_ramp_max!r})")
+            a, b = num("bet_ramp_from"), num("bet_ramp_to")
+            if a is None or b is None or not 0 < a < b:
+                p.append("bet ramp equities must satisfy 0 < bet_ramp_from < bet_ramp_to "
+                         f"(got ${self.bet_ramp_from!r} -> ${self.bet_ramp_to!r})")
         if self.on_cap_exceeded not in ("reduce", "skip"):
             p.append(f"on_cap_exceeded must be 'reduce' or 'skip' (got {self.on_cap_exceeded!r})")
         if self.sizing_mode not in ("tiers", "fraction"):

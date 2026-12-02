@@ -14,7 +14,7 @@ from bot.sizing import size_impact, size_order  # noqa: E402
 
 def _fraction(equity, premium, **exe):
     risk = RiskConfig(sizing_mode="fraction", risk_fraction=0.5, max_capital_pct=0.5,
-                      fraction_min_premium=0.3, fraction_max_premium=20.0)
+                      fraction_min_premium=0.3, fraction_max_premium=20.0, bet_ramp_min=None)
     return size_order(premium, equity, 0.0, DEFAULT_TIERS, risk, ExecutionConfig(**exe))
 
 
@@ -115,6 +115,8 @@ def _one_trade(strategy, equity=100_000.0):
     day = bars.index[0].date().isoformat()
     cfg = BotConfig()
     cfg.risk.starting_equity = equity
+    # these tests are about size_frac / strike_k, not the owner's ramp or 25% floor
+    cfg.risk.bet_ramp_min, cfg.risk.floor_peak_fraction = None, 0.5
     r = run_backtest(bars, load_daily("QQQ"), load_vol_index("VXN"), strategy, cfg, day, day)
     return r.trades.iloc[0] if len(r.trades) else None
 

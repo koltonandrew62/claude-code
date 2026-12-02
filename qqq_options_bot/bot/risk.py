@@ -155,9 +155,18 @@ class RiskManager:
         equity. None when the brake is off."""
         if not self.streak_braked():
             return None
+        return max(self.cfg.loss_streak_size_mult * self.bet_fraction() * self.s.equity, 0.0)
+
+    def bet_fraction(self) -> float:
+        """Largest share of equity one new trade may spend before cash, the
+        floor and the loss-streak brake: min(risk_fraction, max_capital_pct,
+        the bet-size ramp) in "fraction" sizing, else max_capital_pct."""
         c = self.cfg
-        frac = min(c.risk_fraction, c.max_capital_pct) if c.sizing_mode == "fraction" else c.max_capital_pct
-        return max(c.loss_streak_size_mult * frac * self.s.equity, 0.0)
+        if c.sizing_mode != "fraction":
+            return c.max_capital_pct
+        frac = min(c.risk_fraction, c.max_capital_pct)
+        ramp = c.bet_ramp(self.s.equity)
+        return frac if ramp is None else min(frac, ramp)
 
     # ------------------------------------------------- daily loss stop
     def daily_loss_limit(self) -> float | None:
@@ -249,9 +258,13 @@ class RiskManager:
             out.append(f"Equity floor ${floor:,.2f} = max(${c.equity_floor:,.2f}, {frac:.0%} of the high "
                        f"${s.peak_equity:,.2f}); a new order may lose at most ${max(room, 0.0):,.2f}.")
         if c.sizing_mode == "fraction":
-            out.append(f"Sizing: up to {min(c.risk_fraction, c.max_capital_pct):.0%} of equity per trade "
-                       f"(${min(c.risk_fraction, c.max_capital_pct) * s.equity:,.2f}) on premiums "
+            f = self.bet_fraction()
+            out.append(f"Sizing: up to {f:.1%} of equity per trade (${f * s.equity:,.2f}) on premiums "
                        f"${c.fraction_min_premium:.2f}-${c.fraction_max_premium:.2f}.")
+            if c.bet_ramp_min is not None:
+                out.append(f"Bet ramp: {c.bet_ramp_min:.0%} of equity at ${c.bet_ramp_from:,.0f} or less, rising "
+                           f"with each doubling to {c.bet_ramp_max:.0%} from ${c.bet_ramp_to:,.0f}; "
+                           f"now {c.bet_ramp(s.equity):.1%}.")
         else:
             out.append("Sizing: premium tiers (contracts by option price).")
         out.append(f"Capital cap: open positions <= {c.max_capital_pct:.0%} of equity "

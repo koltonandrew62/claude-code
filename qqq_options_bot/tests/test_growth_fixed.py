@@ -34,6 +34,23 @@ def _full():
     return s, s.generate(_data()[3])
 
 
+def _research():
+    """The rules before the owner's 25% drawdown floor and bet ramp (floor
+    at 50% of the high, Kelly sizing): many more trades, so the mechanics
+    (labels, rule 10, account_start) can be checked on a big sample."""
+    from bot.config import BotConfig
+
+    cfg = BotConfig()
+    cfg.risk.floor_peak_fraction, cfg.risk.bet_ramp_min = 0.5, None
+    return cfg
+
+
+@lru_cache(maxsize=1)
+def _full_research():
+    s = GrowthFixed(config=_research())
+    return s, s.generate(_data()[3])
+
+
 def test_no_argument_constructor_and_limits():
     s = GrowthFixed()
     assert isinstance(s, Strategy)
@@ -72,13 +89,13 @@ def test_labels_are_the_engine_trade():
     from bot.config import BotConfig
 
     bars, daily, vxn, f = _data()
-    s, sig = _full()
+    s, sig = _full_research()
 
     class Frozen(GrowthFixed):
         def generate(self, ff):
             return sig.loc[ff.index]
 
-    cfg = BotConfig()
+    cfg = _research()
     cfg.execution.iv_multiplier, cfg.execution.slippage = 1.0, 0.03
     tr = run_backtest(bars, daily, vxn, Frozen(), cfg, "2024-01-04", "2026-12-01", features=f).trades
     T = s.table
@@ -166,15 +183,18 @@ def test_fee_and_flatten_change_the_labels():
 
 # ------------------------------------------------------- small-account rule
 def test_every_signal_buys_one_contract_within_the_floor():
-    """Each emitted signal's strike: one contract of bet x paper equity buys it
-    and premium + 2 fees fit above max(equity_floor, 0.5 x paper peak)."""
+    """Owner's rules: each emitted signal bets the ramp's share of the paper
+    equity (15% at $1,500 -> 25% at $10,000), one contract of that buys its
+    strike, and premium + 2 fees fit above max($950, 75% x paper peak)."""
     from bot.backtest import OptionPricer
     from bot.config import ExecutionConfig
 
     f = _data()[3]
     s, sig = _full()
     T = s.table[s.table["traded"]]
-    assert len(T) >= 20
+    assert len(T) >= 10
+    rc = s.config.risk
+    assert rc.floor_peak_fraction == 0.75 and rc.bet_ramp_min == 0.15
     pr = OptionPricer(ExecutionConfig(iv_multiplier=1.0, slippage=0.03))
     close, iv = f["close"].to_numpy(float), f["vix_prev"].to_numpy(float)
     mod = (f.index.hour * 60 + f.index.minute).to_numpy()
@@ -183,8 +203,10 @@ def test_every_signal_buys_one_contract_within_the_floor():
         K = GrowthFixed._strike(close[i], int(t["strike_k"]), call, s.inc)
         ask = pr.ask(close[i], K, float(16 * 60 - mod[i] - 60), iv[i], call)
         assert s.band[0] <= ask <= s.band[1]
+        assert t["bet"] == pytest.approx(rc.bet_ramp(t["paper_equity"]))
+        assert 0.15 - 1e-12 <= t["bet"] <= 0.25 + 1e-12
         assert ask * 100 + s.fee <= t["bet"] * t["paper_equity"] + 1e-9
-        assert ask * 100 + 2 * s.fee <= t["paper_equity"] - max(950.0, 0.5 * t["paper_peak"]) + 1e-9
+        assert ask * 100 + 2 * s.fee <= t["paper_equity"] - max(950.0, 0.75 * t["paper_peak"]) + 1e-9
         assert t["strike_k"] >= t["k_model"]  # never deeper than the model's depth
     # signals with a bet but no affordable strike are dropped, never emitted tiny
     on = sig["signal"].to_numpy() != 0
@@ -204,8 +226,10 @@ def test_account_below_the_floor_emits_nothing():
 
 def test_small_account_still_trades_after_mid_2025():
     """The judge's defect: a $1,500 account picked strikes it could not buy and
-    stopped trading. The paper account now steps toward the money instead."""
-    s, sig = _full()
+    stopped trading. The paper account now steps toward the money instead.
+    (Research rules; under the owner's 25% floor the account stops once it
+    is ~25% below its high, by design.)"""
+    s, sig = _full_research()
     on = sig.index[sig["signal"].to_numpy() != 0]
     assert (on >= pd.Timestamp("2025-07-01", tz=on.tz)).sum() >= 3
 
@@ -229,7 +253,7 @@ def test_account_start_restarts_the_paper_account():
     starting_equity that day, so strikes are sized for $1,500, not for the
     paper account grown since 2024 (which made late starts never trade)."""
     f = _data()[3]
-    s = GrowthFixed({"account_start": "2025-07-01"})
+    s = GrowthFixed({"account_start": "2025-07-01"}, config=_research())
     sig = s.generate(f)
     T = s.table
     after = T[T["date"] >= pd.Timestamp("2025-07-01")]
@@ -237,7 +261,7 @@ def test_account_start_restarts_the_paper_account():
     assert after["paper_peak"].iloc[0] == pytest.approx(1500.0)
     assert after["traded"].sum() >= 1
     # before the start nothing changes
-    _, full = _full()
+    _, full = _full_research()
     pre = np.asarray(f.index < pd.Timestamp("2025-07-01", tz=f.index.tz))
     np.testing.assert_array_equal(sig["signal"].to_numpy()[pre], full["signal"].to_numpy()[pre])
 
@@ -253,7 +277,7 @@ def test_account_start_list_restarts_on_each_date_and_late_month_is_affordable()
 
     bars, daily, vxn, f = _data()
     starts = ["2026-09-01", "2026-10-01"]
-    s = GrowthFixed({"account_start": starts})
+    s = GrowthFixed({"account_start": starts}, config=_research())
     s.generate(f)
     T = s.table
     for d in starts:
@@ -261,9 +285,9 @@ def test_account_start_list_restarts_on_each_date_and_late_month_is_affordable()
         assert first["paper_equity"] == pytest.approx(1500.0)
         assert first["paper_peak"] == pytest.approx(1500.0)
     # one date == a one-element list
-    s1 = GrowthFixed({"account_start": "2026-10-01"})
-    r1 = run_backtest(bars, daily, vxn, s1, BotConfig(), "2026-10-01", "2026-10-31", features=f)
-    s2 = GrowthFixed({"account_start": ["2026-10-01"]})
+    s1 = GrowthFixed({"account_start": "2026-10-01"}, config=_research())
+    r1 = run_backtest(bars, daily, vxn, s1, _research(), "2026-10-01", "2026-10-31", features=f)
+    s2 = GrowthFixed({"account_start": ["2026-10-01"]}, config=_research())
     s2.generate(f)
     np.testing.assert_array_equal(s1.table["bet"].to_numpy(), s2.table["bet"].to_numpy())
     # every signal emitted in the month: one contract fits bet x $1,500
@@ -279,7 +303,7 @@ def test_account_start_list_restarts_on_each_date_and_late_month_is_affordable()
         assert ask * 100 + s1.fee <= t["bet"] * 1500.0 + 1e-9
     assert int(r1.metrics.get("trades", 0)) >= 1
     # the default (data-start) paper account has grown well past $1,500 by then
-    s0, _ = _full()
+    s0, _ = _full_research()
     late = s0.table[s0.table["date"] >= pd.Timestamp("2026-10-01")]
     assert late["paper_equity"].iloc[0] > 1500.0
 

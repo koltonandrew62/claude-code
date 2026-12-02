@@ -33,10 +33,14 @@ RULEBOOK (every rule the strategy applies; parameter names in brackets)
    by predictive log-likelihood. A candidate on day D trades only if its
    predicted ROI > 0, fitted on labels dated before D. Why: a setup switches
    itself off when its edge decays and back on when it recovers.
-7. Size. size_frac = [kelly_mult = 0.5] x mean / second moment of predicted
-   ROI (half Kelly, parameter uncertainty included), capped at [max_bet =
-   0.5], the owner's per-trade limit. Why: small or uncertain edges get small
-   bets; half Kelly keeps ~3/4 of the growth at 1/4 of the variance.
+7. Size. [sizing = "ramp"] (default, the owner's rule): every trade that
+   passes the gate bets RiskConfig.bet_ramp(equity) of the account - 15% at
+   $1,500 or less, rising with each doubling to 25% from $10,000 (see
+   bot/config.py) - capped at [max_bet = 0.5]. The engine applies the same
+   ramp to the real account's equity. [sizing = "kelly"]: size_frac =
+   [kelly_mult = 0.5] x mean / second moment of predicted ROI (half Kelly).
+   Either way the Kelly bet must be > 0 (rule 6's gate) to trade. Why: bets
+   grow only as profits do, and the 25% drawdown floor caps the damage.
 8. Strike. strike_k = -round(depth x hourly implied s.d. in $ /
    ExecutionConfig.strike_increment), depth from [depths] (implied s.d. in
    the money) chosen walk-forward (rule 9). Why: a constant depth in s.d.
@@ -53,8 +57,10 @@ RULEBOOK (every rule the strategy applies; parameter names in brackets)
    From the rule-8 strike it steps toward the money (never shallower than one
    strike in the money) and keeps the deepest strike whose ask is inside the
    premium band and for which (a) ask x 100 + fee <= size_frac x equity (one
-   contract affordable) and (b) ask x 100 + 2 x fee <= equity - max(
-   RiskConfig.equity_floor, floor_peak_fraction x paper peak). If none fits,
+   contract affordable; size_frac from rule 7 at the paper equity) and (b)
+   ask x 100 + 2 x fee <= equity - max(RiskConfig.equity_floor,
+   floor_peak_fraction x paper peak) (default: 75% of the high, the owner's
+   25% maximum drawdown). If none fits,
    no signal is emitted. Why: a signal that cannot buy one contract is noise
    (and would still close an open trade as an "opposite" signal).
 11. Exits. QQQ stop at the impulse bar's open [u_stop; use_underlying_levels]
@@ -82,6 +88,14 @@ test_growth_fixed.py regenerates the signals from truncated data.
 Live use: generate() learns from every candidate in the data it is given, so
 it needs the full 1h history (2024 on), not a 30-day window, to match the
 backtest; run with --apply-strategy-overrides so size_frac is used.
+
+Owner's rules in force (bot/config.py): equity floor max($950, 75% of the
+high) = 25% maximum drawdown, and the 15% -> 25% bet ramp. Under them a
+$1,500 account can only afford the strikes rule 10 allows while the room
+above the floor covers one contract; about 25% below its high it stops
+trading until the owner resets the high. In the 2024-2026 backtest it
+traded ~20 times, all before May 2025; a fresh $1,500 account started
+after mid-2025 makes no trades (no affordable strike with an edge).
 
 Known limits (judge's review, still open): the result rests on few trades
 (~50-70 over 2024-2026, top-5 trades > 100% of profit); the after-2025-08
@@ -125,11 +139,15 @@ DEFAULTS = dict(
     depths=(0.5, 1.0, 1.5, 2.0, 2.5, 3.0),  # strike depth, hourly implied s.d. in the money
     # --- edge model and sizing
     prior_n=10.0,  # prior (break even, no strength effect) worth this many trades
-    kelly_mult=0.5,  # half Kelly
+    sizing="ramp",  # "ramp" = owner's 15% -> 25% of equity (RiskConfig.bet_ramp); "kelly"
+    kelly_mult=0.5,  # half Kelly (the gate always; the size only with sizing="kelly")
     max_bet=0.5,  # owner's hard cap (OVERRIDE_LIMITS)
     # --- premium band the engine may buy in (one source for risk_overrides and labels)
     min_premium=0.05,
     max_premium=20.0,
+    # --- small-account rule (rule 10): the shallowest strike it may step to
+    # (-1 = one strike in the money, 0 = at the money, 1 = one out of the money)
+    shallowest_k=-1,
     # --- small-account rule (rule 10): None, one date or a list of dates. The
     # paper account restarts at RiskConfig.starting_equity on the first day >=
     # each one (None = data start only). Callers set it to the engine's start;
@@ -165,6 +183,8 @@ class GrowthFixed(Strategy):
             ),
             tier_order=("fraction",),
         )
+        if p["sizing"] not in ("ramp", "kelly"):
+            raise ValueError(f'sizing must be "ramp" or "kelly" (got {p["sizing"]!r})')
         mb = float(p["max_bet"])
         self.risk_overrides = {
             "sizing_mode": "fraction",
@@ -481,6 +501,8 @@ class GrowthFixed(Strategy):
         A = self._arrays(f, interval)
         pr = bt.OptionPricer(ExecutionConfig(iv_multiplier=p["label_iv_mult"], slippage=p["label_slippage"]))
         fee, (lo, hi) = self.fee, self.band
+        rc = self.config.risk
+        ramp_on = p.get("sizing", "ramp") == "ramp" and rc.bet_ramp(rc.starting_equity) is not None
         bet, k = bet.copy(), k.copy()
         eq_col, peak_col = np.full(len(C), np.nan), np.full(len(C), np.nan)
         equity = peak = float(self.config.risk.starting_equity)
@@ -506,6 +528,8 @@ class GrowthFixed(Strategy):
             eq_col[r], peak_col[r] = equity, peak
             if bet[r] <= 0:
                 continue
+            if ramp_on:  # rule 7: the owner's bet-size ramp at the paper equity
+                bet[r] = min(float(rc.bet_ramp(equity)), float(p["max_bet"]))
             i, d = int(C["i"].iat[r]), int(C["dir"].iat[r])
             call = d > 0
             S, iv = A["c"][i], A["iv"][i]
@@ -514,7 +538,7 @@ class GrowthFixed(Strategy):
             room = equity - self._floor(peak)
             chosen = None
             # deepest first, toward the money; stop one strike in the money (k = -1)
-            for kk in range(int(k[r]), max(int(k[r]), -1) + 1):
+            for kk in range(int(k[r]), max(int(k[r]), int(p["shallowest_k"])) + 1):
                 ask = pr.ask(S, self._strike(S, kk, call, self.inc), m_left, iv, call)
                 if not (math.isfinite(ask) and lo <= ask <= hi):
                     continue

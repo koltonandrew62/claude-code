@@ -3,6 +3,7 @@ loss-streak brake, the dollar daily loss stop, explain(), and the
 duplicate-close guard."""
 from __future__ import annotations
 
+import math
 from dataclasses import replace
 
 import sys
@@ -83,7 +84,7 @@ def _lose(rm, cost=100.0, proceeds=60.0):
 def test_streak_halves_bets_after_three_losses_until_a_win():
     rc = RiskConfig(account_type="none", sizing_mode="fraction", risk_fraction=0.5, max_capital_pct=0.5,
                     daily_max_loss_pct=None, daily_loss_room_share=None, equity_floor=None,
-                    fraction_max_premium=20.0)
+                    fraction_max_premium=20.0, bet_ramp_min=None)
     rm = RiskManager(rc, 10_000.0)
     rm.start_day(D)
     for _ in range(2):
@@ -167,9 +168,9 @@ def test_daily_loss_limit_is_the_smaller_of_pct_and_floor_room_share():
 
 def test_daily_loss_limit_uses_the_floor_at_the_day_start():
     rc = RiskConfig(account_type="none", loss_streak_stop=None, daily_max_loss_pct=0.60)
-    rm = RiskManager(rc, 4000.0)  # floor = 50% of 4000 = 2000
+    rm = RiskManager(rc, 4000.0)  # floor = 75% of 4000 = 3000
     rm.start_day(D)
-    assert rm.daily_loss_limit() == pytest.approx(0.5 * (4000.0 - 2000.0))
+    assert rm.daily_loss_limit() == pytest.approx(0.5 * (4000.0 - 3000.0))
 
 
 # ---------------------------------------------------------- explain()
@@ -177,7 +178,7 @@ def test_explain_states_every_active_limit():
     rm = RiskManager(RiskConfig(), 1500.0)
     rm.start_day(D)
     text = "\n".join(rm.explain())
-    for words in ("Equity floor $950.00", "may lose at most $550.00", "Capital cap", "20%",
+    for words in ("Equity floor $1,125.00", "75% of the high", "may lose at most $375.00", "Capital cap", "20%",
                   "Entries today: 0/50", "Daily loss stop", "$150.00", "Loss-streak brake",
                   "settled cash $1,500.00", "15:45"):
         assert words in text, words
@@ -228,7 +229,8 @@ def test_brake_never_freezes_a_small_account():
     """If half the bet cannot buy one contract, the brake still allows one
     (within the full bet, cash and the floor) so a win can end the streak."""
     rc = RiskConfig(account_type="cash", sizing_mode="fraction", risk_fraction=0.5, max_capital_pct=0.5,
-                    daily_max_loss_pct=None, daily_loss_room_share=None, fraction_max_premium=20.0)
+                    daily_max_loss_pct=None, daily_loss_room_share=None, fraction_max_premium=20.0,
+                    bet_ramp_min=None)
     d = size_order(5.00, 1500.0, 0.0, (), rc, ExecutionConfig(), 1500.0, 550.0, size_mult=0.5)
     assert d.contracts == 1 and d.cost <= 750.0
     # but never beyond the full bet or the floor room
@@ -239,3 +241,48 @@ def test_brake_never_freezes_a_small_account():
     from bot.config import DEFAULT_TIERS
     assert size_order(0.60, 1500.0, 0.0, DEFAULT_TIERS, t, ExecutionConfig(), 1500.0, None, size_mult=0.5).contracts == 2
     assert size_order(3.00, 1500.0, 0.0, DEFAULT_TIERS, t, ExecutionConfig(), 1500.0, None, size_mult=0.5).contracts == 1
+
+
+# ------------------------------------------- owner's bet ramp and 25% floor
+def test_bet_ramp_goes_from_15_to_25_percent_as_the_account_grows():
+    rc = RiskConfig()
+    assert rc.bet_ramp(500.0) == pytest.approx(0.15)
+    assert rc.bet_ramp(1500.0) == pytest.approx(0.15)
+    assert rc.bet_ramp(3000.0) == pytest.approx(0.15 + 0.10 * math.log(2) / math.log(10_000 / 1500))
+    assert 0.18 < rc.bet_ramp(3000.0) < 0.19 and 0.22 < rc.bet_ramp(6000.0) < 0.23
+    assert rc.bet_ramp(10_000.0) == pytest.approx(0.25)
+    assert rc.bet_ramp(5_000_000.0) == pytest.approx(0.25)
+    eqs = [1500.0 * 1.1 ** i for i in range(30)]
+    vals = [rc.bet_ramp(e) for e in eqs]
+    assert all(b >= a - 1e-12 for a, b in zip(vals, vals[1:]))  # never shrinks as equity grows
+    assert RiskConfig(bet_ramp_min=None).bet_ramp(1500.0) is None
+
+
+def test_bet_ramp_caps_fraction_orders():
+    rc = RiskConfig(account_type="cash", sizing_mode="fraction", risk_fraction=0.5, max_capital_pct=0.5,
+                    fraction_max_premium=20.0, daily_max_loss_pct=None, daily_loss_room_share=None,
+                    equity_floor=None)
+    d = size_order(1.00, 1500.0, 0.0, (), rc, ExecutionConfig(), 1500.0, None)
+    assert d.cost <= 0.15 * 1500.0 + 1e-9 and d.contracts == 2  # $225 budget
+    d = size_order(1.00, 20_000.0, 0.0, (), rc, ExecutionConfig(), 20_000.0, None)
+    assert d.cost <= 0.25 * 20_000.0 + 1e-9 and d.contracts == 49  # $5,000 budget
+    # the ramp never raises a smaller strategy bet
+    small = replace(rc, risk_fraction=0.05)
+    assert size_order(1.00, 20_000.0, 0.0, (), small, ExecutionConfig(), 20_000.0, None).cost <= 1000.0 + 1e-9
+    rm = RiskManager(rc, 1500.0)
+    assert rm.bet_fraction() == pytest.approx(0.15)
+    assert any("Bet ramp: 15%" in ln for ln in rm.explain())
+
+
+@pytest.mark.parametrize("kw", [dict(bet_ramp_min=0.0), dict(bet_ramp_min=0.3, bet_ramp_max=0.2),
+                                dict(bet_ramp_max=0.6), dict(bet_ramp_from=10_000.0, bet_ramp_to=1500.0)])
+def test_bad_bet_ramp_is_rejected(kw):
+    with pytest.raises(ValueError, match="bet ramp"):
+        RiskConfig(**kw).validate()
+
+
+def test_default_max_drawdown_is_25_percent():
+    rc = RiskConfig()
+    assert rc.equity_floor == 950.0 and rc.floor_peak_fraction == 0.75
+    rm = RiskManager(rc, 1500.0)
+    assert rm.current_floor() == pytest.approx(1125.0) and rm.floor_room() == pytest.approx(375.0)

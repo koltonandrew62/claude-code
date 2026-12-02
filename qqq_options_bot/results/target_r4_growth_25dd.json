@@ -1,0 +1,59 @@
+{
+  "target": 20000000.0,
+  "needed_multiple": 13333.333333333334,
+  "scenarios": [
+    {
+      "k": 1,
+      "iv_multiplier": 0.7,
+      "slippage": 0.01,
+      "final_equity": 3322.0,
+      "multiple": 2.21,
+      "pass": false,
+      "equity_2025_08_29": 3322.0,
+      "multiple_after_2025_08": 1.0,
+      "max_drawdown_pct": -17.0,
+      "trades": 22,
+      "win_rate_pct": 63.6,
+      "max_contracts": 3,
+      "peak_equity": 4004.44
+    },
+    {
+      "k": 10,
+      "iv_multiplier": 0.8421,
+      "slippage": 0.0195,
+      "final_equity": 3252.36,
+      "multiple": 2.17,
+      "pass": false,
+      "equity_2025_08_29": 3252.36,
+      "multiple_after_2025_08": 1.0,
+      "max_drawdown_pct": -13.9,
+      "trades": 22,
+      "win_rate_pct": 63.6,
+      "max_contracts": 2,
+      "peak_equity": 3775.44
+    },
+    {
+      "k": 20,
+      "iv_multiplier": 1.0,
+      "slippage": 0.03,
+      "final_equity": 2654.44,
+      "multiple": 1.77,
+      "pass": false,
+      "equity_2025_08_29": 2654.44,
+      "multiple_after_2025_08": 1.0,
+      "max_drawdown_pct": -18.2,
+      "trades": 20,
+      "win_rate_pct": 60.0,
+      "max_contracts": 2,
+      "peak_equity": 3244.68
+    }
+  ],
+  "n_runs": 3,
+  "n_pass": 0,
+  "longest_streak": 0,
+  "all_passed": false,
+  "min_final_equity": 2654.44,
+  "median_final_equity": 3252.36,
+  "max_final_equity": 3322.0,
+  "worst_drawdown_pct": -18.2
+}

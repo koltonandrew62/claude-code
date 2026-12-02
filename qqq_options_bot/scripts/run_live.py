@@ -52,7 +52,7 @@ def main() -> int:
                     help="never let the account fall below this many dollars (default $950)")
     ap.add_argument("--floor-peak-fraction", type=float, default=None,
                     help="the floor also rises to this fraction of the account's highest value "
-                         "(default 0.5 = losses can never take it more than 50%% below its high; 0 = fixed floor)")
+                         "(default 0.75 = losses can never take it more than 25%% below its high; 0 = fixed floor)")
     ap.add_argument("--equity-peak", type=float, default=None,
                     help="set the remembered account high (default: logs/equity_peak.json, else today's value)")
     ap.add_argument("--entry-offset", type=float, default=0.0, help="buy limit = ask + this (dollars)")

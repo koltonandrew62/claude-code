@@ -196,6 +196,44 @@ few trades (about 65 in three years). In the monthly gauntlet (a fresh
 $1,500 each month, holdout split) it made 4 trades in 15 months, all
 losers. Run it in dry run first and size expectations to that.
 
+## Round 4 (2026-12-02): owner's 25% maximum drawdown and 15% -> 25% bets
+
+The owner asked for $100,000 after 15 months, a 15-25% maximum drawdown and
+bets that grow from 15% to 25% of the account. Tests first showed no honest
+setting reaches $100,000 (67x in 15 months needs about +10% compounded on
+every trade with no bad stretch over 25%). The best seen in 15 months was
+about $10,000, with a 50% floor and full-Kelly bets (drawdown 41-48%). The
+owner chose a 25% maximum drawdown and the bet ramp. Both are now defaults
+in `bot/config.py` and cannot be overridden by strategies:
+
+* Floor = max($950, 75% of the account's high). At $1,500 the floor is
+  $1,125 and every open trade together may lose at most $375.
+* Bet ramp ("fraction" sizing): at most 15% of equity at $1,500 or less,
+  rising by the same step per doubling to 25% from $10,000.
+* `growth` bets exactly the ramp on every trade its edge gate passes.
+
+Results, `growth`, 2024-01-04 to 2026-12-01, $1,500 start
+(`results/target_r4_growth_25dd.json`):
+
+| Scenario | End | High | Max drawdown | Trades |
+|---|---|---|---|---|
+| #1 (IV 0.70, $0.01) | $3,322 | $4,004 | -17% | 22 |
+| #10 (IV 0.84, $0.02) | $3,252 | $3,775 | -14% | 22 |
+| #20 (IV 1.00, $0.03) | $2,654 | $3,245 | -18% | 20 |
+
+What this means:
+
+* The drawdown limit holds; the worst was -18%.
+* Every trade happened before May 2025. After the April 2025 crash the
+  account sat about 20% below its high. The room left above the floor was
+  smaller than any contract the strategy has an edge on, so it stopped
+  trading. That is the drawdown limit working as designed. Allowing cheaper,
+  out-of-the-money strikes when room is short was tested; it only lost the
+  rest of the room.
+* A fresh $1,500 account started 2025-01-02 made 3 trades ($1,505 at the
+  end). Started 2025-07-01 or 2026-01-02 it made **no trades**: a 15% bet
+  is $225, and the in-the-money 0DTE contracts the strategy buys cost more.
+
 ## Open decision for the owner
 
 The $5.50 maximum premium and "one contract at $1.50-$5.50" rule is only

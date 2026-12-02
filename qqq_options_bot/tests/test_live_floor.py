@@ -214,7 +214,7 @@ def test_stock_in_the_account_is_not_a_cushion(tmp_path):
     bot = make_bot(tmp_path, fake, clock, max_capital_pct=0.50)
     assert bot.startup()
     assert bot.risk.other_value == pytest.approx(800.0)
-    assert bot.risk.floor_room() == pytest.approx(1500.0 - 800.0 - 950.0)  # negative: no room
+    assert bot.risk.floor_room() == pytest.approx(1500.0 - 800.0 - 1125.0)  # negative: no room
     assert not bot.try_enter(1, NAN, NAN, clock())
     assert buys(fake) == []
     start = [r for r in bot.journal.rows if r["event"] == "START"][-1]["detail"]

@@ -100,7 +100,7 @@ class LiveConfig:
     account_type: str = "auto"  # auto (from Schwab) | cash | margin
     max_capital_pct: float | None = None  # override the 20% cap (clamped to OVERRIDE_LIMITS)
     equity_floor: float | None = None  # override RiskConfig.equity_floor ($950); 0 = no fixed floor
-    floor_peak_fraction: float | None = None  # override the rising floor (0.5 = 50% of the peak; 0 = off)
+    floor_peak_fraction: float | None = None  # override the rising floor (default 0.75 = 25% max drawdown; 0 = off)
     equity_peak: float | None = None  # set the remembered account high (e.g. to reset it)
     peak_file: Path | None = None  # where the account high is remembered (default: log_dir/equity_peak.json)
     apply_strategy_overrides: bool = False  # use the strategy's risk_overrides like the backtest

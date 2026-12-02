@@ -128,6 +128,9 @@ def test_labels_are_the_engine_trade():
 
     cfg = BotConfig()
     cfg.execution.iv_multiplier, cfg.execution.slippage = 1.0, 0.03
+    # GrowthPlus (frozen older copy) predates the 25% floor and bet ramp: test
+    # its label/engine match under the rules it was built for
+    cfg.risk.floor_peak_fraction, cfg.risk.bet_ramp_min = 0.5, None
     tr = run_backtest(bars, daily, vxn, Frozen(ALL), cfg, "2024-01-04", "2026-12-01", features=f).trades
     T = s.table[s.table["traded"]]
     lab = s._labels(f, T, [T["strike_k"].to_numpy()], 60)[0]

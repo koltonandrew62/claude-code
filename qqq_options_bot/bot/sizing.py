@@ -96,7 +96,11 @@ def size_order(
         lo, hi = risk.fraction_min_premium, risk.fraction_max_premium
         if not (lo <= round_price(premium) <= hi):
             return SizeDecision(0, None, 0.0, f"premium {premium:.2f} outside {lo:.2f}-{hi:.2f}")
-        budget = min(size_mult * risk.risk_fraction * equity, cap)
+        frac = risk.risk_fraction
+        ramp = risk.bet_ramp(equity)  # owner's 15% -> 25% bet-size ramp
+        if ramp is not None:
+            frac = min(frac, ramp)
+        budget = min(size_mult * frac * equity, cap)
         n = math.floor(budget / per_contract) if budget > 0 else 0
         n, px, cost = _fit(n, premium, budget, execution, floor_room)
         if n < 1 and size_mult < 1.0:
@@ -104,7 +108,7 @@ def size_order(
             # (else a small account could never trade again, and so never win
             # to end the streak). One contract must still fit the unbraked
             # budget, settled cash and the floor.
-            n, px, cost = _fit(1, premium, min(risk.risk_fraction * equity, full_cap), execution, floor_room)
+            n, px, cost = _fit(1, premium, min(frac * equity, full_cap), execution, floor_room)
         t = PremiumTier("fraction", lo, hi, max(n, 0))
         if n < 1:
             why = _floor_reason(premium, floor_room, execution)
