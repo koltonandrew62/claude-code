@@ -55,6 +55,12 @@ class RiskConfig:
     # Owner's cap is 40-50 entries per day.
     max_trades_per_day: int = 50
     max_open_positions: int = 1
+    # Compounding: multiply each tier's contract count by
+    # floor(equity / scale_base_equity) once the account grows (the 20% cap
+    # still applies). Off = the tiers' fixed 1-4 contracts forever, which caps
+    # profit per trade at a few hundred dollars no matter how big the account.
+    scale_with_equity: bool = False
+    scale_base_equity: float = 1500.0
     # Stop opening new trades for the day after losing this fraction of the
     # day's starting equity (None disables it).
     daily_max_loss_pct: float | None = 0.10

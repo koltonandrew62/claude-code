@@ -42,21 +42,25 @@ import pandas as pd
 
 from .base import ExitRules, Strategy
 
+# Defaults = the parameters picked on TRAIN (2024-01-04..2025-06-30) by
+# scripts/research_goldmine_trend.py. On TRAIN the call side of the detector
+# lost money in every setting tried, so the default trades puts only
+# (sides=-1); sides=0 turns the symmetric call side back on.
 DEFAULTS = dict(
     # decision window, in minutes from the 09:30 open, measured at the bar's
     # close (bar start + interval). 30 -> 10:00, 150 -> 12:00.
     win_start=30,
     win_end=150,
-    min_move_z=0.40,  # |move from open| / (VXN_prev / sqrt(252))
-    min_loc=0.60,  # close location in today's range (calls); 1-min_loc for puts
+    min_move_z=0.60,  # |move from open| / (VXN_prev / sqrt(252))
+    min_loc=0.80,  # close location in today's range (calls); 1-min_loc for puts
     vwap_buf_atr=0.0,  # close must be this many ATRs beyond VWAP
     need_pdc=True,  # calls only above prior close, puts only below
-    gap_filter=False,  # skip calls after a gap down beyond gap_max, puts after a gap up
+    gap_filter=True,  # skip calls after a gap down beyond gap_max, puts after a gap up
     gap_max=0.003,
     daily_filter=False,  # skip trades against the daily EMA trend (daily_bias)
     vix_min=0.0,
     vix_max=9.0,
-    sides=0,  # 0 both, 1 calls only, -1 puts only
+    sides=-1,  # 0 both, 1 calls only, -1 puts only
     fail_buf_atr=0.0,  # trend-failed exit: close back through VWAP by this many ATRs (None = off)
     stop_at_extreme=False,  # u_stop at the session low (calls) / high (puts)
     max_signals_per_day=1,
@@ -64,12 +68,12 @@ DEFAULTS = dict(
 
 DEFAULT_EXITS = ExitRules(
     tp_pct=None,  # no fixed target: let the trend run
-    sl_pct=0.50,
+    sl_pct=0.35,
     max_hold_min=None,
     use_underlying_levels=True,
     exit_on_opposite=False,
-    trail_activate_pct=0.50,
-    trail_giveback_pct=0.35,
+    trail_activate_pct=1.20,  # trail only once the option is up 120%...
+    trail_giveback_pct=0.50,  # ...then exit if it gives back half of its best bid
 )
 
 
