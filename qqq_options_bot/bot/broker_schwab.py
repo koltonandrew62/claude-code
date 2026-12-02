@@ -243,6 +243,11 @@ class AccountSnapshot:
     closing_only: bool
     positions: list[OptionPosition]
     account_last3: str = ""
+    # Market value of every NON-option holding (stock, ETFs, funds, ...).
+    # It is part of the liquidation value but can fall, so the live bot
+    # counts it as at risk, never as a cushion above the equity floor.
+    other_long_value: float = 0.0
+    other_symbols: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -338,6 +343,24 @@ def parse_positions(acct: dict) -> list[OptionPosition]:
     return out
 
 
+def parse_other_holdings(acct: dict) -> tuple[float, list[str]]:
+    """(market value, symbols) of every position that is not an option:
+    stock, ETFs, mutual / money-market funds, bonds. Absolute values, so a
+    short holding counts as at risk too."""
+    total, syms = 0.0, []
+    for p in acct.get("positions") or []:
+        ins = p.get("instrument") or {}
+        if ins.get("assetType") == "OPTION":
+            continue
+        qty = (_f(p.get("longQuantity"), 0.0) or 0.0) + (_f(p.get("shortQuantity"), 0.0) or 0.0)
+        mv = abs(_f(p.get("marketValue"), 0.0) or 0.0)
+        if qty <= 0 and mv <= 0:
+            continue
+        total += mv
+        syms.append(str(ins.get("symbol") or ins.get("assetType") or "?"))
+    return total, syms
+
+
 def parse_account(data: dict) -> AccountSnapshot:
     """Parse Client.get_account(hash, fields=[POSITIONS]).json().
 
@@ -388,6 +411,7 @@ def parse_account(data: dict) -> AccountSnapshot:
             break
 
     num = str(sa.get("accountNumber") or "")
+    other_value, other_syms = parse_other_holdings(sa)
     return AccountSnapshot(
         account_type=acct_type,
         equity=equity,
@@ -402,6 +426,8 @@ def parse_account(data: dict) -> AccountSnapshot:
         closing_only=bool(sa.get("isClosingOnlyRestricted", False)),
         positions=parse_positions(sa),
         account_last3=num[-3:],
+        other_long_value=other_value,
+        other_symbols=other_syms,
     )
 
 

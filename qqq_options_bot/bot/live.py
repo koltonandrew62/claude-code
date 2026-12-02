@@ -58,6 +58,7 @@ from .broker_schwab import (
     BrokerError,
     OptionChain,
     OptionContract,
+    TERMINAL,
     base_frequency,
     resample_bars,
 )
@@ -341,11 +342,14 @@ class LiveRiskManager(RiskManager):
         self.flagged_pdt = False
         self.extra_buying_power: float | None = None  # broker cash/option buying power cap
         self.positions_value = 0.0  # market value of long options at the last sync
+        self.other_value = 0.0  # market value of stock / funds / other non-option holdings
 
     def open_value(self) -> float:
         # Live equity is the liquidation value, so open options count at their
-        # market value; their cost covers fills since the last sync.
-        return max(self.s.capital_in_use, self.positions_value)
+        # market value; their cost covers fills since the last sync. Stock and
+        # other holdings in the same account can fall too: they are NOT a
+        # cushion for the floor, so their market value counts as at risk.
+        return max(self.s.capital_in_use, self.positions_value) + self.other_value
 
     def buying_power(self) -> float | None:
         bp = super().buying_power()
@@ -435,7 +439,7 @@ def _flag(row: pd.Series, col: str) -> bool:
 
 
 def describe_limits(cfg: BotConfig, snap: AccountSnapshot, account_type: str,
-                    peak: float | None = None) -> list[str]:
+                    peak: float | None = None, risk: RiskManager | None = None) -> list[str]:
     rc, exe = cfg.risk, cfg.execution
     fee = exe.commission_per_contract + exe.fees_per_contract
     cap = rc.max_capital_pct * snap.equity
@@ -460,13 +464,23 @@ def describe_limits(cfg: BotConfig, snap: AccountSnapshot, account_type: str,
         pk = snap.equity if peak is None else peak
         frac = rc.floor_peak_fraction or 0.0
         floor = max(rc.equity_floor, frac * pk)
-        at_risk = sum(abs(p.market_value) for p in snap.positions if p.quantity > 0)
+        longs = [p for p in snap.positions if p.quantity > 0]
+        # Same arithmetic as LiveRiskManager.floor_room(): equity minus every
+        # open option at market, minus other holdings (stock), minus the fees
+        # to sell the open options, minus the floor.
+        at_risk = (sum(abs(p.market_value) for p in longs) + float(getattr(snap, "other_long_value", 0.0) or 0.0)
+                   + sum(int(p.quantity) for p in longs) * fee)
         room = snap.equity - at_risk - floor
+        if risk is not None and risk.current_floor() is not None:
+            floor, room = risk.current_floor(), risk.floor_room()
         rule = f"max(${rc.equity_floor:,.0f}, {frac:.0%} of the ${pk:,.2f} high)" if frac else "fixed"
         lines.append(
             f"Equity floor ${floor:,.2f} ({rule}): the next trade may lose at most ${max(room, 0.0):,.2f} "
             "(premium + fees); bets shrink as equity nears the floor and stop when one contract no longer fits"
             + (" -- FLOOR REACHED, no new trades" if room <= 0 else ""))
+        other = float(getattr(snap, "other_long_value", 0.0) or 0.0)
+        if other > 0:
+            lines.append(f"Other holdings (stock/funds) ${other:,.2f} count as AT RISK, not as a cushion above the floor")
     return lines
 
 
@@ -596,6 +610,9 @@ class LiveBot:
                 self.log.warning("could not count today's entries (%s); assuming %d", e, self.cfg.risk.max_trades_per_day)
                 self.risk.s.entries_today = self.cfg.risk.max_trades_per_day
             self._adopt_positions(snap, now)
+            # An entry order left working by an earlier run would fill on top
+            # of what this run sizes: cancel it now (try_enter checks again).
+            self._cancel_entry_orders(now)
         for p in snap.positions:
             if p.quantity > 0 and p.underlying == self.symbol and p.expiration != today:
                 self.log.warning("open %s option %s does not expire today: no new entries while it is open",
@@ -608,9 +625,10 @@ class LiveBot:
                     f"account=...{snap.account_last3} type={snap.account_type}/{acct} "
                     f"cap={rc.max_capital_pct:.0%} settled={self.risk.s.settled_cash:.2f} "
                     f"equity_floor={self.risk.current_floor()} peak={self.risk.s.peak_equity:.2f} "
+                    f"floor_room={self.risk.floor_room()} other_holdings_at_risk={self.risk.other_value:.2f} "
                     f"entries_today={self.risk.s.entries_today} session={self.session_open:%H:%M}-"
                     f"{self.session_close:%H:%M} flatten={self.flatten_dt:%H:%M} last_entry={self.last_entry_dt:%H:%M}"))
-        for ln in describe_limits(self.cfg, snap, acct):
+        for ln in describe_limits(self.cfg, snap, acct, self.risk.s.peak_equity, self.risk):
             self.log.info(ln)
         return True
 
@@ -629,6 +647,7 @@ class LiveBot:
         longs = [p for p in snap.positions if p.quantity > 0]
         s.capital_in_use = sum(p.cost for p in longs)
         self.risk.positions_value = sum(abs(p.market_value) for p in longs)
+        self.risk.other_value = float(getattr(snap, "other_long_value", 0.0) or 0.0)
         # The floor rises with the account high, measured only when flat and
         # only from Schwab's real balances (never from dry-run fills).
         if not longs and self.risk.note_flat_equity(snap.equity):
@@ -837,7 +856,14 @@ class LiveBot:
             self.log.info("DRY RUN (not sent): BUY_TO_OPEN %d %s LIMIT %.2f DAY", qty, symbol, limit)
             return qty, limit
         oid = self.broker.buy_to_open_limit(symbol, qty, limit)
-        st = self._finish(oid, self._wait(oid, self.live.entry_timeout_s), cancel=True)
+        try:
+            st = self._finish(oid, self._wait(oid, self.live.entry_timeout_s), cancel=True)
+        except BrokerError:
+            # Schwab accepted the order but we lost track of it: remember it
+            # so no new entry is sized until it is cancelled / finished.
+            if oid not in self._stray_orders:
+                self._stray_orders.append(oid)
+            raise
         return int(st.filled_qty), (st.avg_price or limit)
 
     def _sell(self, symbol: str, qty: int, limit: float | None, timeout: float) -> tuple[int, float]:
@@ -853,6 +879,42 @@ class LiveBot:
         st = self._finish(oid, self._wait(oid, timeout), cancel=True)
         px = st.avg_price if st.avg_price is not None else (limit if limit is not None else self._last_bid.get(symbol, 0.0))
         return int(st.filled_qty), px
+
+    def _open_orders(self, now: datetime) -> tuple[list[str], set[str]]:
+        """(ids of still-open BUY_TO_OPEN orders, ids of every still-open
+        order) from today's orders at Schwab. Raises if they cannot be read."""
+        buys, opened = [], set()
+        for o in self.broker.orders_today(now) or []:
+            if str(o.get("status", "")).upper() in TERMINAL:
+                continue
+            oid = str(o.get("orderId"))
+            opened.add(oid)
+            if any(leg.get("instruction") == "BUY_TO_OPEN" for leg in o.get("orderLegCollection") or []):
+                buys.append(oid)
+        return buys, opened
+
+    def _cancel_entry_orders(self, now: datetime) -> list[str] | None:
+        """Live: cancel every BUY_TO_OPEN still open at Schwab (tracked or not)
+        and every stray order. Strays Schwab shows as finished are forgotten.
+        Returns the ids that were still open, or None if orders could not be
+        read (callers must then assume something is open)."""
+        try:
+            buys, opened = self._open_orders(now)
+        except Exception as e:  # noqa: BLE001 - fail closed
+            self.log.warning("could not read today's orders at Schwab: %s", e)
+            buys, opened = None, None
+        if opened is not None:
+            self._stray_orders = [o for o in self._stray_orders if o in opened]
+        targets = list(dict.fromkeys((buys or []) + list(self._stray_orders)))
+        for oid in targets:
+            try:
+                self.broker.cancel(oid)
+                self.journal.write("CANCEL", detail=f"open order {oid} at Schwab (entry orders are never stacked)")
+            except BrokerError as e:
+                self.log.warning("cancel %s failed: %s", oid, e)
+        if buys is None:
+            return None
+        return targets
 
     def _option_bid(self, symbol: str) -> float | None:
         try:
@@ -882,6 +944,15 @@ class LiveBot:
             self.journal.write("SKIP", side=side, reason=f"past last entry time {self.last_entry_dt:%H:%M}")
             return False
         self.sync(force=True)
+        if not self.dry_run:
+            # Never size a new bet while an earlier entry order may still fill:
+            # cancel it and skip this signal (fail closed if unreadable).
+            pending = self._cancel_entry_orders(now)
+            if pending is None or pending:
+                self.journal.write("SKIP", side=side, reason=(
+                    "could not read open orders at Schwab; no entry" if pending is None
+                    else f"entry order(s) {', '.join(pending)} still open at Schwab; cancelled, no new entry"))
+                return False
         ok, why = self.risk.can_open(t_rule)
         if not ok:
             self.journal.write("SKIP", side=side, reason=why, equity=self._equity())
@@ -1006,7 +1077,8 @@ class LiveBot:
             self.journal.write("ERROR", symbol=pos.symbol, qty=pos.qty, reason=f"{reason}: still open, will retry")
             return False
         pnl = pos.proceeds - pos.cost
-        self.risk.on_close(pos.cost, pos.proceeds, self.day, self._fees(pos.qty))
+        # exit fees were released in _record_sale for each contract sold
+        self.risk.on_close(pos.cost, pos.proceeds, self.day, 0.0)
         self._rt_local += 1
         self.pos = None
         self.journal.write("EXIT", symbol=pos.symbol, side="CALL" if pos.direction > 0 else "PUT", reason=reason,
@@ -1021,6 +1093,8 @@ class LiveBot:
         filled = min(filled, pos.qty)
         pos.proceeds += filled * px * 100 - self._fees(filled)
         pos.qty -= filled
+        s = self.risk.s
+        s.exit_fee_reserve = max(s.exit_fee_reserve - self._fees(filled), 0.0)
         self.journal.write("FILL", symbol=pos.symbol, side="SELL_TO_CLOSE", qty=filled, price=px)
 
     def flatten_all(self, reason: str) -> bool:
@@ -1028,12 +1102,7 @@ class LiveBot:
         the symbol). Returns True when flat."""
         self._stopping = True
         if not self.dry_run:
-            for oid in list(self._stray_orders):
-                try:
-                    if self.broker.cancel(oid):
-                        self._stray_orders.remove(oid)
-                except BrokerError:
-                    pass
+            self._cancel_entry_orders(self.clock())
         self.journal.write("FLATTEN", symbol=self.pos.symbol if self.pos else "", reason=reason)
         if self.pos is not None:
             self.close_position(reason, urgent=True)
