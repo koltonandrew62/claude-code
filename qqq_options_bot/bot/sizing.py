@@ -70,6 +70,7 @@ def size_order(
     execution: ExecutionConfig,
     buying_power: float | None = None,
     floor_room: float | None = None,
+    size_mult: float = 1.0,
 ) -> SizeDecision:
     """How many contracts to buy at `premium` (dollars per share).
 
@@ -79,18 +80,22 @@ def size_order(
     `floor_room` (optional) is the most this order may lose, premium plus
     buying and selling fees, without equity falling below the equity floor
     (RiskManager.floor_room()).
+    `size_mult` (RiskManager.size_mult(), the loss-streak brake) scales the
+    budget after every other limit, so it cuts whichever limit binds.
     """
     per_contract = round_price(premium) * 100 + execution.commission_per_contract + execution.fees_per_contract
     cap = risk.max_capital_pct * equity - capital_in_use
     if buying_power is not None:
         cap = min(cap, buying_power)
+    size_mult = min(max(size_mult, 0.0), 1.0)  # can only shrink an order
+    cap *= size_mult
     max_by_cap = math.floor(cap / per_contract) if cap > 0 else 0
 
     if risk.sizing_mode == "fraction":
         lo, hi = risk.fraction_min_premium, risk.fraction_max_premium
         if not (lo <= round_price(premium) <= hi):
             return SizeDecision(0, None, 0.0, f"premium {premium:.2f} outside {lo:.2f}-{hi:.2f}")
-        budget = min(risk.risk_fraction * equity, cap)
+        budget = min(size_mult * risk.risk_fraction * equity, cap)
         n = math.floor(budget / per_contract) if budget > 0 else 0
         n, px, cost = _fit(n, premium, budget, execution, floor_room)
         t = PremiumTier("fraction", lo, hi, max(n, 0))

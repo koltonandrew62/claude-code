@@ -279,6 +279,29 @@ def save_peak(path: Path, peak: float, when: datetime) -> None:
     tmp.replace(path)
 
 
+def load_streak(path: Path, today: date) -> tuple[int, str | None]:
+    """(losing streak, today's loss-streak halt or None) remembered from
+    earlier runs. The streak carries across days and restarts; a halt only
+    holds for the day it was set."""
+    try:
+        d = json.loads(Path(path).read_text())
+        n = max(int(d.get("streak", 0)), 0)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 0, None
+    halt = d.get("halted_reason") if d.get("halted_day") == today.isoformat() else None
+    return n, halt
+
+
+def save_streak(path: Path, streak: int, halted_reason: str | None, today: date) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    halted = bool(halted_reason and "losing trades in a row" in halted_reason)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"streak": int(streak), "halted_day": today.isoformat() if halted else None,
+                               "halted_reason": halted_reason if halted else None}))
+    tmp.replace(path)
+
+
 def initial_peak(live: "LiveConfig", snap: AccountSnapshot) -> float:
     """Account high to start from: --equity-peak if given, else the
     remembered one; raised to today's equity when no options are open."""
@@ -641,6 +664,11 @@ class LiveBot:
         self.risk.s.peak_equity = initial_peak(self.live, snap)
         save_peak(self.live.peak_path(), self.risk.s.peak_equity, now)
         self.risk.start_day(today, snap.equity)
+        # Loss-streak brake state survives restarts and carries across days.
+        streak, halt = load_streak(self._streak_path(), today)
+        self.risk.s.loss_streak = streak
+        if halt:
+            self.risk.s.halted_reason = halt
         if not self.dry_run and snap.day_start_equity:
             self.risk.s.day_start_equity = snap.day_start_equity
         self._settled_start = snap.settled_cash if snap.settled_cash is not None else 0.0
@@ -746,6 +774,7 @@ class LiveBot:
                     self.journal.write("RECONCILE", symbol=self.pos.symbol, qty=self.pos.qty,
                                        reason="position no longer at Schwab (closed outside the bot?)")
                     self.risk.on_close(self.pos.cost, self.pos.proceeds, self.day, self._fees(self.pos.qty))
+                    self._save_streak()
                     self.pos = None
                     self._apply_snapshot(snap)
             else:
@@ -1111,7 +1140,8 @@ class LiveBot:
         limit = round_price(ask + self.live.entry_offset)
         s = self.risk.s
         d2 = size_order(limit, s.equity, s.capital_in_use, self.cfg.tiers, risk_for_signal(self.cfg, size_frac),
-                        self.cfg.execution, self.risk.buying_power(), self.risk.floor_room())
+                        self.cfg.execution, self.risk.buying_power(), self.risk.floor_room(),
+                        size_mult=self.risk.size_mult())
         qty = min(d.contracts, d2.contracts)
         if qty < 1:
             self.journal.write("SKIP", side=side, symbol=c.symbol, price=limit, reason=f"limit {limit:.2f}: {d2.reason}")
@@ -1196,6 +1226,7 @@ class LiveBot:
         pnl = pos.proceeds - pos.cost
         # exit fees were released in _record_sale for each contract sold
         self.risk.on_close(pos.cost, pos.proceeds, self.day, 0.0)
+        self._save_streak()
         self._rt_local += 1
         self.pos = None
         self.journal.write("EXIT", symbol=pos.symbol, side="CALL" if pos.direction > 0 else "PUT", reason=reason,
@@ -1213,6 +1244,16 @@ class LiveBot:
         s = self.risk.s
         s.exit_fee_reserve = max(s.exit_fee_reserve - self._fees(filled), 0.0)
         self.journal.write("FILL", symbol=pos.symbol, side="SELL_TO_CLOSE", qty=filled, price=px)
+
+    def _streak_path(self) -> Path:
+        # dry runs keep their own file so simulated fills never touch the live streak
+        return self.live.log_dir / ("loss_streak_dry.json" if self.dry_run else "loss_streak.json")
+
+    def _save_streak(self) -> None:
+        try:
+            save_streak(self._streak_path(), self.risk.s.loss_streak, self.risk.s.halted_reason, self.day)
+        except OSError as e:
+            self.log.warning("could not save the loss streak: %s", e)
 
     def flatten_all(self, reason: str) -> bool:
         """Sell everything the bot is responsible for (all long 0DTE options on

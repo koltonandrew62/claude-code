@@ -55,8 +55,8 @@ class RiskConfig:
     # Default $1,500 (the owner's Schwab cash account).
     starting_equity: float = 1500.0
     # RULE: cost of all open positions <= max_capital_pct x current equity.
-    # Default 0.20 (owner's 15-20% rule). Allowed 0.01-0.50: never more than
-    # half the account in one trade (owner's hard ceiling).
+    # Default 0.20 (owner's 15-20% rule). Allowed above 0 up to 0.50: never
+    # more than half the account in one trade (owner's hard ceiling).
     max_capital_pct: float = 0.20
     # RULE when a tier's contract count breaks the capital cap:
     # "reduce" (default) buys fewer contracts (never more than the tier says);
@@ -100,11 +100,13 @@ class RiskConfig:
     # LOSS-STREAK BRAKE. A losing trade is one whose sale proceeds (after
     # fees) are below its cost; a winning trade has proceeds above its cost;
     # an exact break-even leaves the streak unchanged. The streak carries
-    # across days; only a winning trade resets it.
+    # across days (the live bot remembers it in logs/loss_streak.json, so a
+    # restart does not reset it); only a winning trade resets it.
     #   RULE 1: after loss_streak_halve (default 3) losses in a row, every
     #           new order may spend at most loss_streak_size_mult (default
-    #           0.5 = half) of what the caps would otherwise allow, until the
-    #           next winning trade.
+    #           0.5 = half) of what the limits would otherwise allow (the
+    #           per-trade size, the strategy's own size, the capital cap
+    #           or settled cash, whichever binds), until the next win.
     #   RULE 2: when the streak reaches loss_streak_stop (default 5), and on
     #           every further loss while it lasts, no new entries for the rest
     #           of that day. The next day trading resumes at the reduced size.
@@ -159,11 +161,14 @@ class RiskConfig:
 
         if num("starting_equity") is None or self.starting_equity <= 0:
             p.append(f"starting_equity must be a positive dollar amount (got {self.starting_equity!r})")
-        for name, lo, hi in (("max_capital_pct", 0.01, 0.50), ("risk_fraction", 0.01, 0.50)):
-            v = num(name)
-            if v is None or not lo <= v <= hi:
-                p.append(f"{name} must be between {lo:.2f} and {hi:.2f} of equity "
-                         f"(owner's rule: at most 50% per trade); got {getattr(self, name)!r}")
+        v = num("max_capital_pct")
+        if v is None or not 0 < v <= 0.50:
+            p.append("max_capital_pct must be above 0 and at most 0.50 of equity "
+                     f"(owner's rule: at most 50% per trade); got {self.max_capital_pct!r}")
+        v = num("risk_fraction")
+        if v is None or not 0.01 <= v <= 0.50:
+            p.append("risk_fraction must be between 0.01 and 0.50 of equity "
+                     f"(owner's rule: at most 50% per trade); got {self.risk_fraction!r}")
         if self.on_cap_exceeded not in ("reduce", "skip"):
             p.append(f"on_cap_exceeded must be 'reduce' or 'skip' (got {self.on_cap_exceeded!r})")
         if self.sizing_mode not in ("tiers", "fraction"):

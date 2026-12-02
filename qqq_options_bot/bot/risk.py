@@ -130,14 +130,17 @@ class RiskManager:
         return self.s.capital_in_use
 
     def buying_power(self) -> float | None:
-        """Cash a new order may spend now: settled cash in a cash account,
-        further limited while the loss-streak brake is on. None = no limit
-        beyond the capital cap."""
-        bp = max(self.s.settled_cash, 0.0) if self.cfg.account_type == "cash" else None
-        brake = self.streak_budget()
-        if brake is not None:
-            bp = brake if bp is None else min(bp, brake)
-        return bp
+        """Cash a new order may spend now: settled cash in a cash account.
+        None = no limit beyond the capital cap. (The loss-streak brake is
+        applied by size_mult().)"""
+        return max(self.s.settled_cash, 0.0) if self.cfg.account_type == "cash" else None
+
+    def size_mult(self) -> float:
+        """Multiplier on every new order's budget: loss_streak_size_mult while
+        the loss-streak brake is on, else 1. size_order applies it after all
+        other limits, so the brake halves whichever limit binds (per-trade
+        size, the strategy's size_frac, the capital cap or settled cash)."""
+        return self.cfg.loss_streak_size_mult if self.streak_braked() else 1.0
 
     # ------------------------------------------------- loss-streak brake
     def streak_braked(self) -> bool:
@@ -146,7 +149,8 @@ class RiskManager:
         return n is not None and self.s.loss_streak >= n
 
     def streak_budget(self) -> float | None:
-        """Most a new order may spend while the brake is on:
+        """Most a new order may spend while the brake is on, before the
+        strategy's own size and settled cash cut it further (for explain()):
         loss_streak_size_mult x min(per-trade fraction, max_capital_pct) x
         equity. None when the brake is off."""
         if not self.streak_braked():

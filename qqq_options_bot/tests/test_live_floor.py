@@ -238,3 +238,29 @@ def test_start_screen_room_matches_floor_room(tmp_path):
     # without the risk manager the arithmetic is the same (fees included)
     lines2 = describe_limits(bot.cfg, bot.snapshot, "cash", bot.risk.s.peak_equity)
     assert [ln for ln in lines2 if ln.startswith("Equity floor")][0] == floor_line
+
+
+# ------------------------------------------------------ loss-streak memory
+
+
+def test_live_remembers_the_loss_streak_across_restarts(tmp_path):
+    from datetime import timedelta
+
+    from bot.live import load_streak, save_streak
+
+    clock = FakeClock(et(10, 0, 30))
+    today = clock().date()
+    path = tmp_path / "logs" / "loss_streak.json"
+    save_streak(path, 5, "5 losing trades in a row (stop at 5): no new entries today", today)
+    bot = make_bot(tmp_path, FakeSchwab(clock), clock)
+    assert bot.startup()
+    assert bot.risk.s.loss_streak == 5 and bot.risk.size_mult() == 0.5
+    assert bot.risk.can_open(clock())[0] is False  # today's halt survives the restart
+    # the next day the halt is gone but the streak (and the halved bets) remain
+    assert load_streak(path, today + timedelta(days=1)) == (5, None)
+
+
+def test_dry_run_keeps_its_own_streak_file(tmp_path):
+    clock = FakeClock(et(10, 0, 30))
+    bot = make_bot(tmp_path, FakeSchwab(clock), clock, dry=True)
+    assert bot._streak_path().name == "loss_streak_dry.json"

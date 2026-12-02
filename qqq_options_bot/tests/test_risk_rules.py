@@ -3,6 +3,8 @@ loss-streak brake, the dollar daily loss stop, explain(), and the
 duplicate-close guard."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import sys
 from datetime import date, datetime, time
 from pathlib import Path
@@ -86,13 +88,14 @@ def test_streak_halves_bets_after_three_losses_until_a_win():
     rm.start_day(D)
     for _ in range(2):
         _lose(rm, 10.0, 9.0)
-    assert not rm.streak_braked() and rm.buying_power() is None
+    assert not rm.streak_braked() and rm.size_mult() == 1.0
     _lose(rm, 10.0, 9.0)
-    assert rm.s.loss_streak == 3 and rm.streak_braked()
-    budget = rm.buying_power()
+    assert rm.s.loss_streak == 3 and rm.streak_braked() and rm.size_mult() == 0.5
+    budget = rm.streak_budget()
     assert budget == pytest.approx(0.5 * 0.5 * rm.s.equity)
     full = size_order(2.0, rm.s.equity, 0.0, (), rc, ExecutionConfig(), None, None)
-    half = size_order(2.0, rm.s.equity, 0.0, (), rc, ExecutionConfig(), rm.buying_power(), None)
+    half = size_order(2.0, rm.s.equity, 0.0, (), rc, ExecutionConfig(), rm.buying_power(), None,
+                      size_mult=rm.size_mult())
     assert half.cost <= budget + 1e-9 and half.contracts <= full.contracts // 2 + 1
     # a break-even trade leaves the streak alone, a win resets it
     rm.on_open(10.0)
@@ -100,7 +103,7 @@ def test_streak_halves_bets_after_three_losses_until_a_win():
     assert rm.s.loss_streak == 3
     rm.on_open(10.0)
     rm.on_close(10.0, 12.0, D)
-    assert rm.s.loss_streak == 0 and not rm.streak_braked() and rm.buying_power() is None
+    assert rm.s.loss_streak == 0 and not rm.streak_braked() and rm.size_mult() == 1.0
 
 
 def test_brake_never_raises_cash_buying_power():
@@ -108,7 +111,23 @@ def test_brake_never_raises_cash_buying_power():
     rm.start_day(D)
     for _ in range(3):
         _lose(rm, 10.0, 9.0)
-    assert rm.buying_power() == pytest.approx(min(rm.s.settled_cash, 0.5 * 0.20 * rm.s.equity))
+    assert rm.buying_power() == pytest.approx(rm.s.settled_cash)
+    assert size_order(2.0, 1500.0, 0.0, (), rm.cfg, ExecutionConfig(), 0.0, None, size_mult=2.0).contracts == 0
+
+
+def test_brake_halves_the_binding_limit():
+    """When the strategy's own size (or settled cash) binds, the brake still
+    halves the order, not just a looser per-trade cap."""
+    rc = RiskConfig(account_type="cash", sizing_mode="fraction", risk_fraction=0.5, max_capital_pct=0.5,
+                    daily_max_loss_pct=None, daily_loss_room_share=None, equity_floor=None,
+                    fraction_max_premium=20.0)
+    small = replace(rc, risk_fraction=0.10)  # a signal's size_frac of 10%
+    full = size_order(1.0, 10_000.0, 0.0, (), small, ExecutionConfig(), None, None)
+    half = size_order(1.0, 10_000.0, 0.0, (), small, ExecutionConfig(), None, None, size_mult=0.5)
+    assert full.contracts == 9 and half.contracts == 4
+    # settled cash binding: $600 of cash -> at most $300 while braked
+    cash = size_order(1.0, 10_000.0, 0.0, (), rc, ExecutionConfig(), 600.0, None, size_mult=0.5)
+    assert cash.cost <= 300.0 + 1e-9 and cash.contracts == 2
 
 
 def test_streak_of_five_stops_entries_for_the_day_only():

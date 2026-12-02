@@ -190,7 +190,8 @@ def pick_contract(direction, S, minutes_left, atm_iv, pricer, cfg: BotConfig, ti
         a = pricer.ask(S, K, minutes_left, atm_iv, is_call)
         if not math.isfinite(a) or a <= 0:
             return None
-        d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, rc, cfg.execution, risk.buying_power(), room)
+        d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, rc, cfg.execution, risk.buying_power(), room,
+                       size_mult=risk.size_mult())
         return (K, a, d) if d.contracts >= 1 else None
     if is_call:
         strikes = [base + k * inc for k in range(-3, 80)]
@@ -217,14 +218,16 @@ def pick_contract(direction, S, minutes_left, atm_iv, pricer, cfg: BotConfig, ti
     if pp is not None or po is not None:
         # nearest-to-the-money preferred strike first
         for K, a in sorted(preferred, key=lambda x: abs(x[0] - S)):
-            d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, rc, cfg.execution, risk.buying_power(), room)
+            d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, rc, cfg.execution, risk.buying_power(), room,
+                       size_mult=risk.size_mult())
             if d.contracts >= 1:
                 return K, a, d
         if strategy.prefer_strict:
             return None
     for name in tier_order:
         for K, a in sorted(by_tier.get(name, []), key=lambda x: abs(x[0] - S)):
-            d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, rc, cfg.execution, risk.buying_power(), room)
+            d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, rc, cfg.execution, risk.buying_power(), room,
+                       size_mult=risk.size_mult())
             if d.contracts >= 1:
                 return K, a, d
     return None
