@@ -135,6 +135,55 @@ Because of this verdict, `Q2TA` is **not** in the live bot's strategy
 registry. The holdout breakdown above was seen, so tuning on it again would
 make it in-sample; a fair next test needs months after 2026-11.
 
+## Round 3 (2026-12-02): review and strengthening by three parallel teams
+
+The owner's hard rule since this round: equity may never fall below
+**max($950, 50% of the account's highest value)**. Every order is sized so
+that even if it went to zero, equity would still be at or above that floor.
+
+**Strategy (`growth`, `bot/strategies/growth_fixed.py`).** The module
+docstring is now a numbered 13-rule RULEBOOK (setups, entry timing, edge
+gate, sizing, strike, exits, what it never does, each with its reason and
+parameter). Bugs fixed: strike math assumed $1 strikes; fees, flatten time,
+entry window and premium band were hard-coded; non-hourly bars gave wrong
+signals. New rule 10: a paper account picks the deepest strike one contract
+of the bet can buy whose loss still fits above the floor, and emits no
+signal otherwise. Before this, a $1,500 account stopped trading from
+mid-2025 (contracts cost $500-$1,345 against $550 of room).
+
+**Risk (`bot/risk.py`, `bot/config.py`).** Settings are validated with
+plain-English errors. A duplicate close can no longer make money-at-risk
+negative (that inflated the floor room). Loss-streak brake: after 3 losses
+in a row bets are halved until a win, and after 5 there are no new entries
+that day. Daily loss stop in dollars = min(daily % x day-start equity, 50%
+of the room above the floor). `RiskManager.explain()` lists every rule and
+its current value; the live START screen prints it.
+
+**Live bot (`bot/live.py`).** Fixed: it could stack two full-size bets when
+an entry order was still working at Schwab (unconfirmed cancel, an API error
+after the order was accepted, or a restart), which could take $1,500 to
+$401. It now reads Schwab's open orders before every entry, cancels and
+skips, and fails closed if orders can't be read. The exit-fee reserve is
+released on close. Stock or funds in the account count as at risk, not as a
+cushion. The START room matches the risk manager exactly. The strategy now
+gets the cached history (2024 on) merged with Schwab's bars, as in the
+backtest, and new entries stop if there is a gap. It is not flat at the
+close while a buy order could still fill. The README has a DAILY RUNBOOK.
+
+Results, `growth`, whole history 2024-01-04 to 2026-12-01, $1,500 start,
+cash account, all rules on (`scripts/target_gauntlet.py --scenarios 1,10,20`):
+
+| Scenario (IV x VXN, slippage) | Before round 3 | After | Max drawdown | Trades | Since 2025-08-29 |
+|---|---|---|---|---|---|
+| #1 (0.70, $0.01) | $3,237 | $6,403 | -40% | 66 | x0.86 |
+| #10 (0.84, $0.02) | $4,370 | $5,606 | -33% | 66 | x0.85 |
+| #20 (1.00, $0.03) | $4,787 | $4,962 | -36% | 62 | x0.81 |
+
+Honest reading: all the gain came before 2025-08-29 (the period earlier
+rounds were tuned on). Since then the strategy has lost 14-19%. It rests on
+few trades (about 65 in three years). Run it in dry run first and size
+expectations to that.
+
 ## Open decision for the owner
 
 The $5.50 maximum premium and "one contract at $1.50-$5.50" rule is only
