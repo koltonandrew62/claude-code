@@ -113,3 +113,130 @@ def test_no_look_ahead_truncation():
         for col in ("u_stop", "size_frac"):  # floats: matrix sums of different sizes round differently
             np.testing.assert_allclose(got[col].to_numpy(), exp[col].to_numpy(), rtol=1e-9, atol=1e-12,
                                        err_msg=f"{col} @ cut {cut}")
+
+
+# ------------------------------------------------ engine settings from config
+def test_engine_settings_come_from_config():
+    from datetime import time
+
+    from bot.config import BotConfig
+
+    cfg = BotConfig()
+    cfg.execution.commission_per_contract, cfg.execution.fees_per_contract = 1.00, 0.05
+    cfg.execution.strike_increment = 0.5
+    cfg.risk.flatten_time = time(15, 30)
+    cfg.risk.first_entry_time, cfg.risk.last_entry_time = time(10, 0), time(15, 0)
+    s = GrowthFixed(config=cfg)
+    assert s.fee == pytest.approx(1.05)
+    assert s.inc == 0.5
+    assert s.flat_min == 15 * 60 + 30
+    assert (s.entry_min, s.entry_max) == (600, 900)
+    # one premium band for the engine overrides and the labels
+    assert s.band == (s.risk_overrides["fraction_min_premium"], s.risk_overrides["fraction_max_premium"])
+    d = GrowthFixed()
+    assert d.fee == pytest.approx(0.68) and d.inc == 1.0 and d.flat_min == 945
+    assert (d.entry_min, d.entry_max) == (585, 915)
+    # the strike grid follows strike_increment like backtest.pick_contract
+    assert GrowthFixed._strike(100.3, -2, True, 0.5) == pytest.approx(99.0)
+    assert GrowthFixed._strike(100.3, -2, False, 0.5) == pytest.approx(101.5)
+
+
+def test_fee_and_flatten_change_the_labels():
+    """Labels read the fee and the flatten time from the config."""
+    from datetime import time
+
+    from bot.config import BotConfig
+
+    f = _data()[3]
+    s0, _ = _full()
+    T = s0.table
+    k = [T["strike_k"].to_numpy()]
+    base = s0._labels(f, T, k, 60)[0]
+    cfg = BotConfig()
+    cfg.execution.commission_per_contract = 5.0
+    hi_fee = GrowthFixed(config=cfg)._labels(f, T, k, 60)[0]
+    ok = np.isfinite(base) & np.isfinite(hi_fee)
+    assert ok.sum() > 20 and (hi_fee[ok] < base[ok]).all()
+    cfg2 = BotConfig()
+    cfg2.risk.flatten_time = time(14, 30)
+    early = GrowthFixed(config=cfg2)._labels(f, T, k, 60)[0]
+    both = np.isfinite(base) & np.isfinite(early)
+    assert (np.abs(early[both] - base[both]) > 1e-12).any()
+
+
+# ------------------------------------------------------- small-account rule
+def test_every_signal_buys_one_contract_within_the_floor():
+    """Each emitted signal's strike: one contract of bet x paper equity buys it
+    and premium + 2 fees fit above max(equity_floor, 0.5 x paper peak)."""
+    from bot.backtest import OptionPricer
+    from bot.config import ExecutionConfig
+
+    f = _data()[3]
+    s, sig = _full()
+    T = s.table[s.table["traded"]]
+    assert len(T) >= 20
+    pr = OptionPricer(ExecutionConfig(iv_multiplier=1.0, slippage=0.03))
+    close, iv = f["close"].to_numpy(float), f["vix_prev"].to_numpy(float)
+    mod = (f.index.hour * 60 + f.index.minute).to_numpy()
+    for _, t in T.iterrows():
+        i, call = int(t["i"]), t["dir"] > 0
+        K = GrowthFixed._strike(close[i], int(t["strike_k"]), call, s.inc)
+        ask = pr.ask(close[i], K, float(16 * 60 - mod[i] - 60), iv[i], call)
+        assert s.band[0] <= ask <= s.band[1]
+        assert ask * 100 + s.fee <= t["bet"] * t["paper_equity"] + 1e-9
+        assert ask * 100 + 2 * s.fee <= t["paper_equity"] - max(950.0, 0.5 * t["paper_peak"]) + 1e-9
+        assert t["strike_k"] >= t["k_model"]  # never deeper than the model's depth
+    # signals with a bet but no affordable strike are dropped, never emitted tiny
+    on = sig["signal"].to_numpy() != 0
+    assert on.sum() == len(T)
+
+
+def test_account_below_the_floor_emits_nothing():
+    from bot.config import BotConfig
+
+    cfg = BotConfig()
+    cfg.risk.starting_equity = 900.0  # below the $950 floor: no room for any trade
+    s = GrowthFixed(config=cfg)
+    sig = s.generate(_data()[3])
+    assert (sig["signal"] == 0).all() and (sig["size_frac"] == 0).all()
+    assert (s.table["bet_model"] > 0).any()  # the model wanted to trade
+
+
+def test_small_account_still_trades_after_mid_2025():
+    """The judge's defect: a $1,500 account picked strikes it could not buy and
+    stopped trading. The paper account now steps toward the money instead."""
+    s, sig = _full()
+    on = sig.index[sig["signal"].to_numpy() != 0]
+    assert (on >= pd.Timestamp("2025-07-01", tz=on.tz)).sum() >= 3
+
+
+def test_refuses_non_hourly_bars():
+    f = _data()[3].iloc[:400].copy()
+    f.index = f.index[0] + pd.to_timedelta(np.arange(len(f)) * 5, unit="min")
+    sig = GrowthFixed().generate(f)
+    assert (sig["signal"] == 0).all()
+
+
+def test_registered_as_growth():
+    from bot.strategies import REGISTRY
+
+    assert REGISTRY["growth"] is GrowthFixed
+    assert REGISTRY["growth_fixed"] is GrowthFixed
+
+
+def test_account_start_restarts_the_paper_account():
+    """A $1,500 account opened mid-2025: the paper account restarts at
+    starting_equity that day, so strikes are sized for $1,500, not for the
+    paper account grown since 2024 (which made late starts never trade)."""
+    f = _data()[3]
+    s = GrowthFixed({"account_start": "2025-07-01"})
+    sig = s.generate(f)
+    T = s.table
+    after = T[T["date"] >= pd.Timestamp("2025-07-01")]
+    assert after["paper_equity"].iloc[0] == pytest.approx(1500.0)
+    assert after["paper_peak"].iloc[0] == pytest.approx(1500.0)
+    assert after["traded"].sum() >= 1
+    # before the start nothing changes
+    _, full = _full()
+    pre = np.asarray(f.index < pd.Timestamp("2025-07-01", tz=f.index.tz))
+    np.testing.assert_array_equal(sig["signal"].to_numpy()[pre], full["signal"].to_numpy()[pre])

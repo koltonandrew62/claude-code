@@ -19,6 +19,9 @@ _ENTRIES = {
     "intraday_momentum": ("intraday_momentum", "IntradayMomentum"),
     "owner_style": ("owner_style", "OwnerStyle"),
     "owner_style_plus": ("owner_style_plus", "OwnerStylePlus"),
+    # volume-confirmed late-day momentum; needs 1h bars (--interval 60)
+    "growth": ("growth_fixed", "GrowthFixed"),
+    "growth_fixed": ("growth_fixed", "GrowthFixed"),
 }
 
 REGISTRY: dict[str, type[Strategy]] = {"sr_trend": SRTrend}

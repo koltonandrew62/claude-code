@@ -1,127 +1,110 @@
-"""growth_fixed: T1Growth's late-day momentum trade with four faults fixed.
+"""growth_fixed ("growth" in the registry): volume-confirmed late-day momentum
+in in-the-money 0DTE QQQ calls and puts, gated by a walk-forward edge model.
 
-T1Growth (bot/strategies/t1_growth.py) buys a deep in-the-money 0DTE QQQ
-option in the direction of a big hourly impulse bar and holds it to the 15:30
-flatten, with a QQQ stop at the impulse bar's open. An independent judge found
-four faults; each is fixed here, one step at a time:
-
-1. Its edge decays and nothing turns it off  ->  a walk-forward edge gate.
-   Every candidate is labelled with the ROI of the exact engine trade (ask in
-   at the next open, the QQQ stop valued like the engine, the flatten bid,
-   $0.68/contract/side) priced at the expensive end of the test range (IV 1.0
-   x VXN, $0.03 slippage), so a setup must pay even there. A label needs the
-   rest of its day, so a candidate on day D only learns from labels dated
-   before D, refitted every day. Per setup family, a Bayesian linear
-   regression (T1Edge's model) ROI = w0 + w1 (|z| - z_min), with a memory:
-   older labels are down-weighted by a half-life chosen walk-forward per setup
-   from {none, 365, 182, 91 days} by the predictive log-likelihood of that
-   setup's past labels (the usual way to fit a discount factor in Bayesian
-   dynamic models). A candidate trades only if its predicted ROI is > 0, so a
-   setup goes off when its estimated edge turns negative and back on when it
-   recovers. In the run the late setup was on for all 63 candidates before
-   2025-08-29 that passed the volume filter; after that its predicted edge
-   was negative for 8 of 23 (from the 2025-Q4 losses on, mostly with a 182-day
-   memory), and the bets it did place shrank from ~0.3 to 0.05-0.15 in 2026
-   (mostly too small to buy a contract). The mid family's edge was negative
-   for 132 of its 160 candidates.
-2. All-or-nothing 50% bets  ->  size_frac = half Kelly on the model's
-   predictive mean and second moment of ROI (parameter uncertainty included),
-   capped at 0.5. Small or uncertain edges get small bets. One deep ITM
-   contract is 25-30% of $1,500 (more at today's prices), so a bet below one
-   contract buys nothing: the engine (and the live bot) skip it.
-3. Its strike got shallower (3 strikes ITM = ~1.6 hourly s.d. in 2024, ~0.8 in
-   2026)  ->  strike_k = -round(depth x hourly implied s.d.), the hourly s.d.
-   from the signal bar's close and yesterday's VXN. The depth is chosen
-   walk-forward from {0.5, 1, 1.5, 2, 2.5, 3} s.d. (2.0-2.5 most of the run).
-4. Overfitting and dead code  ->  every setting T1Growth picked by looking at
-   full-history results is now a walk-forward choice or gone:
-   * the 11:30 bar is back as a candidate (with 10:30 in the "mid" family, at
-     the same 1.0 s.d. threshold as the late bars); the gate and the strength
-     slope decide walk-forward whether any of it trades (T1Growth's separate
-     1.5 s.d. threshold for 10:30 is gone too);
-   * the volume filter: relative volume over a window of {10, 20, 40}
-     sessions with a floor of {no filter, 1.0, 1.25, 1.5} x normal;
-   * the 0.5 bet: replaced by half Kelly (fix 2);
-   * exit_z (the opposite-impulse exit) and the 2-entries-a-day cap: deleted.
-     Inside T1Growth exit_z never changed a trade (a 1 s.d. adverse bar always
-     crosses the impulse-open stop first); with the deeper strikes of fix 3 it
-     changed 2 of 61 trades.
-   The volume window, the volume floor and the depth are chosen each day as
-   the values whose settings (averaged over the other two) grew a paper
+RULEBOOK (every rule the strategy applies; parameter names in brackets)
+=======================================================================
+1. Bars. Hourly bars aligned to 09:30 only [BAR_MIN = 60]; any other spacing
+   gives no signals (live: run with --interval 60). Why: the setups are clock
+   hours and the threshold is an hourly implied move.
+2. Impulse. A bar is a candidate when its open->close log move is at least
+   [z_min = 1.0] implied bar s.d. (yesterday's VXN x sqrt(60 / minutes per
+   year)). Direction = the move's sign: up -> call, down -> put. Why: the bar
+   moved more than the options market priced for that hour.
+3. Setups. Signal bars 10:30 and 11:30 form "mid", 12:30 and 13:30 form
+   "late" [setups]. The 09:30 bar is excluded (opening gap / overnight-news
+   price discovery, not the afternoon flows - leveraged-ETF rebalancing and
+   dealer hedging - behind late-day momentum); 14:30 and later leave no full
+   bar before the flatten.
+4. Volume confirmation. Relative volume = bar volume / mean volume of the same
+   clock bar over the previous N sessions (today excluded, >= 5 sessions)
+   must be >= a floor. N from [vol_windows], floor from [vol_cuts] (0 = no
+   filter), both chosen walk-forward each day (rule 9). Why: an impulse on
+   heavy volume is real flow, one on light volume is noise.
+5. Entry timing. Signal at the impulse bar's close; the engine buys at the
+   next bar's open, only inside RiskConfig.first_entry_time ..
+   last_entry_time and before RiskConfig.flatten_time (labels use the same).
+6. Edge gate. Every past candidate is labelled with the ROI of the exact
+   engine trade (ask at the next open, the rule-10 exits, fees =
+   ExecutionConfig.commission_per_contract + fees_per_contract per side)
+   priced at the expensive end of the test range [label_iv_mult = 1.0,
+   label_slippage = 0.03]. Per setup a Bayesian regression ROI = w0 + w1 x
+   (|z| - z_min), prior "break even, no strength effect" worth [prior_n = 10]
+   trades, older labels down-weighted by a half-life from [half_lives] picked
+   by predictive log-likelihood. A candidate on day D trades only if its
+   predicted ROI > 0, fitted on labels dated before D. Why: a setup switches
+   itself off when its edge decays and back on when it recovers.
+7. Size. size_frac = [kelly_mult = 0.5] x mean / second moment of predicted
+   ROI (half Kelly, parameter uncertainty included), capped at [max_bet =
+   0.5], the owner's per-trade limit. Why: small or uncertain edges get small
+   bets; half Kelly keeps ~3/4 of the growth at 1/4 of the variance.
+8. Strike. strike_k = -round(depth x hourly implied s.d. in $ /
+   ExecutionConfig.strike_increment), depth from [depths] (implied s.d. in
+   the money) chosen walk-forward (rule 9). Why: a constant depth in s.d.
+   keeps the same delta / stop-survival as volatility and price change.
+9. Walk-forward settings. Each day the volume window, volume floor and depth
+   are the values whose settings (averaged over the other two) grew a paper
    account (sum of log(1 + bet x label)) most over the days before D.
+10. Small account. A paper account starting at RiskConfig.starting_equity
+   (on [account_start], the real account's first day; default the data
+   start) replays the signals (one position at a time, results applied at
+   day end).
+   From the rule-8 strike it steps toward the money (never shallower than one
+   strike in the money) and keeps the deepest strike whose ask is inside the
+   premium band and for which (a) ask x 100 + fee <= size_frac x equity (one
+   contract affordable) and (b) ask x 100 + 2 x fee <= equity - max(
+   RiskConfig.equity_floor, floor_peak_fraction x paper peak). If none fits,
+   no signal is emitted. Why: a signal that cannot buy one contract is noise
+   (and would still close an open trade as an "opposite" signal).
+11. Exits. QQQ stop at the impulse bar's open [u_stop; use_underlying_levels]
+   (a fully retraced impulse is a failed thesis); an opposite signal that
+   passed every rule closes the trade [exit_on_opposite]; otherwise sold at
+   RiskConfig.flatten_time. No profit target, trailing stop or time stop.
+12. Engine overrides [risk_overrides]: fraction sizing with risk_fraction =
+   max_capital_pct = max_bet; premium band [min_premium = 0.05, max_premium
+   = 20] (one source for the engine and the labels); daily loss stop 60%.
+   The owner's equity floor max($950, 50% of peak) is enforced by the engine
+   (RiskManager.floor_room) on top of rule 10.
+13. Never: sells or spreads options, holds past the flatten (0DTE), trades the
+   09:30 bar, adds to a position, trades a setup with a non-positive
+   predicted edge, emits a signal it cannot afford, or fits anything with
+   data from the trade's own day or later.
 
-Hand-set constants (7, each with its market reason)
----------------------------------------------------
-1. z_min = 1.0: an impulse is an hourly bar that moved more than one implied
-   s.d., i.e. more than the options market priced for that hour.
-2. Setup families: mid = 10:30 and 11:30 bars, late = 12:30 and 13:30 bars
-   (T1Edge's grouping); entries 11:30-14:30 leave at least one full bar before
-   the 15:30 flatten. The 09:30 bar is left out: the opening hour is gap and
-   overnight-news price discovery, not the afternoon flows (leveraged-ETF
-   rebalancing, dealer hedging) behind late-day momentum. (A draft that
-   included it lost money; disclosed because that was seen.)
-3. Stop on QQQ at the impulse bar's open: a fully retraced impulse is a failed
-   thesis.
-4. prior_n = 10: the prior (break even, no strength effect) and the pooled
-   noise variance it shrinks toward are each worth 10 trades.
-5. kelly_mult = 0.5: half Kelly keeps ~3/4 of full-Kelly growth at 1/4 of its
-   variance; the usual hedge against an edge model that is wrong.
-6. Label pricing at IV 1.0 x VXN and $0.03 slippage: the most expensive
-   scenario of the test, set before looking.
-7. The walk-forward search ranges above (memory, volume window and floor,
-   depth): each spans the natural choices, "none" included.
-Not tuning knobs: the 0.5 cap (owner's hard limit), and the engine settings
-kept from T1Growth (premium band $0.05-$20, 60% daily loss stop).
+No look-ahead: features at row i use bars <= i (the volume baseline excludes
+the current session; rule 10 prices at the signal bar's close); every fitted
+quantity for a trade on day D uses only candidates dated before D. tests/
+test_growth_fixed.py regenerates the signals from truncated data.
 
-Ablation (scripts/target_gauntlet.py, 20 scenarios; harsh = intrabar fills at
-the bar's end and doubled spreads 3+ strikes ITM)
----------------------------------------------------------------------------
-                  scen 20   after 2025-08-29   harsh median   worst dd   trades
-T1Growth         $176,834        x0.76          $336,383       -78%       80
-+ fix 1 gate     $251,158        x1.03          $230,775       -55%       48
-+ fix 2 Kelly     $24,814        x1.06           $32,077       -28%       60
-+ fix 3 depth     $31,194        x1.47           $19,766       -27%       61
-+ fix 4 (this)     $5,546        x0.91            $4,064       -37%       49
-Fix 4 step by step (scenario 20): deleting exit_z $26,999; the 11:30 bar and
-1.0-1.5 s.d. 10:30 impulses back in $4,825 (the model has to lose on a few of
-them to learn they don't pay, and an early loss shrinks every later bet);
-"no filter" in the volume grid $4,304; the window grid $5,546. Most of
-T1Growth's growth came from settings chosen with hindsight and from 0.5 bets
-that were about full Kelly in hindsight; an honest learner starting in 2024-01
-with no history does not get it. The numbers swing a lot with small changes
-(a handful of trades decide them): moving any one constant +/-20% gives
-scenario 20 $1.5k-$9.8k (the $1.5k is half Kelly x0.8: its bets mostly buy
-nothing at $1,500).
+Live use: generate() learns from every candidate in the data it is given, so
+it needs the full 1h history (2024 on), not a 30-day window, to match the
+backtest; run with --apply-strategy-overrides so size_frac is used.
 
-Live use
---------
-* generate() learns from every candidate in the data it is given; the live
-  bot's default 30-day history gives it almost nothing to learn from, so it
-  needs the full 1h history (2024 on) to behave like the backtest.
-* At QQQ ~$670 and VXN ~30% the chosen 2.5 s.d. strike is ~13 strikes in the
-  money (~$1,345 a contract); even 0.5 s.d. is ~$500. A $1,500 account cannot
-  buy it at the 0.5 cap, so the bot will not trade until the account is larger.
-
-No look-ahead: every feature at row i uses bars <= i (the volume baseline
-excludes the current session); every fitted quantity (labels, regression,
-memory, volume setting, depth, pooled variances) for a trade on day D uses
-only candidates dated before D; the engine fills at the next bar's open.
-tests/test_growth_fixed.py regenerates the signals from truncated data.
+Known limits (judge's review, still open): the result rests on few trades
+(~50-70 over 2024-2026, top-5 trades > 100% of profit); the after-2025-08
+edge is weak; labels use the engine's spread, which understates deep-ITM
+costs; the walk-forward paper score (rule 9) still sums same-day candidates
+and ignores affordability (rule 10 corrects the emitted trades only).
 """
 from __future__ import annotations
 
 import itertools
+import logging
 import math
 
 import numpy as np
 import pandas as pd
 
-from ..config import ExecutionConfig
+from ..config import BotConfig, ExecutionConfig
 from .base import ExitRules, Strategy
 
-YEAR_MIN = 390.0 * 252.0
-FEE = 0.68  # $ per contract per side (Schwab commission + regulatory fees), as in the engine
+log = logging.getLogger(__name__)
+
+YEAR_MIN = 390.0 * 252.0  # trading minutes in a year (annual implied vol -> per-bar s.d.)
+BAR_MIN = 60  # the strategy is defined on hourly bars aligned to 09:30 (rule 1)
 K_MIN, K_MAX = -25, 0  # strike_k range this strategy emits (0 = first strike at/in the money)
+
+
+def _hm(t) -> int:
+    return t.hour * 60 + t.minute
 
 DEFAULTS = dict(
     # --- TA candidates: an hourly bar whose open->close move is >= z_min implied
@@ -139,6 +122,12 @@ DEFAULTS = dict(
     prior_n=10.0,  # prior (break even, no strength effect) worth this many trades
     kelly_mult=0.5,  # half Kelly
     max_bet=0.5,  # owner's hard cap (OVERRIDE_LIMITS)
+    # --- premium band the engine may buy in (one source for risk_overrides and labels)
+    min_premium=0.05,
+    max_premium=20.0,
+    # --- small-account rule (rule 10): first day of the real account. The paper
+    # account restarts at RiskConfig.starting_equity on it (None = data start).
+    account_start=None,
     # --- labels: the exact engine trade at the expensive end of the test range
     label_iv_mult=1.0,
     label_slippage=0.03,
@@ -152,7 +141,7 @@ def _engine():
 
 
 class GrowthFixed(Strategy):
-    def __init__(self, params: dict | None = None):
+    def __init__(self, params: dict | None = None, config: BotConfig | None = None):
         p = {**DEFAULTS, **(params or {})}
         super().__init__(
             name="growth_fixed",
@@ -174,10 +163,18 @@ class GrowthFixed(Strategy):
             "sizing_mode": "fraction",
             "risk_fraction": mb,
             "max_capital_pct": mb,
-            "fraction_min_premium": 0.05,
-            "fraction_max_premium": 20.0,
+            "fraction_min_premium": float(p["min_premium"]),
+            "fraction_max_premium": float(p["max_premium"]),
             "daily_max_loss_pct": 0.60,
         }
+        # Engine settings come from the bot's config, never from literals.
+        self.config = config or BotConfig()
+        rc, ex = self.config.risk, self.config.execution
+        self.fee = float(ex.commission_per_contract + ex.fees_per_contract)  # $ per contract per side
+        self.inc = float(ex.strike_increment)
+        self.flat_min = _hm(rc.flatten_time)
+        self.entry_min, self.entry_max = _hm(rc.first_entry_time), _hm(rc.last_entry_time)
+        self.band = (float(p["min_premium"]), float(p["max_premium"]))
         self.table: pd.DataFrame | None = None  # candidates and decisions (for reports)
 
     # ------------------------------------------------------------ helpers
@@ -235,7 +232,7 @@ class GrowthFixed(Strategy):
 
     def _depth_k(self, C: pd.DataFrame, depth: float) -> np.ndarray:
         """strike_k for a constant depth in hourly implied s.d. (negative = ITM)."""
-        k = -np.round(depth * C["sdh"].to_numpy(float))
+        k = -np.round(depth * C["sdh"].to_numpy(float) / self.inc)
         return np.clip(k, K_MIN, K_MAX).astype(int)
 
     def _strike_options(self, C: pd.DataFrame) -> list[np.ndarray]:
@@ -252,13 +249,19 @@ class GrowthFixed(Strategy):
         day_close = {d: (bt.EARLY_CLOSE_MIN if m < 15 * 60 else bt.CLOSE_MIN) for d, m in last_bar.items()}
         cmin = np.array([day_close[d] for d in dates])
         last_of_day = np.r_[dates[1:] != dates[:-1], True]
-        flat = ((mod + interval) > (cmin - (bt.CLOSE_MIN - (15 * 60 + 45)))) | last_of_day
+        flat = ((mod + interval) > (cmin - (bt.CLOSE_MIN - self.flat_min))) | last_of_day
         return dict(o=f["open"].to_numpy(float), h=f["high"].to_numpy(float), l=f["low"].to_numpy(float),
-                    iv=f["vix_prev"].to_numpy(float), mod=mod, dates=dates, cmin=cmin, flat=flat,
-                    interval=interval)
+                    c=f["close"].to_numpy(float), iv=f["vix_prev"].to_numpy(float), mod=mod, dates=dates,
+                    cmin=cmin, flat=flat, interval=interval, fee=self.fee, inc=self.inc, band=self.band)
 
     @staticmethod
-    def _simulate(A: dict, pr, e: int, d: int, k: int, u_s: float) -> float:
+    def _strike(S: float, k: int, call: bool, inc: float) -> float:
+        """The engine's strike for strike_k k (backtest.pick_contract)."""
+        base = math.floor(S / inc) * inc if call else math.ceil(S / inc) * inc
+        return base + k * inc if call else base - k * inc
+
+    @staticmethod
+    def _simulate(A: dict, pr, e: int, d: int, k: int, u_s: float, with_exit: bool = False):
         """ROI of one contract of strike_k k bought at bar e's open, engine rules:
         QQQ stop first (valued at the bar's midpoint time), else sold at the
         open of the flatten bar. NaN if the engine would not buy it or the data
@@ -266,8 +269,8 @@ class GrowthFixed(Strategy):
         o, h, l = A["o"], A["h"], A["l"]
         call = d > 0
         iv = A["iv"][e]
-        base = math.floor(o[e]) if call else math.ceil(o[e])
-        K = base + k if call else base - k
+        K = GrowthFixed._strike(o[e], k, call, A["inc"])
+        fee = A["fee"]
 
         def m_open(j):
             return float(max(A["cmin"][j] - A["mod"][j], 0))
@@ -276,12 +279,12 @@ class GrowthFixed(Strategy):
             return (m_open(j) + float(max(A["cmin"][j] - A["mod"][j] - A["interval"], 0))) / 2.0
 
         ask = pr.ask(o[e], K, m_open(e), iv, call)
-        if not (0.05 <= ask <= 20.0):  # outside the strategy's premium band
-            return float("nan")
+        if not (A["band"][0] <= ask <= A["band"][1]):  # outside the strategy's premium band
+            return (float("nan"), e) if with_exit else float("nan")
         j = e
         while True:
             if j >= len(o):
-                return float("nan")
+                return (float("nan"), j) if with_exit else float("nan")
             if j > e and A["flat"][j]:
                 x = pr.bid(o[j], K, m_open(j), iv, call)
                 break
@@ -291,7 +294,8 @@ class GrowthFixed(Strategy):
                 x = max(pr.bid(s_hit, K, m_mid(j), iv, call), 0.0)
                 break
             j += 1
-        return ((x - ask) * 100.0 - 2 * FEE) / (ask * 100.0 + FEE)
+        roi = ((x - ask) * 100.0 - 2 * fee) / (ask * 100.0 + fee)
+        return (roi, j) if with_exit else roi
 
     def _labels(self, f: pd.DataFrame, C: pd.DataFrame, ks: list[np.ndarray], interval: int) -> list[np.ndarray]:
         p = self.params
@@ -303,7 +307,7 @@ class GrowthFixed(Strategy):
         for r, i in enumerate(ii):
             e = int(i) + 1
             entry_ok[r] = (e < n and A["dates"][e] == A["dates"][i] and not A["flat"][e]
-                           and np.isfinite(A["iv"][e]) and 585 <= A["mod"][e] <= 915)  # engine window 09:45-15:15
+                           and np.isfinite(A["iv"][e]) and self.entry_min <= A["mod"][e] <= self.entry_max)
         out = []
         for k in ks:
             roi = np.full(len(C), np.nan)
@@ -445,11 +449,85 @@ class GrowthFixed(Strategy):
         out["strike_k"] = 0
         return out
 
+    def _floor(self, peak: float) -> float:
+        """The owner's equity floor: max(equity_floor, floor_peak_fraction x peak)."""
+        rc = self.config.risk
+        return max(float(rc.equity_floor or 0.0), float(rc.floor_peak_fraction or 0.0) * peak)
+
+    def _afford(self, f: pd.DataFrame, C: pd.DataFrame, bet: np.ndarray, k: np.ndarray, interval: int):
+        """Small-account rule (rule 7): replay the candidates with bet > 0 in a
+        paper account that starts at RiskConfig.starting_equity. For each one,
+        walk from the chosen strike_k toward the money and keep the deepest
+        strike that (a) one contract of bet x equity can buy (ask x 100 + fee)
+        and (b) whose ask x 100 + 2 x fee fits the floor room, equity -
+        max(equity_floor, floor_peak_fraction x paper peak). If none fits the
+        signal is dropped (bet 0), so no signal is too small to buy a contract.
+
+        Leak-free: the ask is priced at the signal bar's close (the fill is the
+        next open) with the expensive label pricer; equity and peak are those
+        at the start of the candidate's day, i.e. only labels of earlier days
+        (each label needs its whole day) have moved them.
+        Returns (bet, strike_k, paper equity and paper peak at the start of the day)."""
+        p = self.params
+        bt = _engine()
+        A = self._arrays(f, interval)
+        pr = bt.OptionPricer(ExecutionConfig(iv_multiplier=p["label_iv_mult"], slippage=p["label_slippage"]))
+        fee, (lo, hi) = self.fee, self.band
+        bet, k = bet.copy(), k.copy()
+        eq_col, peak_col = np.full(len(C), np.nan), np.full(len(C), np.nan)
+        equity = peak = float(self.config.risk.starting_equity)
+        day_pnl, cur_day, busy_until = 0.0, None, -1
+        dates = C["date"].to_numpy()
+        start = p.get("account_start")
+        start = None if start is None else np.datetime64(pd.Timestamp(start).date(), "ns")
+        for r in range(len(C)):
+            if dates[r] != cur_day:  # apply the finished days' results first
+                equity += day_pnl
+                peak = max(peak, equity)
+                day_pnl, cur_day = 0.0, dates[r]
+                if start is not None and dates[r] >= start:  # the real account opens
+                    equity = peak = float(self.config.risk.starting_equity)
+                    start = None
+            eq_col[r], peak_col[r] = equity, peak
+            if bet[r] <= 0:
+                continue
+            i, d = int(C["i"].iat[r]), int(C["dir"].iat[r])
+            call = d > 0
+            S, iv = A["c"][i], A["iv"][i]
+            m_left = float(max(bt.CLOSE_MIN - (A["mod"][i] + interval), 0))
+            budget = bet[r] * equity
+            room = equity - self._floor(peak)
+            chosen = None
+            # deepest first, toward the money; stop one strike in the money (k = -1)
+            for kk in range(int(k[r]), max(int(k[r]), -1) + 1):
+                ask = pr.ask(S, self._strike(S, kk, call, self.inc), m_left, iv, call)
+                if not (math.isfinite(ask) and lo <= ask <= hi):
+                    continue
+                if ask * 100.0 + fee <= budget and ask * 100.0 + 2 * fee <= room:
+                    chosen = (kk, ask)
+                    break
+            if chosen is None:
+                bet[r] = 0.0
+                continue
+            k[r] = chosen[0]
+            e = i + 1
+            # the paper account holds one position at a time, like the engine
+            if e < len(A["o"]) and A["dates"][e] == A["dates"][i] and not A["flat"][e] and e > busy_until:
+                roi, busy_until = self._simulate(A, pr, e, d, chosen[0], float(C["ref"].iat[r]), with_exit=True)
+                if math.isfinite(roi):
+                    cost = chosen[1] * 100.0 + fee
+                    n = max(1, min(int(budget // cost), int(room // (chosen[1] * 100.0 + 2 * fee))))
+                    day_pnl += n * cost * roi
+        return bet, k, eq_col, peak_col
+
     def generate(self, f: pd.DataFrame) -> pd.DataFrame:
         out = self._empty(f)
         if len(f) < 2:
             return out
         interval = self._interval(f)
+        if interval != BAR_MIN:  # minute offsets and the hourly s.d. assume 1h bars
+            log.warning("growth_fixed needs %d-minute bars, got %d: no signals", BAR_MIN, interval)
+            return out
         C = self._candidates(f, interval)
         if C.empty:
             self.table = C
@@ -463,6 +541,10 @@ class GrowthFixed(Strategy):
         k = np.array([ks[cfgs[c][2]][j] for j, c in enumerate(cj)], dtype=int)
         C["cfg"] = cj
         C["mu"] = mus[cj, r]
+        C["bet_model"] = bet
+        C["k_model"] = k
+        bet, k, eq, pk = self._afford(f, C, bet, k, interval)
+        C["paper_equity"], C["paper_peak"] = eq, pk
         C["bet"] = bet
         C["strike_k"] = k
         C["traded"] = bet > 0
