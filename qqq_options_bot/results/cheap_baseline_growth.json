@@ -1,0 +1,79 @@
+{
+  "baseline_trades": 22,
+  "target_trades": 50,
+  "full": {
+    "s1": {
+      "end": 3322.0,
+      "high": 4004.44,
+      "max_dd_pct": -17.0,
+      "trades": 22,
+      "win_rate_pct": 63.6,
+      "days_traded": 21,
+      "max_trades_one_day": 2,
+      "days_with_2plus": 1,
+      "avg_entry_premium": 3.41,
+      "max_entry_premium": 5.58,
+      "avg_cost": 372.55,
+      "multiple_after_2025_08_29": 1.0
+    },
+    "s10": {
+      "end": 3252.36,
+      "high": 3775.44,
+      "max_dd_pct": -13.9,
+      "trades": 22,
+      "win_rate_pct": 63.6,
+      "days_traded": 21,
+      "max_trades_one_day": 2,
+      "days_with_2plus": 1,
+      "avg_entry_premium": 3.52,
+      "max_entry_premium": 5.68,
+      "avg_cost": 375.33,
+      "multiple_after_2025_08_29": 1.0
+    },
+    "s20": {
+      "end": 2654.44,
+      "high": 3244.68,
+      "max_dd_pct": -18.2,
+      "trades": 20,
+      "win_rate_pct": 60.0,
+      "days_traded": 20,
+      "max_trades_one_day": 1,
+      "days_with_2plus": 0,
+      "avg_entry_premium": 3.62,
+      "max_entry_premium": 5.78,
+      "avg_cost": 375.11,
+      "multiple_after_2025_08_29": 1.0
+    }
+  },
+  "fresh": {
+    "2025-01-02": {
+      "end": 1551.92,
+      "high": 1635.64,
+      "max_dd_pct": -5.1,
+      "trades": 3,
+      "win_rate_pct": 33.3,
+      "days_traded": 3,
+      "max_trades_one_day": 1,
+      "days_with_2plus": 0,
+      "avg_entry_premium": 1.99,
+      "max_entry_premium": 2.11,
+      "avg_cost": 200.01,
+      "multiple_after_2025_08_29": 1.0
+    },
+    "2025-07-01": {
+      "end": 1500.0,
+      "high": 1500.0,
+      "max_dd_pct": 0.0,
+      "trades": 0,
+      "win_rate_pct": null
+    },
+    "2026-01-02": {
+      "end": 1500.0,
+      "high": 1500.0,
+      "max_dd_pct": 0.0,
+      "trades": 0,
+      "win_rate_pct": null
+    }
+  },
+  "meets_trade_target": false
+}
