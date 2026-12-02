@@ -100,8 +100,14 @@ need to log in again weekly.
 ## 4. Dry run (default)
 
 ```bash
-python scripts/run_live.py --strategy owner_style
+python scripts/run_live.py --strategy growth --interval 60 --apply-strategy-overrides --params '{"account_start": "YYYY-MM-DD"}'
 ```
+
+`growth` is the recommended strategy (rulebook in
+`bot/strategies/growth_fixed.py`). It needs hourly bars (`--interval 60`),
+its own per-trade size and strike (`--apply-strategy-overrides`), and
+`account_start` = the first day this account trades with the bot (its
+small-account rule sizes strikes for a $1,500 account from that day).
 
 Runs during market hours, logs every signal and the order it would send to
 `logs/bot.log` and `logs/trades.csv`. Nothing is sent to Schwab.
@@ -109,7 +115,7 @@ Runs during market hours, logs every signal and the order it would send to
 ## 5. Live
 
 ```bash
-python scripts/run_live.py --strategy owner_style --live
+python scripts/run_live.py --strategy growth --interval 60 --apply-strategy-overrides --params '{"account_start": "YYYY-MM-DD"}' --live
 ```
 
 You must type the confirmation it asks for. To stop at any time: create a
@@ -137,8 +143,8 @@ position and exits.
    with an expired token and warns on the last day; if warned, run
    `python scripts/schwab_login.py` now, not mid-session.
 2. **No `STOP` file** in this folder (the bot will not start while it exists).
-3. **Dry run first**: `python scripts/run_live.py --strategy owner_style`
-   (use the strategy you mean to trade). Read the START lines in the console
+3. **Dry run first**: the step-4 command above (same strategy and flags you
+   will trade live). Read the START lines in the console
    / `logs/bot.log`:
    * `Equity (liquidation value)`, settled cash, roundTrips;
    * `equity_floor=` and `peak=`: today's floor and the remembered account
@@ -147,9 +153,12 @@ position and exits.
      trade may risk (premium + fees both ways). The screen shows exactly what
      the risk manager uses;
    * `other_holdings_at_risk=`: stock or funds in the same account. They count
-     as money that can fall, **not** as a cushion above the floor.
+     as money that can fall, **not** as a cushion above the floor;
+   * `RULE` lines: every active risk limit and its value right now (floor and
+     room, per-trade size, capital cap, entries left, daily loss stop in
+     dollars, loss-streak brake state, settled cash).
 4. If the numbers look right, stop the dry run (Ctrl-C) and start live:
-   `python scripts/run_live.py --strategy owner_style --live`, then type
+   the same command with `--live` added, then type
    `TRADE LIVE`. Anything else quits without sending an order.
 
 ### How the equity floor works (hard rule)

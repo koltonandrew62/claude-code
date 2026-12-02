@@ -677,6 +677,8 @@ class LiveBot:
                     f"{self.session_close:%H:%M} flatten={self.flatten_dt:%H:%M} last_entry={self.last_entry_dt:%H:%M}"))
         for ln in describe_limits(self.cfg, snap, acct, self.risk.s.peak_equity, self.risk):
             self.log.info(ln)
+        for ln in self.risk.explain():  # every active risk rule and its value now
+            self.log.info("RULE  %s", ln)
         return True
 
     def _apply_snapshot(self, snap: AccountSnapshot) -> None:
