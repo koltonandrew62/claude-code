@@ -467,7 +467,8 @@ def test_entries_only_inside_0945_1515():
 
 def test_engine_caps_entries_at_50_and_never_overlaps():
     ex = ExitRules(tp_pct=None, sl_pct=None, max_hold_min=5, use_underlying_levels=False, exit_on_opposite=False)
-    t = run_backtest(*_market([D], 5), _Scripted(every_bar=1, exits=ex), _cfg("none", 100_000.0, daily_max_loss_pct=None)).trades
+    t = run_backtest(*_market([D], 5), _Scripted(every_bar=1, exits=ex),
+                     _cfg("none", 100_000.0, daily_max_loss_pct=None, loss_streak_stop=None)).trades  # cap test: no streak stop
     assert len(t) == 50
     assert (t.entry_time.to_numpy()[1:] >= t.exit_time.to_numpy()[:-1]).all()
 

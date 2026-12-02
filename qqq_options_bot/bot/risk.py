@@ -1,11 +1,14 @@
 """Risk rules shared by the backtester and the live bot.
 
-Enforces: daily entry cap, capital-in-use cap, one-position limit, daily
-loss stop, the owner's equity floor (max of $950 and half the account's
-highest value), entry/flatten
-times, and the broker's small-account rules
-(settled cash for cash accounts, pattern-day-trader limit for margin
-accounts under $25k).
+Enforces: daily entry cap, capital-in-use cap, open-position limit, daily
+loss stop (the smaller of a % of day-start equity and a share of the room
+above the floor), the loss-streak brake (half-size bets after 3 losses in a
+row, no new entries that day at 5), the owner's equity floor (max of $950
+and half the account's highest value), entry/flatten times, and the
+broker's small-account rules (settled cash for cash accounts,
+pattern-day-trader limit for margin accounts under $25k). Every rule and
+its default is described in bot/config.py (RiskConfig); explain() lists
+them with their current values in plain English.
 """
 from __future__ import annotations
 
@@ -47,13 +50,19 @@ class RiskState:
     # Highest equity reached while flat (no open positions); the equity floor
     # rises with it (RiskConfig.floor_peak_fraction).
     peak_equity: float = 0.0
+    # The equity floor when the day started (daily loss stop in dollars).
+    day_start_floor: float | None = None
+    # Losing trades in a row (proceeds below cost); a win resets it.
+    loss_streak: int = 0
 
 
 class RiskManager:
     def __init__(self, cfg: RiskConfig, equity: float | None = None):
+        cfg.validate()  # plain-English ValueError on impossible/dangerous settings
         self.cfg = cfg
         eq = cfg.starting_equity if equity is None else equity
         self.s = RiskState(equity=eq, settled_cash=eq, day_start_equity=eq, peak_equity=eq)
+        self.s.day_start_floor = self.current_floor()
         # The last pdt_window_days trading sessions (exchange holidays excluded).
         self._sessions: deque = deque(maxlen=cfg.pdt_window_days)
 
@@ -64,6 +73,7 @@ class RiskManager:
             s.equity = equity
         s.day = d
         s.day_start_equity = s.equity
+        s.day_start_floor = self.current_floor()
         s.entries_today = 0
         s.halted_reason = None
         still = []
@@ -120,9 +130,44 @@ class RiskManager:
         return self.s.capital_in_use
 
     def buying_power(self) -> float | None:
-        if self.cfg.account_type == "cash":
-            return max(self.s.settled_cash, 0.0)
-        return None
+        """Cash a new order may spend now: settled cash in a cash account,
+        further limited while the loss-streak brake is on. None = no limit
+        beyond the capital cap."""
+        bp = max(self.s.settled_cash, 0.0) if self.cfg.account_type == "cash" else None
+        brake = self.streak_budget()
+        if brake is not None:
+            bp = brake if bp is None else min(bp, brake)
+        return bp
+
+    # ------------------------------------------------- loss-streak brake
+    def streak_braked(self) -> bool:
+        """True while the losing streak is at least RiskConfig.loss_streak_halve."""
+        n = self.cfg.loss_streak_halve
+        return n is not None and self.s.loss_streak >= n
+
+    def streak_budget(self) -> float | None:
+        """Most a new order may spend while the brake is on:
+        loss_streak_size_mult x min(per-trade fraction, max_capital_pct) x
+        equity. None when the brake is off."""
+        if not self.streak_braked():
+            return None
+        c = self.cfg
+        frac = min(c.risk_fraction, c.max_capital_pct) if c.sizing_mode == "fraction" else c.max_capital_pct
+        return max(c.loss_streak_size_mult * frac * self.s.equity, 0.0)
+
+    # ------------------------------------------------- daily loss stop
+    def daily_loss_limit(self) -> float | None:
+        """Dollar loss (from the day's starting equity) that ends new entries
+        for the day: min(daily_max_loss_pct x day-start equity,
+        daily_loss_room_share x (day-start equity - floor at the day's start)).
+        None when both parts are off."""
+        c, s = self.cfg, self.s
+        limits = []
+        if c.daily_max_loss_pct is not None:
+            limits.append(c.daily_max_loss_pct * s.day_start_equity)
+        if c.daily_loss_room_share is not None and s.day_start_floor is not None:
+            limits.append(c.daily_loss_room_share * max(s.day_start_equity - s.day_start_floor, 0.0))
+        return min(limits) if limits else None
 
     def can_open(self, now: datetime) -> tuple[bool, str]:
         s, c = self.s, self.cfg
@@ -134,8 +179,10 @@ class RiskManager:
             return False, f"daily trade cap {c.max_trades_per_day} reached"
         if s.open_positions >= c.max_open_positions:
             return False, "max open positions"
-        if c.daily_max_loss_pct is not None and s.equity <= s.day_start_equity * (1 - c.daily_max_loss_pct):
-            s.halted_reason = "daily loss limit hit"
+        lim = self.daily_loss_limit()
+        loss = s.day_start_equity - s.equity
+        if lim is not None and loss > 1e-9 and loss >= lim - 1e-9:
+            s.halted_reason = "daily loss limit hit"  # exact text kept: callers match it
             return False, s.halted_reason
         if c.account_type == "margin" and s.equity < c.pdt_equity_threshold:
             # Every trade here is closed the same day, so each entry becomes a
@@ -162,8 +209,10 @@ class RiskManager:
 
     def on_close(self, cost: float, proceeds: float, when: date, exit_fees: float = 0.0) -> None:
         s = self.s
-        s.open_positions -= 1
-        s.capital_in_use -= cost
+        # Clamped at zero: a duplicate close must never make the money at
+        # risk negative (that would inflate floor_room and the capital cap).
+        s.open_positions = max(s.open_positions - 1, 0)
+        s.capital_in_use = max(s.capital_in_use - cost, 0.0)
         s.exit_fee_reserve = max(s.exit_fee_reserve - exit_fees, 0.0)
         s.equity += proceeds - cost
         if self.cfg.account_type == "cash":
@@ -172,3 +221,62 @@ class RiskManager:
         s.day_trade_dates.append(when)
         if s.open_positions <= 0:  # the account high only counts when flat
             self.note_flat_equity(s.equity)
+        # Loss-streak brake (RiskConfig.loss_streak_halve / loss_streak_stop).
+        if proceeds < cost - 1e-9:
+            s.loss_streak += 1
+        elif proceeds > cost + 1e-9:
+            s.loss_streak = 0
+        stop = self.cfg.loss_streak_stop
+        if stop is not None and s.loss_streak >= stop and proceeds < cost - 1e-9:
+            s.halted_reason = f"{s.loss_streak} losing trades in a row (stop at {stop}): no new entries today"
+
+    # ------------------------------------------------------------ report
+    def explain(self) -> list[str]:
+        """Plain-English lines: every active limit and its current value."""
+        c, s = self.cfg, self.s
+        out = [f"Equity ${s.equity:,.2f} (day start ${s.day_start_equity:,.2f}, "
+               f"highest while flat ${s.peak_equity:,.2f})."]
+        floor = self.current_floor()
+        if floor is None:
+            out.append("Equity floor: OFF (research only).")
+        else:
+            room = self.floor_room()
+            frac = c.floor_peak_fraction or 0.0
+            out.append(f"Equity floor ${floor:,.2f} = max(${c.equity_floor:,.2f}, {frac:.0%} of the high "
+                       f"${s.peak_equity:,.2f}); a new order may lose at most ${max(room, 0.0):,.2f}.")
+        if c.sizing_mode == "fraction":
+            out.append(f"Sizing: up to {min(c.risk_fraction, c.max_capital_pct):.0%} of equity per trade "
+                       f"(${min(c.risk_fraction, c.max_capital_pct) * s.equity:,.2f}) on premiums "
+                       f"${c.fraction_min_premium:.2f}-${c.fraction_max_premium:.2f}.")
+        else:
+            out.append("Sizing: premium tiers (contracts by option price).")
+        out.append(f"Capital cap: open positions <= {c.max_capital_pct:.0%} of equity "
+                   f"(${c.max_capital_pct * s.equity:,.2f}); ${s.capital_in_use:,.2f} in use, "
+                   f"{s.open_positions}/{c.max_open_positions} positions open.")
+        out.append(f"Entries today: {s.entries_today}/{c.max_trades_per_day}; entries allowed "
+                   f"{c.first_entry_time:%H:%M}-{c.last_entry_time:%H:%M} ET, flat from {c.flatten_time:%H:%M} ET.")
+        lim = self.daily_loss_limit()
+        if lim is None:
+            out.append("Daily loss stop: OFF.")
+        else:
+            out.append(f"Daily loss stop: no new entries after losing ${lim:,.2f} today "
+                       f"(lost ${max(s.day_start_equity - s.equity, 0.0):,.2f} so far).")
+        if c.loss_streak_halve is None and c.loss_streak_stop is None:
+            out.append("Loss-streak brake: OFF.")
+        else:
+            state = (f"ON - bets cut to {c.loss_streak_size_mult:.0%} (at most ${self.streak_budget():,.2f})"
+                     if self.streak_braked() else "off")
+            halve = "never" if c.loss_streak_halve is None else f"from {c.loss_streak_halve} losses"
+            stop = "never" if c.loss_streak_stop is None else f"from {c.loss_streak_stop}"
+            out.append(f"Loss-streak brake: {s.loss_streak} losses in a row; bets cut to "
+                       f"{c.loss_streak_size_mult:.0%} {halve}, no new entries that day {stop}; now {state}.")
+        if c.account_type == "cash":
+            pend = sum(a for _, a in s.pending_settlement)
+            out.append(f"Cash account: settled cash ${s.settled_cash:,.2f} may be spent; "
+                       f"${pend:,.2f} settles next business day (T+1).")
+        elif c.account_type == "margin":
+            out.append(f"Margin account: {len(s.day_trade_dates)}/{c.pdt_max_day_trades} day trades in the last "
+                       f"{c.pdt_window_days} sessions (limit applies under ${c.pdt_equity_threshold:,.0f}).")
+        if s.halted_reason:
+            out.append(f"HALTED for today: {s.halted_reason}.")
+        return out

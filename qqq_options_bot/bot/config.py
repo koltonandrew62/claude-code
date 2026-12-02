@@ -16,6 +16,7 @@ The defaults encode the account owner's rules:
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field, asdict
 from datetime import time
 
@@ -44,62 +45,185 @@ DEFAULT_TIERS: tuple[PremiumTier, ...] = (
 
 @dataclass
 class RiskConfig:
+    """Every risk rule the backtester and the live bot enforce.
+
+    Each setting states: the exact rule, its default, and why. RiskManager
+    calls validate(), which rejects impossible or dangerous values.
+    """
+
+    # Account size the backtest starts with. Rule: must be > 0.
+    # Default $1,500 (the owner's Schwab cash account).
     starting_equity: float = 1500.0
-    # Hard cap on capital in open positions, as a fraction of current equity.
-    # The owner's rule is 15-20%; 0.20 is the upper end.
+    # RULE: cost of all open positions <= max_capital_pct x current equity.
+    # Default 0.20 (owner's 15-20% rule). Allowed 0.01-0.50: never more than
+    # half the account in one trade (owner's hard ceiling).
     max_capital_pct: float = 0.20
-    # What to do when the tier's contract count would break the capital cap:
-    # "reduce" buys fewer contracts (never more than the tier says),
+    # RULE when a tier's contract count breaks the capital cap:
+    # "reduce" (default) buys fewer contracts (never more than the tier says);
     # "skip" passes on the trade.
     on_cap_exceeded: str = "reduce"
-    # Owner's cap is 40-50 entries per day.
+    # RULE: at most this many entries per trading day. Default 50 (owner's
+    # 40-50). Allowed 1-50.
     max_trades_per_day: int = 50
+    # RULE: at most this many positions open at once. Default 1. Allowed 1-2.
     max_open_positions: int = 1
     # Compounding: multiply each tier's contract count by
-    # floor(equity / scale_base_equity) once the account grows (the 20% cap
-    # still applies). Off = the tiers' fixed 1-4 contracts forever, which caps
-    # profit per trade at a few hundred dollars no matter how big the account.
+    # floor(equity / scale_base_equity) once the account grows (the capital
+    # cap still applies). Default off = the tiers' fixed 1-4 contracts.
     scale_with_equity: bool = False
     scale_base_equity: float = 1500.0
-    # Sizing mode. "tiers" = the owner's premium tiers (4/3/2/1 contracts).
-    # "fraction" = spend up to risk_fraction of equity per trade on any
-    # option whose ask is between fraction_min_premium and
-    # fraction_max_premium (still limited by max_capital_pct and cash).
+    # Sizing mode. "tiers" (default) = the owner's premium tiers (4/3/2/1
+    # contracts). "fraction" = spend up to risk_fraction x equity per trade
+    # on any option whose ask is between fraction_min_premium and
+    # fraction_max_premium. The bet is min(risk_fraction, max_capital_pct) x
+    # equity (the capital cap always wins), and never more than settled cash.
+    # risk_fraction allowed 0.01-0.50; premiums must be > 0 and min <= max.
     sizing_mode: str = "tiers"
     risk_fraction: float = 0.20
     fraction_min_premium: float = 0.30
     fraction_max_premium: float = 8.00
-    # Stop opening new trades for the day after losing this fraction of the
-    # day's starting equity (None disables it).
+    # DAILY LOSS STOP. RULE: no new entries for the rest of the day once
+    #     equity <= day-start equity - daily loss limit, where
+    #     daily loss limit = min(daily_max_loss_pct x day-start equity,
+    #                            daily_loss_room_share x (day-start equity
+    #                                - equity floor at the day's start))
+    # Defaults: daily_max_loss_pct 0.10 (lose $150 of $1,500 -> done for the
+    # day) and daily_loss_room_share 0.50 (one bad day may use at most half
+    # of the cushion above the floor, so it takes at least two bad days to
+    # reach the floor). Near the floor the room share is the smaller limit:
+    # e.g. at $1,150 with the $950 floor the day stops after a $100 loss.
+    # Allowed: daily_max_loss_pct None (off) or 0.02-0.60;
+    # daily_loss_room_share None (off) or above 0 and at most 1. Positions
+    # already open are still managed (exited) normally.
     daily_max_loss_pct: float | None = 0.10
-    # Owner's rule (2026-12-02): the account must never go below $950, and
-    # the floor rises as the account grows so that losses can never take it
-    # more than 50% below its highest value:
+    daily_loss_room_share: float | None = 0.50
+    # LOSS-STREAK BRAKE. A losing trade is one whose sale proceeds (after
+    # fees) are below its cost; a winning trade has proceeds above its cost;
+    # an exact break-even leaves the streak unchanged. The streak carries
+    # across days; only a winning trade resets it.
+    #   RULE 1: after loss_streak_halve (default 3) losses in a row, every
+    #           new order may spend at most loss_streak_size_mult (default
+    #           0.5 = half) of what the caps would otherwise allow, until the
+    #           next winning trade.
+    #   RULE 2: when the streak reaches loss_streak_stop (default 5), and on
+    #           every further loss while it lasts, no new entries for the rest
+    #           of that day. The next day trading resumes at the reduced size.
+    # Why: a run of losses usually means today's market does not suit the
+    # strategy; smaller bets keep a $1,500 account away from the floor.
+    # None turns a rule off. Allowed: halve >= 1, stop >= halve, mult 0-1.
+    loss_streak_halve: int | None = 3
+    loss_streak_stop: int | None = 5
+    loss_streak_size_mult: float = 0.5
+    # EQUITY FLOOR (owner's HARD RULE, 2026-12-02). RULE:
     #     floor = max(equity_floor, floor_peak_fraction x highest equity)
+    # where the highest equity is measured only while no position is open.
     # Every order is sized so that even if it AND every open option went to
     # zero (premium lost, selling fees paid), equity would still be at least
     # the floor. Bets shrink automatically as equity nears the floor, and no
-    # new trade opens once a single contract no longer fits. Strategies cannot
-    # override either setting. equity_floor=None turns the floor off
-    # (research only); floor_peak_fraction=None keeps it fixed at $950.
+    # new trade opens once a single contract no longer fits. Defaults $950
+    # and 0.50 (never more than 50% below the account's high). Strategies
+    # cannot override either. equity_floor=None turns the floor off (research
+    # only); floor_peak_fraction=None keeps it fixed at $950. Allowed:
+    # equity_floor >= 0 and below starting_equity; floor_peak_fraction 0-1.
     equity_floor: float | None = 950.0
     floor_peak_fraction: float | None = 0.50
     # Broker rules for a small account:
-    #   "cash"   - no pattern-day-trader limit, but each purchase must be paid
-    #              with settled cash; option sale proceeds settle next business
-    #              day (T+1). This is what really limits trades per day.
-    #   "margin" - under $25,000 equity, FINRA's pattern-day-trader rule allows
-    #              only 3 day trades in any 5 business days.
+    #   "cash"   - (default) no pattern-day-trader limit, but each purchase
+    #              must be paid with settled cash; option sale proceeds settle
+    #              the next business day (T+1, bank holidays skipped). This is
+    #              what really limits trades per day.
+    #   "margin" - under pdt_equity_threshold ($25,000) equity, FINRA's
+    #              pattern-day-trader rule allows only pdt_max_day_trades (3)
+    #              day trades in any pdt_window_days (5) trading sessions.
     #   "none"   - ignore both (only for research; not a real account).
     account_type: str = "cash"
     pdt_equity_threshold: float = 25_000.0
     pdt_max_day_trades: int = 3
     pdt_window_days: int = 5
-    # Time rules (US/Eastern). QQQ options expiring today stop trading at
-    # 16:00 ET; everything must be flat before then.
+    # Time rules (US/Eastern). RULE: new entries only from first_entry_time
+    # to last_entry_time (inclusive); everything is sold from flatten_time on.
+    # QQQ options expiring today stop trading at 16:00 ET. Defaults 09:45,
+    # 15:15, 15:45. Allowed: 09:30 <= first <= last < flatten <= 16:00.
     first_entry_time: time = time(9, 45)
     last_entry_time: time = time(15, 15)
     flatten_time: time = time(15, 45)
+
+    def problems(self) -> list[str]:
+        """Plain-English list of impossible or dangerous settings ([] = ok)."""
+        p: list[str] = []
+
+        def num(name):
+            v = getattr(self, name)
+            ok = isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+            return v if ok else None
+
+        if num("starting_equity") is None or self.starting_equity <= 0:
+            p.append(f"starting_equity must be a positive dollar amount (got {self.starting_equity!r})")
+        for name, lo, hi in (("max_capital_pct", 0.01, 0.50), ("risk_fraction", 0.01, 0.50)):
+            v = num(name)
+            if v is None or not lo <= v <= hi:
+                p.append(f"{name} must be between {lo:.2f} and {hi:.2f} of equity "
+                         f"(owner's rule: at most 50% per trade); got {getattr(self, name)!r}")
+        if self.on_cap_exceeded not in ("reduce", "skip"):
+            p.append(f"on_cap_exceeded must be 'reduce' or 'skip' (got {self.on_cap_exceeded!r})")
+        if self.sizing_mode not in ("tiers", "fraction"):
+            p.append(f"sizing_mode must be 'tiers' or 'fraction' (got {self.sizing_mode!r})")
+        if self.account_type not in ("cash", "margin", "none"):
+            p.append(f"account_type must be 'cash', 'margin' or 'none' (got {self.account_type!r})")
+        if not _whole(self.max_trades_per_day) or not 1 <= self.max_trades_per_day <= 50:
+            p.append(f"max_trades_per_day must be a whole number from 1 to 50 (got {self.max_trades_per_day!r})")
+        if not _whole(self.max_open_positions) or not 1 <= self.max_open_positions <= 2:
+            p.append(f"max_open_positions must be 1 or 2 (got {self.max_open_positions!r})")
+        lo_p, hi_p = num("fraction_min_premium"), num("fraction_max_premium")
+        if lo_p is None or hi_p is None or lo_p <= 0 or lo_p > hi_p:
+            p.append("fraction_min_premium must be above $0 and not above fraction_max_premium "
+                     f"(got {self.fraction_min_premium!r} - {self.fraction_max_premium!r})")
+        if self.scale_with_equity and (num("scale_base_equity") is None or self.scale_base_equity <= 0):
+            p.append(f"scale_base_equity must be positive (got {self.scale_base_equity!r})")
+        if self.daily_max_loss_pct is not None and (num("daily_max_loss_pct") is None
+                                                    or not 0.02 <= self.daily_max_loss_pct <= 0.60):
+            p.append(f"daily_max_loss_pct must be None (off) or 0.02-0.60 (got {self.daily_max_loss_pct!r})")
+        if self.daily_loss_room_share is not None and (num("daily_loss_room_share") is None
+                                                       or not 0 < self.daily_loss_room_share <= 1):
+            p.append("daily_loss_room_share must be None (off) or above 0 and at most 1 "
+                     f"(got {self.daily_loss_room_share!r})")
+        if self.equity_floor is not None and (num("equity_floor") is None or self.equity_floor < 0):
+            p.append(f"equity_floor must be None (off) or a dollar amount >= 0 (got {self.equity_floor!r})")
+        if self.floor_peak_fraction is not None and (num("floor_peak_fraction") is None
+                                                     or not 0 <= self.floor_peak_fraction <= 1):
+            p.append(f"floor_peak_fraction must be None or between 0 and 1 (got {self.floor_peak_fraction!r})")
+        h, s = self.loss_streak_halve, self.loss_streak_stop
+        if h is not None and (not _whole(h) or h < 1):
+            p.append(f"loss_streak_halve must be None (off) or a whole number >= 1 (got {h!r})")
+        if s is not None and (not _whole(s) or s < 1 or (_whole(h) and s < h)):
+            p.append(f"loss_streak_stop must be None (off) or a whole number >= loss_streak_halve (got {s!r})")
+        if num("loss_streak_size_mult") is None or not 0 < self.loss_streak_size_mult <= 1:
+            p.append(f"loss_streak_size_mult must be above 0 and at most 1 (got {self.loss_streak_size_mult!r})")
+        if num("pdt_equity_threshold") is None or self.pdt_equity_threshold < 0:
+            p.append("pdt_equity_threshold must be a dollar amount >= 0")
+        if not _whole(self.pdt_max_day_trades) or self.pdt_max_day_trades < 0:
+            p.append("pdt_max_day_trades must be a whole number >= 0")
+        if not _whole(self.pdt_window_days) or self.pdt_window_days < 1:
+            p.append("pdt_window_days must be a whole number >= 1")
+        try:
+            if not (time(9, 30) <= self.first_entry_time <= self.last_entry_time
+                    < self.flatten_time <= time(16, 0)):
+                p.append(f"times must satisfy 09:30 <= first_entry_time ({self.first_entry_time}) <= "
+                         f"last_entry_time ({self.last_entry_time}) < flatten_time ({self.flatten_time}) <= 16:00")
+        except TypeError:
+            p.append("first_entry_time, last_entry_time and flatten_time must be datetime.time values")
+        return p
+
+    def validate(self) -> "RiskConfig":
+        """Raise ValueError listing every bad setting; return self if all ok."""
+        bad = self.problems()
+        if bad:
+            raise ValueError("invalid risk settings:\n  - " + "\n  - ".join(bad))
+        return self
+
+
+def _whole(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
 
 
 # Hard ceilings a strategy may not override (owner relaxed the personal
@@ -156,6 +280,32 @@ class BotConfig:
     dte: int = 0
     # Live trading is off unless this is explicitly set to False.
     dry_run: bool = True
+
+    def problems(self) -> list[str]:
+        """Plain-English list of bad settings across the whole config."""
+        p = list(self.risk.problems())
+        e = self.execution
+        for name in ("commission_per_contract", "fees_per_contract", "min_spread", "spread_pct",
+                     "slippage", "size_slippage_per_100"):
+            v = getattr(e, name)
+            if not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
+                p.append(f"execution.{name} must be a number >= 0 (got {v!r})")
+        if not _whole(e.max_contracts_per_order) or e.max_contracts_per_order < 1:
+            p.append(f"execution.max_contracts_per_order must be a whole number >= 1 "
+                     f"(got {e.max_contracts_per_order!r})")
+        if self.dte != 0:
+            p.append(f"dte must be 0: this is a 0DTE-only bot (got {self.dte!r})")
+        for t in self.tiers:
+            if not (0 < t.min_premium <= t.max_premium) or not _whole(t.contracts) or t.contracts < 1:
+                p.append(f"tier {t.name!r} needs 0 < min_premium <= max_premium and contracts >= 1")
+        return p
+
+    def validate(self) -> "BotConfig":
+        """Raise ValueError listing every bad setting; return self if all ok."""
+        bad = self.problems()
+        if bad:
+            raise ValueError("invalid bot settings:\n  - " + "\n  - ".join(bad))
+        return self
 
     def to_dict(self) -> dict:
         return asdict(self)
