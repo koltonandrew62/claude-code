@@ -45,6 +45,9 @@ from .base import ExitRules, Strategy
 
 LEVELS = ["pdh", "pdl", "pdc", "pivot", "r1", "s1", "r2", "s2", "orh", "orl", "swing_high", "swing_low"]
 
+# Defaults = the combination picked on TRAIN (2024-01-04..2025-06-30, 1h bars)
+# by scripts/research_vwap_reversion.py. Every combination tried lost money
+# on TRAIN; these were the least bad (see results/vwap_reversion.json).
 DEFAULTS = dict(
     stretch_min=0.25,  # |close - VWAP| / prior-day ATR14 at least this
     z_min=1.0,  # |z_vwap| at least this (0 disables)
@@ -52,7 +55,7 @@ DEFAULTS = dict(
     rsi_hi=60.0,  # puts need RSI >= rsi_hi (0 disables)
     level_atr=0.10,  # bar extreme within this many ATRs of a S/R level (None = no level needed)
     round_step=5.0,  # round-number levels every $5 (0 disables)
-    rej_min=0.33,  # calls: close in the top (1 - rej_min) of the bar's range; puts mirrored
+    rej_min=0.0,  # calls: close in the top (1 - rej_min) of the bar's range; puts mirrored (0 = off)
     srng_max=1.2,  # range-day filter: session range so far <= srng_max * ATR14
     eff_max=0.8,  # range-day filter: |close - day open| <= eff_max * session range so far
     gap_max=0.75,  # range-day filter: |day open - prior close| <= gap_max * ATR14
