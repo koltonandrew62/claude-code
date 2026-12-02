@@ -61,6 +61,9 @@ def main() -> int:
     ap.add_argument("--poll", type=float, default=5.0, help="seconds between exit / kill-switch checks")
     ap.add_argument("--vxn-symbol", default="$VXN", help="volatility index symbol ('' = use the chain's ATM IV)")
     ap.add_argument("--history-days", type=int, help="days of intraday bars to load (default 5 for 1m, else 30)")
+    ap.add_argument("--no-merge-history", action="store_true",
+                    help="use only the bars Schwab returns (default: prepend data/QQQ_*.csv.gz and VXN_1d.csv.gz "
+                         "so the strategy sees the backtest's history; a gap blocks new entries)")
     ap.add_argument("--env", help="path to a .env file (default: .env in the bot folder)")
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args()
@@ -80,6 +83,7 @@ def main() -> int:
         max_capital_pct=a.max_capital_pct, apply_strategy_overrides=a.apply_strategy_overrides,
         history_days=a.history_days, equity_floor=a.equity_floor,
         floor_peak_fraction=a.floor_peak_fraction, equity_peak=a.equity_peak,
+        merge_history=not a.no_merge_history,
     )
     log = setup_logging(live_cfg.log_dir, a.verbose)
     if live_cfg.stop_file.exists():

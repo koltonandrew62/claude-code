@@ -116,6 +116,89 @@ You must type the confirmation it asks for. To stop at any time: create a
 file named `STOP` in this folder or press Ctrl-C. Either one sells any open
 position and exits.
 
+## DAILY RUNBOOK
+
+### Setup (once)
+
+1. Steps 1-3 above: Schwab app key in `.env` (never commit it, never paste it
+   anywhere), `pip install -r requirements.txt`, `python scripts/schwab_login.py`.
+2. Keep the history caches current: `data/QQQ_1h.csv.gz`, `QQQ_5m.csv.gz`,
+   `QQQ_1m.csv.gz`, `QQQ_1d.csv.gz`, `VXN_1d.csv.gz`. The live bot prepends
+   them to the ~30 days of bars Schwab returns so the strategy sees the same
+   history as in the backtest. If a cache ends before Schwab's window starts
+   (a missing session), every bar logs `ERROR ... history gap` and **no new
+   trades are made** (exits still work). Refresh the caches, or run with
+   `--no-merge-history` to trade on Schwab's bars only (signals may then
+   differ from the backtest).
+
+### Every morning (before 09:30 ET)
+
+1. **Token age.** Schwab tokens die after 7 days. The bot refuses to start
+   with an expired token and warns on the last day; if warned, run
+   `python scripts/schwab_login.py` now, not mid-session.
+2. **No `STOP` file** in this folder (the bot will not start while it exists).
+3. **Dry run first**: `python scripts/run_live.py --strategy owner_style`
+   (use the strategy you mean to trade). Read the START lines in the console
+   / `logs/bot.log`:
+   * `Equity (liquidation value)`, settled cash, roundTrips;
+   * `equity_floor=` and `peak=`: today's floor and the remembered account
+     high (`logs/equity_peak.json`);
+   * `floor_room=` / `the next trade may lose at most $X`: the most any new
+     trade may risk (premium + fees both ways). The screen shows exactly what
+     the risk manager uses;
+   * `other_holdings_at_risk=`: stock or funds in the same account. They count
+     as money that can fall, **not** as a cushion above the floor.
+4. If the numbers look right, stop the dry run (Ctrl-C) and start live:
+   `python scripts/run_live.py --strategy owner_style --live`, then type
+   `TRADE LIVE`. Anything else quits without sending an order.
+
+### How the equity floor works (hard rule)
+
+Equity may never fall below **max($950, 50% of the account's highest value)**.
+Before every entry the bot computes
+
+    room = equity - open options (at market, or cost if higher) - stock/funds
+           - fees to sell what is open - floor
+
+and the new trade's premium plus fees both ways must fit in `room`. Bets
+shrink as equity nears the floor and stop when one contract no longer fits.
+
+* $1,500 account, high $1,500: floor = max($950, $750) = **$950**, room **$550**.
+* Account grows to a $4,000 high: floor = max($950, $2,000) = **$2,000**. It
+  never goes back down, even if the account later falls.
+* The high is only raised from Schwab's real balances while flat, and is
+  saved in `logs/equity_peak.json` (`--equity-peak` sets it by hand).
+* Entry orders are never stacked: before each entry the bot reads today's
+  orders at Schwab; an older BUY order still working (unconfirmed cancel,
+  lost connection, a crashed earlier run) is cancelled and that signal is
+  skipped. If Schwab's order list cannot be read, no entry is made.
+
+### Kill switch
+
+* Create a file named `STOP` in this folder (`touch STOP`), or press Ctrl-C
+  once: the bot sells any open position (limit at the bid, then market) and
+  exits. Delete `STOP` before the next start.
+* A second Ctrl-C aborts **without** selling: check the account in thinkorswim.
+* Everything is sold by 15:45 ET (15 minutes before an early close) anyway.
+
+### After the close
+
+* `logs/trades.csv`: one row per decision (SIGNAL, ORDER, FILL, SKIP, EXIT
+  with pnl, ERROR, DAY_END, STOPPED). The last row should say `flat`.
+* `logs/bot.log`: the same plus every bar. Search for `ERROR`, `KILL`,
+  `RECONCILE`, `history gap`, `NOT FLAT`.
+* Compare with thinkorswim: no open options, no working orders.
+
+### What the bot will never do
+
+* Send an order without `--live` and the typed `TRADE LIVE` (dry run is the
+  default).
+* Sell or write options, trade anything but QQQ 0DTE calls/puts, hold past
+  15:45 ET, hold more than one position, or stack a second entry order.
+* Size a trade that could take equity below the floor if every open option
+  went to zero.
+* Print or log your Schwab key, secret or token.
+
 ## Backtesting
 
 ```bash

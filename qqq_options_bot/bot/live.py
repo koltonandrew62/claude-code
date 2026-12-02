@@ -509,7 +509,8 @@ def describe_limits(cfg: BotConfig, snap: AccountSnapshot, account_type: str,
         # Same arithmetic as LiveRiskManager.floor_room(): equity minus every
         # open option at market, minus other holdings (stock), minus the fees
         # to sell the open options, minus the floor.
-        at_risk = (sum(abs(p.market_value) for p in longs) + float(getattr(snap, "other_long_value", 0.0) or 0.0)
+        at_risk = (max(sum(abs(p.market_value) for p in longs), sum(p.cost for p in longs))
+                   + float(getattr(snap, "other_long_value", 0.0) or 0.0)
                    + sum(int(p.quantity) for p in longs) * fee)
         room = snap.equity - at_risk - floor
         if risk is not None and risk.current_floor() is not None:
