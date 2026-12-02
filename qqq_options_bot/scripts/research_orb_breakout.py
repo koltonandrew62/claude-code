@@ -398,6 +398,12 @@ def main() -> None:
             dec1[f"{nm}_cash_iv{str(iv).replace('.', '')}"] = day_trades(data, strat, cfg_for(iv, "cash"), "2026-12-01")
             dec1[f"{nm}_cash_cap037_iv{str(iv).replace('.', '')}"] = day_trades(
                 data, strat, cfg_for(iv, "cash", 0.37), "2026-12-01")
+    # diagnostic only (not a tuning step): the same rules without the OR-size filter
+    unf = ORBBreakout({**strat.params, "min_or_z": 0.0}, dict(strat.exits.__dict__), strat.tier_order)
+    for nm, data in (("5m", d5), ("1h", d1)):
+        for iv in IVS:
+            dec1[f"diagnostic_no_or_size_filter_{nm}_cash_iv{str(iv).replace('.', '')}"] = day_trades(
+                data, unf, cfg_for(iv, "cash"), "2026-12-01")
     dec1["readings_1h"] = day_readings(d1, strat, "2026-12-01")
     dec1["readings_5m_every_15min"] = day_readings(d5, strat, "2026-12-01", every_min=15)
     pr = OptionPricer(BotConfig().execution)

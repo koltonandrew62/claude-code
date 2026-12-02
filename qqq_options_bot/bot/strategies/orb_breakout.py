@@ -52,6 +52,16 @@ Exits
     a put); acts at the bar close, so intrabar noise does not trigger it;
   * otherwise held until the engine's 15:45 flatten (15:30 open on 1h bars).
 
+Result (scripts/research_orb_breakout.py, results/orb_breakout.json)
+-----------------------------------------------------------------------
+Parameters were picked on TRAIN only; the defaults below are that pick.
+TRAIN made money only at IV x0.7 and only thanks to a few huge trend days
+(2025-04-09 alone is most of it). Out of sample (TEST, 2025-07..2026-12) the
+rules lost at both IV x1.0 and x0.7 (every signal traded with one contract:
+-48% / -25% average return on premium), and a $1,500 cash account was
+ruined (about -84% / -86%). It does not meet the 66%/year goal. Treat this as a
+documented negative result, not a strategy to trade.
+
 Everything is causal: per-day values use cumulative operations, cross-day
 statistics use only prior sessions (shift(1) inside each bar-of-day group),
 daily values come from indicators.build_features (prior days only).
