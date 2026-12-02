@@ -49,7 +49,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .backtest import apply_overrides, pick_contract
+from .backtest import apply_overrides, pick_contract, risk_for_signal
 from .broker_schwab import (
     BOT_DIR,
     ET,
@@ -720,6 +720,7 @@ class LiveBot:
         sig = row.get("signal", 0)
         signal = 0 if sig is None or pd.isna(sig) else int(sig)
         u_t, u_s = _num(row.get("u_target", NAN)), _num(row.get("u_stop", NAN))
+        frac, strike_k = _num(row.get("size_frac", NAN)), _num(row.get("strike_k", NAN))
         ex_any, ex_c, ex_p = _flag(row, "exit_signal"), _flag(row, "exit_call"), _flag(row, "exit_put")
         close_px = float(f["close"].iloc[-1])
         self.log.info("bar %s close=%.2f signal=%d exit=%s/%s/%s iv=%s(%.3f) pos=%s equity=%.2f", f"{bar_start:%H:%M}",
@@ -742,7 +743,7 @@ class LiveBot:
         if signal != 0:
             if self.pos is None:
                 bar_close = min(bar_start + timedelta(minutes=self.live.interval_min), self.session_close)
-                self.try_enter(signal, u_t, u_s, now, at=bar_close)
+                self.try_enter(signal, u_t, u_s, now, at=bar_close, size_frac=frac, strike_k=strike_k)
             else:
                 self.journal.write("SKIP", side="CALL" if signal > 0 else "PUT", reason="a position is already open")
 
@@ -795,7 +796,7 @@ class LiveBot:
 
     # ------------------------------------------------------------- entry
     def try_enter(self, direction: int, u_target: float, u_stop: float, now: datetime,
-                  at: datetime | None = None) -> bool:
+                  at: datetime | None = None, size_frac: float = NAN, strike_k: float = NAN) -> bool:
         """Buy the 0DTE contract for a signal. `at` is the signal bar's close
         (the backtest's entry time); entry-window rules are checked against it
         so a fetch delay of a few seconds does not change which signals trade."""
@@ -833,7 +834,7 @@ class LiveBot:
         pricer = ChainPricer(chain, direction, self.live.max_spread_pct)
         minutes_left = max((self.session_close - now).total_seconds() / 60.0, 0.0)
         pick = pick_contract(direction, S, minutes_left, 0.0, pricer, self.cfg, self.strategy.tier_order, self.risk,
-                             self.strategy)
+                             self.strategy, size_frac=size_frac, strike_k=strike_k)
         if pick is None:
             self.journal.write("SKIP", side=side, price=S, equity=self._equity(),
                                reason="no 0DTE contract with a real ask inside a premium tier fits the caps",
@@ -847,8 +848,8 @@ class LiveBot:
             return False
         limit = round_price(ask + self.live.entry_offset)
         s = self.risk.s
-        d2 = size_order(limit, s.equity, s.capital_in_use, self.cfg.tiers, self.cfg.risk, self.cfg.execution,
-                        self.risk.buying_power())
+        d2 = size_order(limit, s.equity, s.capital_in_use, self.cfg.tiers, risk_for_signal(self.cfg, size_frac),
+                        self.cfg.execution, self.risk.buying_power())
         qty = min(d.contracts, d2.contracts)
         if qty < 1:
             self.journal.write("SKIP", side=side, symbol=c.symbol, price=limit, reason=f"limit {limit:.2f}: {d2.reason}")

@@ -34,6 +34,7 @@ import numpy as np
 import pandas as pd
 
 import copy
+import dataclasses
 
 from .config import BotConfig, ExecutionConfig, OVERRIDABLE, OVERRIDE_LIMITS, PremiumTier
 from .data import interval_minutes
@@ -136,16 +137,56 @@ def apply_overrides(cfg: BotConfig, strategy: Strategy | None) -> BotConfig:
     return cfg
 
 
+STRIKE_K_MIN, STRIKE_K_MAX = -25, 79
+
+
+def _finite(x) -> float | None:
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def risk_for_signal(cfg: BotConfig, size_frac=None):
+    """RiskConfig for one entry. A signal's `size_frac` (fraction sizing only)
+    can bet LESS than the strategy's risk_fraction, never more; 0 skips."""
+    f = _finite(size_frac)
+    if f is None or cfg.risk.sizing_mode != "fraction":
+        return cfg.risk
+    return dataclasses.replace(cfg.risk, risk_fraction=min(max(f, 0.0), cfg.risk.risk_fraction))
+
+
 def pick_contract(direction, S, minutes_left, atm_iv, pricer, cfg: BotConfig, tier_order, risk: RiskManager,
-                  strategy: Strategy | None = None):
-    """Find a strike whose ask lands in a premium tier and that fits the caps."""
+                  strategy: Strategy | None = None, size_frac=None, strike_k=None):
+    """Find a strike whose ask lands in a premium tier and that fits the caps.
+
+    Optional per-signal choices:
+    * size_frac: bet this fraction of equity instead of risk_fraction (it is
+      capped at risk_fraction; fraction sizing only).
+    * strike_k: buy exactly this strike, counted like the search below:
+      0 = the first strike at or in the money (floor(S) for calls, ceil(S)
+      for puts), -1 = one more strike in the money, +1 = one out of the money.
+      Allowed range -25..79. No other strike is tried.
+    """
     is_call = direction > 0
+    rc = risk_for_signal(cfg, size_frac)
     tiers = cfg.tiers
     if cfg.risk.sizing_mode == "fraction":
         tiers = (PremiumTier("fraction", cfg.risk.fraction_min_premium, cfg.risk.fraction_max_premium, 1),)
         tier_order = ("fraction",)
     inc = cfg.execution.strike_increment
     base = math.floor(S / inc) * inc if is_call else math.ceil(S / inc) * inc
+    s = risk.s
+    k_req = _finite(strike_k)
+    if k_req is not None:
+        k = int(min(max(round(k_req), STRIKE_K_MIN), STRIKE_K_MAX))
+        K = base + k * inc if is_call else base - k * inc
+        a = pricer.ask(S, K, minutes_left, atm_iv, is_call)
+        if not math.isfinite(a) or a <= 0:
+            return None
+        d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, rc, cfg.execution, risk.buying_power())
+        return (K, a, d) if d.contracts >= 1 else None
     if is_call:
         strikes = [base + k * inc for k in range(-3, 80)]
     else:
@@ -168,18 +209,17 @@ def pick_contract(direction, S, minutes_left, atm_iv, pricer, cfg: BotConfig, ti
                 ok_o = po is None or (po[0] <= otm <= po[1])
                 if ok_p and ok_o:
                     preferred.append((K, a))
-    s = risk.s
     if pp is not None or po is not None:
         # nearest-to-the-money preferred strike first
         for K, a in sorted(preferred, key=lambda x: abs(x[0] - S)):
-            d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, cfg.risk, cfg.execution, risk.buying_power())
+            d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, rc, cfg.execution, risk.buying_power())
             if d.contracts >= 1:
                 return K, a, d
         if strategy.prefer_strict:
             return None
     for name in tier_order:
         for K, a in sorted(by_tier.get(name, []), key=lambda x: abs(x[0] - S)):
-            d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, cfg.risk, cfg.execution, risk.buying_power())
+            d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, rc, cfg.execution, risk.buying_power())
             if d.contracts >= 1:
                 return K, a, d
     return None
@@ -235,6 +275,9 @@ def run_backtest(
         return sig[col].fillna(False).astype(bool).to_numpy() if col in sig else np.zeros(len(f), bool)
 
     s_ex, s_exc, s_exp = _flag("exit_signal"), _flag("exit_call"), _flag("exit_put")
+    # Optional per-signal bet size and strike (see pick_contract).
+    s_frac = sig["size_frac"].to_numpy(dtype=float) if "size_frac" in sig else np.full(len(f), np.nan)
+    s_k = sig["strike_k"].to_numpy(dtype=float) if "strike_k" in sig else np.full(len(f), np.nan)
 
     flat_min = rc.flatten_time.hour * 60 + rc.flatten_time.minute
     extra = 0.0  # 0DTE only: every option expires at today's close
@@ -249,7 +292,7 @@ def run_backtest(
     eq_by_day: dict = {}
     pos: Position | None = None
     pending_entry = 0
-    pend_tgt = pend_stp = float("nan")
+    pend_tgt = pend_stp = pend_frac = pend_k = float("nan")
     pending_exit: str | None = None
     cur_day = None
 
@@ -297,7 +340,8 @@ def run_backtest(
         if pending_entry and pos is None and not flatten_bar and not math.isnan(iv):
             ok, _ = risk.can_open(ts.to_pydatetime())
             if ok:
-                pick = pick_contract(pending_entry, o[i], m_open, iv, pricer, cfg, strategy.tier_order, risk, strategy)
+                pick = pick_contract(pending_entry, o[i], m_open, iv, pricer, cfg, strategy.tier_order, risk, strategy,
+                                     size_frac=pend_frac, strike_k=pend_k)
                 if pick is not None:
                     K, a, dsz = pick
                     a = dsz.premium if dsz.premium is not None else a
@@ -366,6 +410,7 @@ def run_backtest(
         if s_sig[i] != 0 and (pos is None or pending_exit):
             pending_entry = int(s_sig[i])
             pend_tgt, pend_stp = s_tgt[i], s_stp[i]
+            pend_frac, pend_k = s_frac[i], s_k[i]
 
     if pos is not None:
         j = len(f) - 1

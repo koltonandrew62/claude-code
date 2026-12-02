@@ -75,3 +75,80 @@ def test_backtest_sells_with_impact():
     assert t.contracts == 500
     # proceeds = (bid - $0.04 impact) * 100 * 500 - fees
     assert t.proceeds == pytest.approx(max(t.exit_px, 0) * 100 * 500 - 500 * 0.68)
+
+
+# ------------------------------------------------- per-signal size and strike
+
+
+def _sig_strategy(size_frac=None, strike_k=None):
+    import pandas as pd
+
+    from bot.strategies.base import ExitRules, Strategy
+
+    class Once(Strategy):
+        def __init__(self):
+            super().__init__(name="once", params={}, exits=ExitRules(tp_pct=None, sl_pct=None, max_hold_min=None,
+                                                                     use_underlying_levels=False,
+                                                                     exit_on_opposite=False))
+            self.risk_overrides = {"sizing_mode": "fraction", "risk_fraction": 0.5, "max_capital_pct": 0.5,
+                                   "fraction_max_premium": 20.0}
+
+        def generate(self, f):
+            s = pd.DataFrame(index=f.index)
+            s["signal"] = 0
+            s.iloc[1, 0] = 1
+            if size_frac is not None:
+                s["size_frac"] = size_frac
+            if strike_k is not None:
+                s["strike_k"] = strike_k
+            return s
+
+    return Once()
+
+
+def _one_trade(strategy, equity=100_000.0):
+    from bot.backtest import run_backtest
+    from bot.config import BotConfig
+    from bot.data import load_daily, load_intraday, load_vol_index
+
+    bars = load_intraday("QQQ", "1h")
+    day = bars.index[0].date().isoformat()
+    cfg = BotConfig()
+    cfg.risk.starting_equity = equity
+    r = run_backtest(bars, load_daily("QQQ"), load_vol_index("VXN"), strategy, cfg, day, day)
+    return r.trades.iloc[0] if len(r.trades) else None
+
+
+def test_size_frac_bets_less_never_more():
+    full = _one_trade(_sig_strategy())
+    half = _one_trade(_sig_strategy(size_frac=0.25))
+    more = _one_trade(_sig_strategy(size_frac=0.9))  # capped at risk_fraction 0.5
+    assert half.cost <= 0.25 * 100_000 + 1e-6 and half.contracts < full.contracts
+    assert more.contracts == full.contracts
+    assert _one_trade(_sig_strategy(size_frac=0.0)) is None  # 0 = skip
+
+
+def test_strike_k_buys_exact_strike():
+    import math
+
+    base = _one_trade(_sig_strategy(strike_k=0))
+    deep = _one_trade(_sig_strategy(strike_k=-8))
+    S = base.S_entry
+    assert base.strike == math.floor(S)
+    assert deep.strike == math.floor(S) - 8  # 8 strikes deeper than the search's limit of 3
+    assert deep.entry_px > base.entry_px
+
+
+def test_pick_contract_strike_k_and_size_frac_in_live_path():
+    from bot.backtest import OptionPricer, pick_contract
+    from bot.config import BotConfig
+    from bot.risk import RiskManager
+
+    cfg = BotConfig()
+    cfg.risk.sizing_mode, cfg.risk.risk_fraction, cfg.risk.max_capital_pct = "fraction", 0.5, 0.5
+    cfg.risk.fraction_max_premium = 20.0
+    rm = RiskManager(cfg.risk, 50_000.0)
+    pr = OptionPricer(cfg.execution)
+    K, a, d = pick_contract(-1, 600.4, 120, 0.20, pr, cfg, ("fraction",), rm, None, size_frac=0.1, strike_k=-5)
+    assert K == 606.0  # puts: ceil(600.4) = 601, five strikes deeper = 606
+    assert d.cost <= 5_000 + 1e-6
