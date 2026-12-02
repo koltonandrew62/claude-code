@@ -127,6 +127,23 @@ def test_flatten_cancels_untracked_entry_orders(tmp_path):
     assert oid in fake.canceled
 
 
+def test_flatten_is_not_done_while_a_stray_entry_order_may_fill(tmp_path):
+    clock = FakeClock(et(10, 0, 30))
+    fake = SlowCancel(clock)
+    bot = make_bot(tmp_path, fake, clock)
+    assert bot.startup()
+    fake.fill_limit_buys, fake.ack_cancels = False, False
+    assert not bot.try_enter(1, NAN, NAN, clock())
+    assert bot._stray_orders == ["1000"]
+    # Schwab has not confirmed the cancel: the order could still fill
+    assert not bot.flatten_all("test")
+    assert any(r["event"] == "STRAY_OPEN" for r in bot.journal.rows)
+    # once Schwab shows it cancelled, flatten reports flat
+    fake.orders[1000]["status"] = "CANCELED"
+    assert bot.flatten_all("test")
+    assert bot._stray_orders == []
+
+
 def test_dry_run_never_reads_or_cancels_orders(tmp_path):
     clock = FakeClock(et(10, 0, 30))
     fake = SlowCancel(clock)

@@ -1229,6 +1229,12 @@ class LiveBot:
                 if self.pos is None:
                     break
                 self.close_position(reason, urgent=True)
+        if not self.dry_run and self._stray_orders:
+            # A buy order whose cancel Schwab has not confirmed could still
+            # fill: not flat until it is gone (step() retries next poll).
+            self.journal.write("STRAY_OPEN", reason=f"{len(self._stray_orders)} entry order(s) not confirmed cancelled")
+            self.log.error("flatten: %d entry order(s) not yet confirmed cancelled at Schwab; retrying", len(self._stray_orders))
+            return False
         return self.is_flat()
 
     def is_flat(self) -> bool:
