@@ -88,6 +88,7 @@ def size_order(
     if buying_power is not None:
         cap = min(cap, buying_power)
     size_mult = min(max(size_mult, 0.0), 1.0)  # can only shrink an order
+    full_cap = cap
     cap *= size_mult
     max_by_cap = math.floor(cap / per_contract) if cap > 0 else 0
 
@@ -98,6 +99,12 @@ def size_order(
         budget = min(size_mult * risk.risk_fraction * equity, cap)
         n = math.floor(budget / per_contract) if budget > 0 else 0
         n, px, cost = _fit(n, premium, budget, execution, floor_room)
+        if n < 1 and size_mult < 1.0:
+            # The loss-streak brake never takes an order below one contract
+            # (else a small account could never trade again, and so never win
+            # to end the streak). One contract must still fit the unbraked
+            # budget, settled cash and the floor.
+            n, px, cost = _fit(1, premium, min(risk.risk_fraction * equity, full_cap), execution, floor_room)
         t = PremiumTier("fraction", lo, hi, max(n, 0))
         if n < 1:
             why = _floor_reason(premium, floor_room, execution)
@@ -110,6 +117,12 @@ def size_order(
     n = tier.contracts
     if risk.scale_with_equity and equity > risk.scale_base_equity:
         n = tier.contracts * int(equity // risk.scale_base_equity)
+    if size_mult < 1.0:  # loss-streak brake: fewer contracts, never below one
+        n = max(int(n * size_mult), 1)
+        if max_by_cap < 1:
+            cap = full_cap
+            max_by_cap = math.floor(cap / per_contract) if cap > 0 else 0
+            n = min(n, 1)
     if n > max_by_cap:
         if risk.on_cap_exceeded == "skip" or max_by_cap < 1:
             return SizeDecision(0, tier, 0.0, f"{n}x at {premium:.2f} breaks the capital cap (${cap:.0f} free)")

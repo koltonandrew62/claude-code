@@ -170,6 +170,17 @@ gets the cached history (2024 on) merged with Schwab's bars, as in the
 backtest, and new entries stop if there is a gap. It is not flat at the
 close while a buy order could still fill. The README has a DAILY RUNBOOK.
 
+**Independent review of the merged code** (two reviewers, each finding
+checked by a separate skeptic) confirmed four more bugs, all fixed:
+the loss-streak brake did not cut small bets (now it halves whichever
+limit binds, but never below one contract, so a small account cannot
+freeze); the live bot forgot the losing streak on restart (now kept in
+`logs/loss_streak.json`); settings validation crashed the fixed-ticket
+research scripts; and the strategy's paper account started at the data
+start, so a backtest or gauntlet month starting later got strikes a $1,500
+account could not buy (now `account_start` is set to where the engine
+starts).
+
 Results, `growth`, whole history 2024-01-04 to 2026-12-01, $1,500 start,
 cash account, all rules on (`scripts/target_gauntlet.py --scenarios 1,10,20`):
 
@@ -181,8 +192,9 @@ cash account, all rules on (`scripts/target_gauntlet.py --scenarios 1,10,20`):
 
 Honest reading: all the gain came before 2025-08-29 (the period earlier
 rounds were tuned on). Since then the strategy has lost 14-19%. It rests on
-few trades (about 65 in three years). Run it in dry run first and size
-expectations to that.
+few trades (about 65 in three years). In the monthly gauntlet (a fresh
+$1,500 each month, holdout split) it made 4 trades in 15 months, all
+losers. Run it in dry run first and size expectations to that.
 
 ## Open decision for the owner
 

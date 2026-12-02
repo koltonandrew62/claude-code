@@ -106,7 +106,9 @@ class RiskConfig:
     #           new order may spend at most loss_streak_size_mult (default
     #           0.5 = half) of what the limits would otherwise allow (the
     #           per-trade size, the strategy's own size, the capital cap
-    #           or settled cash, whichever binds), until the next win.
+    #           or settled cash, whichever binds), until the next win;
+    #           never below one contract (a small account must still be
+    #           able to trade, or the streak could never end).
     #   RULE 2: when the streak reaches loss_streak_stop (default 5), and on
     #           every further loss while it lasts, no new entries for the rest
     #           of that day. The next day trading resumes at the reduced size.

@@ -222,3 +222,20 @@ def test_floor_holds_with_brake_and_dollar_stop_fuzz():
                 exit_px = rng.choice([0.0, dz.premium * rng.uniform(0, 3)])
                 rm.on_close(dz.cost, exit_px * 100 * dz.contracts - dz.contracts * fee, d, dz.contracts * fee)
                 assert rm.s.equity >= floor - 1e-6, case
+
+
+def test_brake_never_freezes_a_small_account():
+    """If half the bet cannot buy one contract, the brake still allows one
+    (within the full bet, cash and the floor) so a win can end the streak."""
+    rc = RiskConfig(account_type="cash", sizing_mode="fraction", risk_fraction=0.5, max_capital_pct=0.5,
+                    daily_max_loss_pct=None, daily_loss_room_share=None, fraction_max_premium=20.0)
+    d = size_order(5.00, 1500.0, 0.0, (), rc, ExecutionConfig(), 1500.0, 550.0, size_mult=0.5)
+    assert d.contracts == 1 and d.cost <= 750.0
+    # but never beyond the full bet or the floor room
+    assert size_order(8.00, 1500.0, 0.0, (), rc, ExecutionConfig(), 1500.0, 550.0, size_mult=0.5).contracts == 0
+    # tiers mode: 4 contracts -> 2, 1 contract stays 1
+    t = RiskConfig(account_type="cash", daily_max_loss_pct=None, daily_loss_room_share=None, equity_floor=None,
+                   max_capital_pct=0.5)
+    from bot.config import DEFAULT_TIERS
+    assert size_order(0.60, 1500.0, 0.0, DEFAULT_TIERS, t, ExecutionConfig(), 1500.0, None, size_mult=0.5).contracts == 2
+    assert size_order(3.00, 1500.0, 0.0, DEFAULT_TIERS, t, ExecutionConfig(), 1500.0, None, size_mult=0.5).contracts == 1
