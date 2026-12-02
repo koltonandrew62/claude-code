@@ -249,10 +249,10 @@ class SRProbability(Strategy):
         atr = f["atr"]
         prev_c = c.shift(1)
 
-        # ---- realized volatility per minute (Parkinson, trailing window)
+        # ---- realized volatility per minute, in QQQ dollars (Parkinson, trailing window)
         pk = (np.log(h / l) ** 2) / (4.0 * math.log(2.0))
         nb = max(int(round(p["vol_lookback_min"] / interval)), 3)
-        sig_min = np.sqrt(pk.rolling(nb, min_periods=3).mean() / interval)
+        sig_min = np.sqrt(pk.rolling(nb, min_periods=3).mean() / interval) * c
 
         # ---- S/R reaction triggers
         lv = {k: f[k] for k in LEVELS if k in f}
