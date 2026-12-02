@@ -86,10 +86,17 @@ import math
 import numpy as np
 import pandas as pd
 
-from ..backtest import CLOSE_MIN, EARLY_CLOSE_MIN, OptionPricer, apply_overrides, pick_contract
 from ..config import BotConfig, ExecutionConfig
 from ..risk import RiskManager
 from .base import ExitRules, Strategy
+
+
+def _engine():
+    """bot.backtest, imported lazily: it imports bot.strategies itself, so a
+    module-level import would be circular when this file is registered."""
+    from .. import backtest
+
+    return backtest
 
 DEFAULTS = dict(
     # --- TA setups (bar_in_day of the SIGNAL bar on 1h data; the trade
@@ -252,11 +259,14 @@ class Q1TA(Strategy):
     def _engine_arrays(self, f: pd.DataFrame, interval: int):
         mod = (f.index.hour * 60 + f.index.minute).to_numpy()
         dates = np.array(f.index.date)
+        bt = _engine()
+        # Half days (13:00 close) are calendar knowledge; the engine detects
+        # them the same way (last bar of the session starts before 15:00).
         last_bar = pd.Series(mod, index=dates).groupby(level=0).max()
-        day_close = {d: (EARLY_CLOSE_MIN if m < 15 * 60 else CLOSE_MIN) for d, m in last_bar.items()}
+        day_close = {d: (bt.EARLY_CLOSE_MIN if m < 15 * 60 else bt.CLOSE_MIN) for d, m in last_bar.items()}
         cmin = np.array([day_close[d] for d in dates])
         last_of_day = np.r_[dates[1:] != dates[:-1], True]
-        flat_lead = CLOSE_MIN - self.params["flatten_min"]
+        flat_lead = bt.CLOSE_MIN - self.params["flatten_min"]
         flatten_bar = ((mod + interval) > (cmin - flat_lead)) | last_of_day
         return mod, dates, cmin, flatten_bar
 
@@ -270,15 +280,16 @@ class Q1TA(Strategy):
         of the day: they only train models for LATER months and, for the
         lock / cap, only count once the trade has closed)."""
         p = self.params
-        pr_plan = OptionPricer(ExecutionConfig(iv_multiplier=p["plan_iv"]))
-        self._pr_book = pr_book = OptionPricer(ExecutionConfig(iv_multiplier=p["book_iv"]))
+        bt = _engine()
+        pr_plan = bt.OptionPricer(ExecutionConfig(iv_multiplier=p["plan_iv"]))
+        self._pr_book = pr_book = bt.OptionPricer(ExecutionConfig(iv_multiplier=p["book_iv"]))
         fee = 0.68 / 100.0
         o = f["open"].to_numpy(float)
         cl = f["close"].to_numpy(float)
         iv = f["vix_prev"].to_numpy(float)
         mod, dates, cmin, flatten_bar = self._engine_arrays(f, interval)
         self._arr = (o, iv, mod, dates, cmin, flatten_bar)
-        flat_lead = CLOSE_MIN - p["flatten_min"]
+        flat_lead = bt.CLOSE_MIN - p["flatten_min"]
         n = len(f)
         be, roi, roib, xi, ent = [], [], [], [], []
 
@@ -365,7 +376,7 @@ class Q1TA(Strategy):
         e = int(r["i"]) + 1
         rm = RiskManager(self._cfg.risk, equity)
         rm.s.settled_cash = settled
-        pick = pick_contract(int(r["dir"]), o[e], max(cmin[e] - mod[e], 0), iv[e], self._pr_book, self._cfg,
+        pick = _engine().pick_contract(int(r["dir"]), o[e], max(cmin[e] - mod[e], 0), iv[e], self._pr_book, self._cfg,
                              self.tier_order, rm, self)
         if pick is None:
             return None
@@ -430,7 +441,7 @@ class Q1TA(Strategy):
         lock, cap = p["month_lock_pct"], p["month_loss_cap"]
         cfg = BotConfig()
         cfg.execution.iv_multiplier = p["book_iv"]
-        self._cfg = apply_overrides(cfg, self)
+        self._cfg = _engine().apply_overrides(cfg, self)
         for M in sorted(c["month"].unique()):
             # walk-forward: tables for month M see only candidates dated
             # before the first day of M (their outcomes closed that same day).

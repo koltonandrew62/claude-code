@@ -43,14 +43,97 @@ not sent to a verifier because their test results were negative.
   out-of-the-money ones, which lost the most. Below about $754 of equity no
   $1.50 contract fits at all and the bot stops trading for good.
 
-## Round 2: quant + technical analysis, relaxed rules (in progress)
+## Round 2: quant + technical analysis, relaxed rules
 
 The owner relaxed the personal rules and asked for a quant + TA bot whose
 quant side maximizes the probability of winning. The loop
 (`scripts/gauntlet.py`) scores each version on 20 monthly backtests
-(2024-01 → 2025-08, each month starting fresh at $1,500) and stops when all
-20 are profitable. The 15 months after that (2025-09 → 2026-11) are run
-once by an independent judge at the end. Results will be added here.
+(DEV: 2024-01 → 2025-08, each month starting fresh at $1,500) and stops when
+all 20 are profitable. The 15 months after that (HOLDOUT: 2025-09 → 2026-11)
+were run once by an independent judge at the end.
+
+| Version | DEV months green | DEV longest streak | DEV trade win rate | DEV sum of monthly returns |
+|---|---|---|---|---|
+| q1_quant (round 1, quant lens) | 14 / 20 | 6 | 55% | +526% |
+| q1_ta (round 1, TA lens) | 16 / 20 | 6 | 50% | +228% |
+| q2_quant (round 2, quant lens) | 19 / 20 | 12 | 83% | +18% |
+| **q2_ta (round 2, TA lens)** | **20 / 20** | **20** | **95%** | **+126%** |
+
+### The winner: `bot/strategies/q2_ta.py` (class `Q2TA`)
+
+* **TA side.**
+  * *Impulse*: a 12:30 or 13:30 hourly bar that moves at least 1 implied
+    standard deviation; trade in that direction.
+  * *Trend*: by 10:30 or 11:30, QQQ has moved at least 1 implied s.d. from
+    the open and sits on the same side of VWAP, EMA 9/21 and yesterday's
+    close.
+* **Quant side.**
+  * Every past candidate is replayed as a real trade under 6 exit plans:
+    hold to the close, hold with a stop, and $25/$50/$100/$200 QQQ targets.
+  * The results give a win probability and an expected value for each
+    setup and plan, shrunk toward a Brownian-motion prior and trained only
+    on months before the one being traded.
+  * The bot takes the plan with the best mix of win probability and
+    expected value, and needs 60%+ for the month's first trade.
+* **Trade.** One contract, 3 strikes in the money, one position at a time.
+* **Month rules.**
+  * Once the month is green, the bot stops trading until next month.
+  * After a losing first trade it keeps trading to win the month back,
+    up to a 60% monthly loss cap.
+
+### Judge's verdict: not trustworthy yet
+
+The code is honest. The judge cut the data at 49 points and at every DEV
+month start, and the signals and probabilities never changed, so nothing
+looks ahead. There are no date-specific rules and no sign of holdout use.
+But the result did not hold up on the 15 unseen months:
+
+| | DEV (tuned on) IV 1.0 / 0.7 | HOLDOUT (unseen) IV 1.0 / 0.7 |
+|---|---|---|
+| Months green | 20 / 20 · 20 / 20 | 11 / 15 · 12 / 15 |
+| Longest streak | 20 · 20 | 7 · 7 |
+| Average month | +6.3% · +7.8% | −0.3% · +3.7% |
+| Worst month | +0.4% · +2.0% | −33.2% · −40.9% |
+| Trade win rate | 95% · 95% | 60% · 64% |
+| Trades | 21 · 21 | 20 · 22 |
+
+Full period with compounding (2024-01-04 → 2026-12-01, $1,500 start, the
+strategy's own sizing):
+
+| | End equity | Yearly growth (CAGR) | Max drawdown |
+|---|---|---|---|
+| IV 1.0 | $4,133 | 42% | −69% |
+| IV 0.7 | $19,762 | 143% | −51% |
+
+What the judge found:
+
+* **What works.** The month's first trade, a high-probability target
+  trade, won 11 of 14 on holdout. Its predicted win rate (77%) matched
+  the real one (79%).
+* **What fails.** After a losing first trade, the win-it-back trades are
+  ~45% bets held to the close. They won 1 of 6 on holdout and caused
+  every big losing month (2026-05, 2026-10). On DEV the same trades went
+  6 for 6, which is about a 1% fluke, and the settings were tuned on that
+  luck.
+* **The 95% win rate is mostly the month lock.** The bot trades about
+  once a month and stops after a win. About 15 settings were tuned on
+  only 21 DEV trades.
+* **Some trades had negative expected value.** The first trade of the
+  month was allowed even when the model said its EV was slightly below
+  zero.
+* **Not ready for live use:**
+  * On a partial live day it would think every day is a 13:00 half day,
+    which changes its signals.
+  * It assumes a fresh $1,500 book each month instead of reading the
+    account's real P&L.
+  * It only works on hourly bars; on 5-minute bars it lost 30–40%.
+
+Gauntlet numbers: `results/q2_ta_gauntlet_dev.json`,
+`results/q2_ta_gauntlet_holdout.json`.
+
+Because of this verdict, `Q2TA` is **not** in the live bot's strategy
+registry. The holdout breakdown above was seen, so tuning on it again would
+make it in-sample; a fair next test needs months after 2026-11.
 
 ## Open decision for the owner
 
