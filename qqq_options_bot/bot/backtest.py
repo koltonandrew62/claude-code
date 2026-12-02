@@ -1,0 +1,342 @@
+"""Intraday options backtester for long calls / long puts.
+
+How a trade is simulated
+------------------------
+* Signals are read at the close of bar i; orders fill at the open of bar
+  i+1 (no look-ahead).
+* Option prices are modeled with Black-Scholes. Implied volatility is the
+  prior day's close of the volatility index (VXN for QQQ) times
+  `iv_multiplier`, plus optional skew. Real 0DTE prices differ from this
+  model; treat results as an estimate, not a record of real fills.
+* We buy at the modeled ask (mid + half spread + slippage) and sell at the
+  modeled bid (mid - half spread - slippage), and pay commission + fees per
+  contract on both sides.
+* Within a bar we only know the high and low, not their order. If a stop
+  and a target are both touched in the same bar, the stop is assumed to have
+  come first (pessimistic).
+* Option values at a bar's high/low are computed with the time left at the
+  bar's midpoint (we don't know when in the bar the extreme happened).
+* Every position is closed at the open of the first bar that runs past the
+  flatten time, so nothing is held into the options close or overnight.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from datetime import datetime, time
+
+import numpy as np
+import pandas as pd
+
+from .config import BotConfig, ExecutionConfig
+from .data import interval_minutes
+from .indicators import build_features
+from .options_math import bs_price, bs_delta, years_to_expiry, iv_for_strike
+from .risk import RiskManager
+from .sizing import round_price, size_order, tier_for_premium
+from .strategies.base import Strategy
+
+CLOSE_MIN = 16 * 60
+
+
+class OptionPricer:
+    def __init__(self, exe: ExecutionConfig):
+        self.exe = exe
+
+    def iv(self, atm_iv: float, S: float, K: float) -> float:
+        e = self.exe
+        return iv_for_strike(atm_iv * e.iv_multiplier, S, K, e.put_skew, e.call_skew)
+
+    def mid(self, S: float, K: float, minutes_left: float, atm_iv: float, is_call: bool) -> float:
+        T = years_to_expiry(minutes_left)
+        return bs_price(S, K, T, self.iv(atm_iv, S, K), self.exe.risk_free_rate, is_call)
+
+    def half_spread(self, mid: float) -> float:
+        return max(self.exe.min_spread, self.exe.spread_pct * mid) / 2.0
+
+    def ask(self, S, K, minutes_left, atm_iv, is_call) -> float:
+        m = self.mid(S, K, minutes_left, atm_iv, is_call)
+        return round_price(m + self.half_spread(m) + self.exe.slippage)
+
+    def bid(self, S, K, minutes_left, atm_iv, is_call) -> float:
+        m = self.mid(S, K, minutes_left, atm_iv, is_call)
+        return max(round_price(m - self.half_spread(m) - self.exe.slippage), 0.0)
+
+    def delta(self, S, K, minutes_left, atm_iv, is_call) -> float:
+        T = years_to_expiry(minutes_left)
+        return bs_delta(S, K, T, self.iv(atm_iv, S, K), self.exe.risk_free_rate, is_call)
+
+
+@dataclass
+class Position:
+    direction: int
+    strike: float
+    contracts: int
+    tier: str
+    entry_time: pd.Timestamp
+    entry_px: float
+    cost: float
+    S_entry: float
+    u_target: float = float("nan")
+    u_stop: float = float("nan")
+    peak_bid: float = 0.0
+
+
+@dataclass
+class Trade:
+    entry_time: pd.Timestamp
+    exit_time: pd.Timestamp
+    direction: int
+    strike: float
+    contracts: int
+    tier: str
+    entry_px: float
+    exit_px: float
+    cost: float
+    proceeds: float
+    pnl: float
+    reason: str
+    S_entry: float
+    S_exit: float
+
+
+@dataclass
+class BacktestResult:
+    trades: pd.DataFrame
+    equity: pd.Series  # end-of-day equity
+    metrics: dict
+    config: dict = field(default_factory=dict)
+
+
+def pick_contract(direction, S, minutes_left, atm_iv, pricer, cfg: BotConfig, tier_order, risk: RiskManager):
+    """Find a strike whose ask lands in a premium tier and that fits the caps."""
+    is_call = direction > 0
+    inc = cfg.execution.strike_increment
+    base = math.floor(S / inc) * inc if is_call else math.ceil(S / inc) * inc
+    if is_call:
+        strikes = [base + k * inc for k in range(-3, 80)]
+    else:
+        strikes = [base - k * inc for k in range(-3, 80)]
+    by_tier: dict[str, list[tuple[float, float]]] = {}
+    for K in strikes:
+        a = pricer.ask(S, K, minutes_left, atm_iv, is_call)
+        if a < cfg.tiers[0].min_premium * 0.5:
+            break  # further OTM only gets cheaper
+        t = tier_for_premium(a, cfg.tiers)
+        if t is not None:
+            by_tier.setdefault(t.name, []).append((K, a))
+    s = risk.s
+    for name in tier_order:
+        for K, a in sorted(by_tier.get(name, []), key=lambda x: abs(x[0] - S)):
+            d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, cfg.risk, cfg.execution, risk.buying_power())
+            if d.contracts >= 1:
+                return K, a, d
+    return None
+
+
+def _fees(n: int, exe: ExecutionConfig) -> float:
+    return n * (exe.commission_per_contract + exe.fees_per_contract)
+
+
+def run_backtest(
+    bars: pd.DataFrame,
+    daily: pd.DataFrame,
+    vol: pd.Series,
+    strategy: Strategy,
+    cfg: BotConfig | None = None,
+    start: str | None = None,
+    end: str | None = None,
+    features: pd.DataFrame | None = None,
+) -> BacktestResult:
+    cfg = cfg or BotConfig()
+    interval = interval_minutes(bars)
+    f = features if features is not None else build_features(bars, daily, vol, interval)
+    sig = strategy.generate(f)
+    if start is not None:
+        keep = f.index >= pd.Timestamp(start, tz=f.index.tz)
+        f, sig = f[keep], sig[keep]
+    if end is not None:
+        keep = f.index < pd.Timestamp(end, tz=f.index.tz) + pd.Timedelta(days=1)
+        f, sig = f[keep], sig[keep]
+
+    exe, rc, ex = cfg.execution, cfg.risk, strategy.exits
+    pricer = OptionPricer(exe)
+    risk = RiskManager(rc)
+
+    idx = f.index
+    o, h, l, c = (f[k].to_numpy(dtype=float) for k in ("open", "high", "low", "close"))
+    ivs = f["vix_prev"].to_numpy(dtype=float)
+    mod = (idx.hour * 60 + idx.minute).to_numpy()
+    dates = np.array(idx.date)
+    s_sig = sig["signal"].fillna(0).astype(int).to_numpy()
+    s_tgt = sig["u_target"].to_numpy(dtype=float) if "u_target" in sig else np.full(len(f), np.nan)
+    s_stp = sig["u_stop"].to_numpy(dtype=float) if "u_stop" in sig else np.full(len(f), np.nan)
+    def _flag(col):
+        return sig[col].fillna(False).astype(bool).to_numpy() if col in sig else np.zeros(len(f), bool)
+
+    s_ex, s_exc, s_exp = _flag("exit_signal"), _flag("exit_call"), _flag("exit_put")
+
+    flat_min = rc.flatten_time.hour * 60 + rc.flatten_time.minute
+    extra = 0.0  # 0DTE only: every option expires at today's 16:00 close
+
+    trades: list[Trade] = []
+    eq_by_day: dict = {}
+    pos: Position | None = None
+    pending_entry = 0
+    pend_tgt = pend_stp = float("nan")
+    pending_exit: str | None = None
+    cur_day = None
+
+    def close(i_time, px, S_now, reason):
+        nonlocal pos
+        proceeds = px * 100 * pos.contracts - _fees(pos.contracts, exe)
+        trades.append(
+            Trade(pos.entry_time, i_time, pos.direction, pos.strike, pos.contracts, pos.tier, pos.entry_px, px,
+                  pos.cost, proceeds, proceeds - pos.cost, reason, pos.S_entry, S_now)
+        )
+        risk.on_close(pos.cost, proceeds, i_time.date())
+        pos = None
+
+    for i in range(len(f)):
+        ts = idx[i]
+        d = dates[i]
+        if d != cur_day:
+            if pos is not None:  # safety net; flatten rule should prevent this
+                j = i - 1
+                px = pricer.bid(c[j], pos.strike, max(CLOSE_MIN - mod[j] - interval, 0) + extra, ivs[j], pos.direction > 0)
+                close(idx[j], px, c[j], "eod_force")
+            if cur_day is not None:
+                eq_by_day[cur_day] = risk.s.equity
+            risk.start_day(d)
+            cur_day = d
+            pending_entry, pending_exit = 0, None
+
+        m_open = CLOSE_MIN - mod[i] + extra
+        m_end = max(CLOSE_MIN - (mod[i] + interval), 0) + extra
+        m_mid = (m_open + m_end) / 2.0
+        iv = ivs[i]
+        flatten_bar = (mod[i] + interval) > flat_min
+
+        # 1) exits at this bar's open
+        if pos is not None and (pending_exit or flatten_bar):
+            px = pricer.bid(o[i], pos.strike, m_open, iv, pos.direction > 0)
+            close(ts, px, o[i], pending_exit or "flatten")
+        pending_exit = None
+
+        # 2) entries at this bar's open
+        if pending_entry and pos is None and not flatten_bar and not math.isnan(iv):
+            ok, _ = risk.can_open(ts.to_pydatetime())
+            if ok:
+                pick = pick_contract(pending_entry, o[i], m_open, iv, pricer, cfg, strategy.tier_order, risk)
+                if pick is not None:
+                    K, a, dsz = pick
+                    pos = Position(pending_entry, K, dsz.contracts, dsz.tier.name, ts, a, dsz.cost, o[i], pend_tgt, pend_stp)
+                    risk.on_open(dsz.cost)
+        pending_entry = 0
+
+        # 3) stops / targets inside the bar
+        if pos is not None:
+            is_call = pos.direction > 0
+            fav_S, adv_S = (h[i], l[i]) if is_call else (l[i], h[i])
+            bid_open = pricer.bid(o[i], pos.strike, m_open, iv, is_call)
+            bid_adv = pricer.bid(adv_S, pos.strike, m_mid, iv, is_call)
+            stop_fills = []
+            if ex.sl_pct is not None:
+                lvl = round_price(pos.entry_px * (1 - ex.sl_pct))
+                if bid_adv <= lvl:
+                    stop_fills.append(min(lvl, bid_open) if ts != pos.entry_time else lvl)
+            if ex.trail_activate_pct is not None and ex.trail_giveback_pct is not None:
+                # Peak is the best bid through the previous bar (we can't know
+                # whether this bar's high came before or after its low).
+                if pos.peak_bid >= pos.entry_px * (1 + ex.trail_activate_pct):
+                    lvl = round_price(pos.peak_bid * (1 - ex.trail_giveback_pct))
+                    if bid_adv <= lvl:
+                        stop_fills.append(min(lvl, bid_open))
+            if ex.use_underlying_levels and not math.isnan(pos.u_stop):
+                if (is_call and adv_S <= pos.u_stop) or (not is_call and adv_S >= pos.u_stop):
+                    S_hit = min(pos.u_stop, o[i]) if is_call else max(pos.u_stop, o[i])
+                    stop_fills.append(pricer.bid(S_hit, pos.strike, m_mid, iv, is_call))
+            if stop_fills:
+                close(ts, max(min(stop_fills), 0.0), adv_S, "stop" if pos.peak_bid < pos.entry_px * (1 + (ex.trail_activate_pct or 9e9)) else "trail")
+            else:
+                bid_fav = pricer.bid(fav_S, pos.strike, m_mid, iv, is_call)
+                tgt_fills = []
+                if ex.tp_pct is not None:
+                    lvl = round_price(pos.entry_px * (1 + ex.tp_pct))
+                    if bid_fav >= lvl:
+                        tgt_fills.append(max(lvl, bid_open) if ts != pos.entry_time else lvl)
+                if ex.use_underlying_levels and not math.isnan(pos.u_target):
+                    if (is_call and fav_S >= pos.u_target) or (not is_call and fav_S <= pos.u_target):
+                        tgt_fills.append(pricer.bid(pos.u_target, pos.strike, m_mid, iv, is_call))
+                if tgt_fills:
+                    close(ts, min(tgt_fills), fav_S, "target")
+                else:
+                    pos.peak_bid = max(pos.peak_bid, bid_fav)
+
+        # 4) decisions at this bar's close (act next bar)
+        if pos is not None:
+            held = (mod[i] + interval) - (pos.entry_time.hour * 60 + pos.entry_time.minute)
+            if ex.max_hold_min is not None and held >= ex.max_hold_min:
+                pending_exit = "time"
+            if ex.exit_on_opposite and s_sig[i] == -pos.direction:
+                pending_exit = "opposite"
+            if s_ex[i] or (s_exc[i] and pos.direction > 0) or (s_exp[i] and pos.direction < 0):
+                pending_exit = "exit_signal"
+        if s_sig[i] != 0 and (pos is None or pending_exit):
+            pending_entry = int(s_sig[i])
+            pend_tgt, pend_stp = s_tgt[i], s_stp[i]
+
+    if pos is not None:
+        j = len(f) - 1
+        px = pricer.bid(c[j], pos.strike, max(CLOSE_MIN - mod[j] - interval, 0) + extra, ivs[j], pos.direction > 0)
+        close(idx[j], px, c[j], "eod_force")
+    if cur_day is not None:
+        eq_by_day[cur_day] = risk.s.equity
+
+    tdf = pd.DataFrame([t.__dict__ for t in trades])
+    eq = pd.Series(eq_by_day, name="equity")
+    eq.index = pd.DatetimeIndex(eq.index)
+    return BacktestResult(tdf, eq, compute_metrics(eq, tdf, rc.starting_equity), cfg.to_dict())
+
+
+def compute_metrics(eq: pd.Series, trades: pd.DataFrame, start_equity: float) -> dict:
+    out: dict = {"start_equity": start_equity}
+    if len(eq) == 0:
+        return out
+    final = float(eq.iloc[-1])
+    days = (eq.index[-1] - eq.index[0]).days + 1
+    years = days / 365.25
+    out["final_equity"] = round(final, 2)
+    out["total_return_pct"] = round((final / start_equity - 1) * 100, 1)
+    out["cagr_pct"] = round(((final / start_equity) ** (1 / years) - 1) * 100, 1) if final > 0 and years > 0.2 else None
+    yearly = {}
+    prev = start_equity
+    for y, s in eq.groupby(eq.index.year):
+        end_v = float(s.iloc[-1])
+        partial = s.index[0].month > 1 or s.index[0].day > 7 or s.index[-1].month < 12 or s.index[-1].day < 24
+        yearly[str(y) + (" (partial)" if partial else "")] = round((end_v / prev - 1) * 100, 1) if prev > 0 else None
+        prev = end_v
+    out["yearly_return_pct"] = yearly
+    vals = [v for v in yearly.values() if v is not None]
+    out["avg_yearly_return_pct"] = round(float(np.mean(vals)), 1) if vals else None
+    peak = eq.cummax()
+    out["max_drawdown_pct"] = round(float(((eq / peak) - 1).min()) * 100, 1)
+    r = eq.pct_change().dropna()
+    out["sharpe"] = round(float(r.mean() / r.std() * math.sqrt(252)), 2) if len(r) > 2 and r.std() > 0 else None
+    out["trading_days"] = int(len(eq))
+    if len(trades):
+        pnl = trades["pnl"]
+        out["trades"] = int(len(trades))
+        out["win_rate_pct"] = round(float((pnl > 0).mean()) * 100, 1)
+        gw, gl = pnl[pnl > 0].sum(), -pnl[pnl < 0].sum()
+        out["profit_factor"] = round(float(gw / gl), 2) if gl > 0 else None
+        out["avg_win"] = round(float(pnl[pnl > 0].mean()), 2) if (pnl > 0).any() else 0.0
+        out["avg_loss"] = round(float(pnl[pnl < 0].mean()), 2) if (pnl < 0).any() else 0.0
+        per_day = trades.groupby(pd.DatetimeIndex(trades["entry_time"]).date).size()
+        out["avg_trades_per_active_day"] = round(float(per_day.mean()), 2)
+        out["max_trades_in_a_day"] = int(per_day.max())
+        out["exit_reasons"] = trades["reason"].value_counts().to_dict()
+        out["tiers_used"] = trades["tier"].value_counts().to_dict()
+    else:
+        out["trades"] = 0
+    return out
