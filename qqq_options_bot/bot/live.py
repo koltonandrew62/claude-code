@@ -37,7 +37,6 @@ from __future__ import annotations
 
 import copy
 import csv
-import itertools
 import logging
 import math
 import signal as _signal
@@ -465,7 +464,6 @@ class LiveBot:
         self._rt_local = 0
         self._last_sync: datetime | None = None
         self._last_bid: dict[str, float] = {}
-        self._dry_ids = itertools.count(1)
         self._errors = 0
         self._stray_orders: list[str] = []
 
@@ -826,6 +824,11 @@ class LiveBot:
             S = q.last if q else None
         if not S:
             self.journal.write("SKIP", side=side, reason="no underlying price")
+            return False
+        ex = self.strategy.exits
+        if ex.use_underlying_levels and not math.isnan(u_stop) and (
+                (direction > 0 and S <= u_stop) or (direction < 0 and S >= u_stop)):
+            self.journal.write("SKIP", side=side, price=S, reason=f"QQQ {S:.2f} is already past the stop {u_stop:.2f}")
             return False
         pricer = ChainPricer(chain, direction, self.live.max_spread_pct)
         minutes_left = max((self.session_close - now).total_seconds() / 60.0, 0.0)

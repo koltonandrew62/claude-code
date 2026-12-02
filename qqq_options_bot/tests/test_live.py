@@ -760,3 +760,128 @@ def test_secrets_are_not_in_settings_repr(monkeypatch):
     monkeypatch.setenv("SCHWAB_ACCOUNT_LAST3", "678")
     s = load_settings("/nonexistent/.env")
     assert "SHOULD-NOT-SHOW" not in repr(s) and s.callback_url == "https://127.0.0.1:8182"
+
+
+def test_skip_entry_when_price_already_past_the_stop(tmp_path):
+    clock = FakeClock(et(10, 0, 30))
+    fake = FakeSchwab(clock)  # QQQ 500.00
+    bot = make_bot(tmp_path, fake, clock, strategy=Scripted(exits=ExitRules(use_underlying_levels=True)))
+    assert bot.startup()
+    assert not bot.try_enter(1, 503.0, 500.5, clock())
+    assert buys(fake) == [] and "past the stop" in last_skip(bot)
+    assert bot.try_enter(1, 503.0, 499.0, clock())
+
+
+# ============================== the real schwab-py Client, recorded HTTP
+
+
+class RecordingSession:
+    """Stands in for the OAuth session under a REAL schwab.client.Client, so
+    the library's own enum checks, parameter names and date formatting run."""
+
+    def __init__(self, fake):
+        self.fake, self.calls, self.timeout = fake, [], None
+
+    def _route(self, method, url, params=None, body=None):
+        self.calls.append((method, url, params, body))
+        f, path = self.fake, url.replace("https://api.schwabapi.com", "")
+        if path == "/trader/v1/accounts/accountNumbers":
+            return f.get_account_numbers()
+        if path == f"/trader/v1/accounts/{HASH}" and method == "GET":
+            return f.get_account(HASH)
+        if path == f"/trader/v1/accounts/{HASH}/orders" and method == "POST":
+            return f.place_order(HASH, body)
+        if path == f"/trader/v1/accounts/{HASH}/orders" and method == "GET":
+            return f.get_orders_for_account(HASH)
+        if path.startswith(f"/trader/v1/accounts/{HASH}/orders/"):
+            oid = path.rsplit("/", 1)[1]
+            return f.cancel_order(oid, HASH) if method == "DELETE" else f.get_order(oid, HASH)
+        if path == "/marketdata/v1/quotes":
+            return f.get_quotes(params["symbols"].split(","))
+        if path == "/marketdata/v1/chains":
+            return f.get_option_chain(params["symbol"], from_date=date.fromisoformat(params["fromDate"]),
+                                      to_date=date.fromisoformat(params["toDate"]))
+        if path == "/marketdata/v1/markets":
+            return f.get_market_hours(params["markets"], date=params["date"])
+        if path == "/marketdata/v1/pricehistory":
+            start = datetime.fromtimestamp(params["startDate"] / 1000, ET)
+            end = datetime.fromtimestamp(params["endDate"] / 1000, ET)
+            if params["frequencyType"] == "daily":
+                return f.get_price_history_every_day(params["symbol"])
+            return f._candles(params["frequency"], start, end)
+        raise AssertionError(f"unexpected {method} {path}")
+
+    def get(self, url, params=None):
+        return self._route("GET", url, params)
+
+    def post(self, url, json=None):
+        return self._route("POST", url, body=json)
+
+    def delete(self, url):
+        return self._route("DELETE", url)
+
+
+def test_broker_against_real_schwab_client(tmp_path):
+    from schwab.client import Client
+
+    from bot.broker_schwab import resolve_account_hash
+
+    clock = FakeClock(et(10, 0, 30))
+    fake = FakeSchwab(clock)
+    sess = RecordingSession(fake)
+    client = Client("dummy-app-key", sess, enforce_enums=True)
+    h, last3 = resolve_account_hash(client, "678")
+    assert (h, last3) == (HASH, "678")
+    broker = SchwabBroker(client, h, last3)
+    bot = make_bot(tmp_path, fake, clock)
+    bot.broker = broker
+    assert bot.startup()
+    assert bot.build_signal(et(9, 55), clock()) is not None  # 5-minute history + daily + $VXN
+    assert bot.try_enter(1, NAN, NAN, clock())
+    assert bot.close_position("test")
+    raw, base = broker.intraday_bars("QQQ", 60, clock(), 3)  # hourly runs on 30-minute history
+    assert base == 30 and not raw.empty
+    ps = {url.split("/v1/")[1]: (params or body) for _, url, params, body in sess.calls}
+    chain = ps["chains"]
+    assert chain["fromDate"] == chain["toDate"] == "2026-12-02" and chain["contractType"] == "ALL"
+    assert chain["strategy"] == "SINGLE" and chain["includeUnderlyingQuote"] is True
+    assert ps[f"accounts/{HASH}"] == {"fields": "positions"}
+    assert ps["markets"] == {"markets": "option", "date": "2026-12-02"}
+    hist = [p for _, url, p, _ in sess.calls if url.endswith("pricehistory")]
+    assert {p["frequency"] for p in hist} >= {5, 30} and all(p.get("needExtendedHoursData") in (False, None) for p in hist)
+    # orders query: schwab-py writes a literal 'Z', so the bot must send UTC
+    oq = next(p for m, url, p, _ in sess.calls if m == "GET" and url.endswith(f"{HASH}/orders"))
+    assert oq["fromEnteredTime"] == "2026-12-02T05:00:00Z"
+    posted = [b for m, _, _, b in sess.calls if m == "POST"]
+    assert [b["orderLegCollection"][0]["instruction"] for b in posted] == ["BUY_TO_OPEN", "SELL_TO_CLOSE"]
+    assert posted[0] == {"session": "NORMAL", "duration": "DAY", "orderType": "LIMIT", "price": "2.00",
+                         "orderLegCollection": [{"instruction": "BUY_TO_OPEN", "instrument": {
+                             "assetType": "OPTION", "symbol": "QQQ   261202C00505000"}, "quantity": 1}],
+                         "orderStrategyType": "SINGLE"}
+
+
+def test_strategy_contract_preference_uses_real_asks(tmp_path):
+    # Owner style: 1-3 strikes out of the money at $1.50-$2.50, strict.
+    clock = FakeClock(et(10, 0, 30))
+    fake = FakeSchwab(clock)  # QQQ 500.00
+    fake.calls = {500.0: (3.10, 3.15), 501.0: (2.60, 2.65), 502.0: (2.20, 2.25), 503.0: (1.70, 1.75),
+                  504.0: (1.20, 1.25), 505.0: (0.80, 0.82), 506.0: (0.55, 0.57)}
+    strat = Scripted()
+    strat.prefer_premium, strat.prefer_otm_strikes, strat.prefer_strict = (1.50, 2.50), (1, 3), True
+    bot = make_bot(tmp_path, fake, clock, strategy=strat)
+    assert bot.startup()
+    assert bot.try_enter(1, NAN, NAN, clock())
+    o = buys(fake)[0]
+    assert o["orderLegCollection"][0]["instrument"]["symbol"] == occ("C", 502) and o["price"] == "2.25"
+
+
+def test_strategy_risk_overrides_only_with_flag(tmp_path):
+    clock = FakeClock(et(10, 0, 30))
+    strat = Scripted()
+    strat.risk_overrides = {"sizing_mode": "fraction", "max_capital_pct": 0.35, "risk_fraction": 0.35,
+                            "max_open_positions": 2}
+    off = make_bot(tmp_path, FakeSchwab(clock), clock, strategy=strat)
+    assert off.cfg.risk.max_capital_pct == 0.20 and off.cfg.risk.sizing_mode == "tiers"
+    on = make_bot(tmp_path, FakeSchwab(clock), clock, strategy=strat, apply_strategy_overrides=True)
+    assert on.cfg.risk.max_capital_pct == 0.35 and on.cfg.risk.sizing_mode == "fraction"
+    assert on.cfg.risk.max_open_positions == 1  # one position at a time, always

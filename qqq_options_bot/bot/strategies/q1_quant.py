@@ -1,49 +1,84 @@
 """q1_quant: technical-analysis candidates, a walk-forward probability model on top.
 
+Designed for the 1h bars the gauntlet uses (7 bars a day: 09:30 .. 15:30).
+
+Why this setup (DEV research, 2024-01..2025-08 only)
+---------------------------------------------------
+* The engine prices 0DTE options at IV = prior-day VXN. After 10:30 QQQ's
+  realized hourly moves are only ~0.6x that, so a long option bought at a
+  random bar loses 10-40% of its premium on average (25-30% win rate), and
+  every simple 1h setup (breakouts, bounces, VWAP, RSI, gaps, trend) loses.
+* One pattern survived, in 2024 and in 2025 separately, with a monotonic
+  dose-response: a big impulse bar in the afternoon keeps going into the
+  close ("late-day / market intraday momentum"; Gao-Han-Li-Zhou 2018,
+  Baltussen-Da-Lammers-Martens 2021). After such a bar the rest of the day
+  also moves ~0.9-1.4x implied instead of ~0.6x, so the option is no longer
+  over-priced. Smaller impulses, and impulses in the first hour, do not work.
+* In-the-money contracts lose the least to the over-priced time value per
+  unit of delta, so the bot buys 3 strikes in the money.
+
 Layer 1 - technical analysis (proposes trades)
 ----------------------------------------------
-At the close of each 1h bar from 10:30 to 13:30 (entries 11:30 .. 14:30) the
-TA layer proposes a trade in the direction of an *impulse bar*: a bar whose
-open->close move is at least `cand_z` implied hourly standard deviations
-(prior-day VXN scaled to one bar). It attaches the context a chart trader
-would read: the move's size, distance from VWAP in the trade's direction,
-whether price closed beyond the prior-day high/low (support / resistance
-break), the day's move from the open, the session range vs. what the
-options price in (volatility regime), the time of day, RSI, the daily trend
-and the gap.
+At the close of the 10:30, 11:30, 12:30 and 13:30 bars (entries at the next
+bar's open, 11:30 .. 14:30) the TA layer flags an *impulse bar*: open->close
+move of at least `cand_z` implied bar standard deviations (prior-day VXN
+scaled to one bar), direction = the bar's direction. It attaches the context
+a chart trader reads: impulse size, time of day, distance from VWAP in the
+trade's direction, whether price closed beyond the prior-day high/low
+(support / resistance break), and the session range vs. what the options
+price in (volatility regime). Tradeable setups are the stronger subset:
+impulse >= `setup_z_late` on the 12:30 / 13:30 bars, >= `setup_z` earlier.
 
 Layer 2 - quant (decides)
 -------------------------
 Every historical candidate is *meta-labelled* by simulating the exact trade
 the bot would make (strike choice, ask in / bid out, $0.68 fees per side,
-the stop, the 15:30 flatten) with the engine's own OptionPricer, at
-`label_iv_mult` x VXN (1.0 = the conservative, expensive-options world).
-Label = 1 if the trade ended with a profit after costs.
+the QQQ stop, the 15:30 flatten) with the engine's own OptionPricer at
+`label_iv_mult` x VXN (1.0 = expensive options, conservative). Label = 1 if
+the trade ended with a profit after costs. (Checked: labels equal the
+engine's own trade P&L.)
 
 For each calendar month M the model is refit on candidates dated strictly
-before the first day of M, then scores M's candidates:
+before the first day of M (and whose trade has closed), then scores M's
+candidates:
 
-* P(win): Bayesian logistic regression (MAP, Gaussian prior on each
-  coefficient). The prior is the TA thesis - bigger afternoon impulses that
-  break away from VWAP are more likely to continue - and it is what decides
-  in the first months, when there is no intraday history yet (1h data start
-  2024-01-04). Each month adds data and the likelihood takes over.
-* EV: P x (average winning return) - (1 - P) x (average losing return),
-  both averages measured on the same history and shrunk toward a prior.
-* A candidate trades only if P >= `p_min` and EV >= `ev_min`.
-* Sizing: one static fraction of equity per trade (the engine sizes by a
-  fixed `risk_fraction`), set near half-Kelly for the typical approved trade.
+* P(win): Bayesian logistic regression (MAP, Gaussian prior per
+  coefficient) on [impulse size, afternoon, VWAP distance, level break,
+  volatility regime]. The prior encodes the TA thesis and decides alone in
+  2024-01 (no intraday history before 2024-01-04); the data take over as
+  months accumulate. On DEV the data kept impulse size (~+0.9) and afternoon
+  (~+0.8) and pulled VWAP / level break / vol regime to ~0.
+* EV = P x (average winning return) - (1 - P) x (average losing return),
+  both measured on the same history and shrunk toward a prior.
+* A setup trades only if P >= `p_min` and EV >= `ev_min`.
+* Sizing: the engine sizes every trade with one `risk_fraction`, so it is
+  static: 0.35 of equity, ~half-Kelly of a shrunk edge (in-sample full Kelly
+  of the approved trades was ~0.56). At $1,500 that is one ITM contract.
 
-Exit: hold to the engine's flatten (15:30 bar open), a structural stop on
-QQQ at the impulse bar's open (the impulse fully retraced = thesis dead) and
-an optional option stop / trail. Contract: 2-3 strikes in the money (less
-time value per unit of delta, so the over-priced implied volatility costs
-less).
+Exit: hold to the engine's flatten (15:30 bar open) with a structural stop on
+QQQ at the impulse bar's open (impulse fully retraced = thesis dead). Opposite
+signals do not close a trade (labels assume it is held).
+
+DEV gauntlet (defaults, 1h, $1,500 fresh each month)
+---------------------------------------------------
+iv 1.0: 14/20 months profitable, longest streak 6, 67 trades, 55.2% winners,
+        +26.3% average month (median ~+11%; 2025-04 alone +148%), worst -27%.
+iv 0.7: 15/20, streak 6, 59.7% winners, +35.3% average month, worst -16%.
+The thresholds and the prior were chosen on DEV, so these are in-sample for
+those choices (the model fits themselves are walk-forward). Within the TA
+setups the model's out-of-month AUC is only ~0.54: the TA gate does most of
+the selecting; the quant layer confirms the edge, vetoes a few weak setups
+and gives calibrated odds (predicted ~0.59 vs realized ~0.56 on traded
+setups). Optional `lock_month_gain` (stop for the month once it is up that
+much) raised DEV to 15/20 (iv 1.0) at the cost of a third of the average
+return; it is off by default.
 
 No look-ahead: every feature of row i is known at bar i's close (prior-day
-data are shifted by build_features, intraday values are running values); a
-label is only used for training once its trade has closed, and only in
-months that start after it; the engine fills at the next bar's open.
+data come shifted from build_features, intraday values are running values);
+a candidate's own label is never used to score it; labels enter training only
+for months that start after the trade closed; the engine fills at the next
+bar's open. Tested by regenerating signals from data truncated at each
+signal bar: identical signals.
 """
 from __future__ import annotations
 
@@ -57,37 +92,39 @@ from ..sizing import round_price
 from .base import ExitRules, Strategy
 
 DEFAULTS = dict(
-    # --- TA candidate layer -------------------------------------------
-    # Training candidates (meta-labelled history): every impulse bar with
-    # |open->close| >= cand_z implied bar s.d. The model learns from all of them.
-    cand_z=0.75,
-    # Tradeable TA setups (subset): impulse >= setup_z (morning/midday bars)
-    # or >= setup_z_late (bars closing 13:30 or later). None = cand_z.
-    setup_z=None,
-    setup_z_late=None,
-    setup_close_min_lo=None,  # earliest bar close for a tradeable setup (None = close_min_lo)
-    # bar CLOSE times (minutes after 09:30) whose impulse may be traded
-    close_min_lo=60,  # 10:30
-    close_min_hi=300,  # 14:30
+    # --- TA candidate layer -------------------------------------------------
+    # Training candidates (the meta-labelled history the model learns from):
+    # every impulse bar with |open->close| >= cand_z implied bar s.d. whose
+    # close falls between close_min_lo and close_min_hi (minutes after 09:30).
+    cand_z=1.0,
+    close_min_lo=120,  # 11:30
+    close_min_hi=300,  # 14:30 (entry at the 14:30 open is the last one)
     late_close_min=240,  # bars closing at/after 13:30 count as "afternoon"
+    # Tradeable TA setups (a subset of the candidates): afternoon impulses of
+    # >= setup_z_late, midday impulses (bars closing 11:30, 12:30) of >= setup_z.
+    setup_z=1.5,
+    setup_z_late=1.0,
+    setup_close_min_lo=None,  # earliest setup bar close (None = close_min_lo)
     max_entries_per_day=2,
-    rv_bars=35,  # ~5 sessions of 1h bars
-    # --- trade / label definition -----------------------------------------
-    otm_strikes=(-3, -2),  # 2-3 strikes in the money
+    rv_bars=35,  # ~5 sessions of 1h bars (only for the imp_rv diagnostic)
+    # --- trade / label definition ---------------------------------------------
+    otm_strikes=(-3, -3),  # 3 strikes in the money (deepest the engine scans)
     tp_pct=None,
     sl_pct=None,
     trail=None,  # (activate_pct, giveback_pct)
-    impulse_stop=True,  # u_stop at the impulse bar's open
+    impulse_stop=True,  # u_stop on QQQ at the impulse bar's open
     exit_on_opposite=False,  # labels assume the trade is held to the flatten
-    label_iv_mult=1.0,
-    # --- quant layer --------------------------------------------------------
-    p_min=0.50,
-    ev_min=0.05,
-    # Gaussian prior (mean, sd) per coefficient of the logistic model
+    label_iv_mult=1.0,  # label with expensive options (1.0 x VXN): conservative
+    # --- quant layer ------------------------------------------------------------
+    p_min=0.40,
+    ev_min=0.0,
+    # Gaussian prior (mean, sd) per coefficient of the logistic model. It
+    # encodes the TA thesis and decides alone in the first month (no intraday
+    # history before 2024-01-04); data take over as months accumulate.
     prior=(
         ("const", -0.45, 1.0),
-        ("imp", 0.80, 0.5),  # clip(|z|, 0, 3) - 1
-        ("vwap", 0.30, 0.5),  # clip(dir * vwap distance, -3, 4) / 2
+        ("imp", 0.80, 0.5),  # clip(|z|, 0, 3) - 1: impulse size
+        ("vwap", 0.30, 0.5),  # clip(dir * VWAP distance / bar s.d., -3, 4) / 2
         ("late", 0.60, 0.5),  # impulse bar closes 13:30 or later
         ("brk", 0.00, 0.5),  # closed beyond prior-day high (calls) / low (puts)
         ("vol", 0.00, 0.5),  # clip(session range / implied, 0, 4) - 1.2
@@ -97,14 +134,17 @@ DEFAULTS = dict(
     loss_prior=0.50,
     size_prior_n=10.0,
     min_train=0,  # trade on the prior alone until this many labelled candidates
-    trade_until=None,  # e.g. "2025-09-01": emit no signals (and fit nothing) from this date on
-    # --- sizing --------------------------------------------------------------
+    trade_until=None,  # e.g. "2025-09-01": no simulation, fitting or signals from this date on
+    # --- sizing -------------------------------------------------------------------
+    # Static (the engine sizes every trade with one risk_fraction). In-sample
+    # full Kelly of the approved trades on DEV was ~0.56 of equity; 0.35 is
+    # ~0.6 of that, i.e. about half-Kelly of a shrunk edge. At $1,500 it buys
+    # one in-the-money contract.
     risk_fraction=0.35,
-    # --- money management ----------------------------------------------------
+    # --- money management (optional, off) -----------------------------------------
     # Stop opening trades for the rest of the calendar month once the month's
     # realised P&L (re-simulated from the labelled trades with this sizing,
     # from `month_start_equity`) is >= lock_month_gain x month-start equity.
-    # None disables it.
     lock_month_gain=None,
     month_start_equity=1500.0,
 )
@@ -136,7 +176,7 @@ def fit_map_logit(X: np.ndarray, y: np.ndarray, mu: np.ndarray, sd: np.ndarray, 
 
 
 class _Pricer:
-    """Vectorless copy of bot.backtest.OptionPricer (imported lazily there)."""
+    """Thin wrapper: the engine's own bot.backtest.OptionPricer, imported lazily."""
 
     def __init__(self, exe: ExecutionConfig):
         from ..backtest import OptionPricer  # lazy: backtest imports strategies
@@ -251,9 +291,15 @@ class Q1Quant(Strategy):
         mod = (f.index.hour * 60 + f.index.minute).to_numpy()
         dates = np.array(f.index.date)
         last_bar = pd.Series(mod, index=dates).groupby(level=0).max()
+        # 13:00 early-close days, read from complete days in the data (the engine
+        # does the same). The data's final date may be a day in progress (live,
+        # or a truncated test): treat it as a regular 16:00 day and never as
+        # "last bar of the day" just because the data stop there.
         cmin_of = {dd: (780 if m < 900 else 960) for dd, m in last_bar.items()}
         n = len(f)
-        last = np.r_[dates[1:] != dates[:-1], True]
+        if n:
+            cmin_of[dates[-1]] = 960
+        last = np.r_[dates[1:] != dates[:-1], False]
         lo_k, hi_k = p["otm_strikes"] or (0, 1)
         tp, sl, tr = p["tp_pct"], p["sl_pct"], p["trail"]
         out = []
@@ -264,7 +310,7 @@ class Q1Quant(Strategy):
         for i in np.flatnonzero(cand):
             dr = int(X["dir"].iat[i])
             e = i + 1
-            res = (np.nan, np.nan)
+            res = (np.nan, np.nan, -1)
             if e < n and dates[e] == dates[i] and not math.isnan(iv[e]):
                 cmin = cmin_of[dates[e]]
 
@@ -316,22 +362,26 @@ class Q1Quant(Strategy):
                                 break
                         peak = max(peak, b_fav)
                         j += 1
-                        if j >= n or dates[j] != dates[e]:
+                        if j >= n:  # data end mid-trade: outcome unknown yet
+                            px = float("nan")
+                            break
+                        if dates[j] != dates[e]:  # engine safety net (flatten should prevent it)
                             jj = j - 1
                             px = pr.bid(c[jj], K, max(cmin - mod[jj] - interval, 0), iv[jj], is_call)
+                            j = jj
                     pnl = px * 100 - fee - cost
-                    res = (pnl, pnl / cost)
-            out.append((i, res[0], res[1]))
-        L = pd.DataFrame(out, columns=["row", "pnl", "ret"])
+                    res = (pnl, pnl / cost, j) if np.isfinite(pnl) else (np.nan, np.nan, -1)
+            out.append((i, res[0], res[1], res[2]))
+        L = pd.DataFrame(out, columns=["row", "pnl", "ret", "exit_row"])
         return L
 
     # ------------------------------------------------------- money management
     def _month_lock(self, s: pd.Series, T: pd.DataFrame, f: pd.DataFrame) -> pd.Series:
         """Zero the month's later signals once its realised P&L reaches the lock.
 
-        Uses only trades that have already been closed: each emitted signal's
-        outcome is its label (the same simulation the engine runs), applied
-        in time order; a later signal sees the P&L of earlier trades only.
+        Walks the emitted signals in time order. A trade's P&L (its label: the
+        same simulation the engine runs) counts only once its exit bar is at
+        or before the bar being decided, so no unrealised outcome leaks in.
         Approximation: contracts = floor(risk_fraction * equity / cost).
         """
         p = self.params
@@ -340,21 +390,28 @@ class Q1Quant(Strategy):
         rows = np.flatnonzero(s.to_numpy() != 0)
         months = pd.PeriodIndex(f.index.tz_localize(None), freq="M")
         eq0 = p["month_start_equity"]
-        cur_m, eq, pnl_m = None, eq0, 0.0
+        cur_m, eq, pnl_m, open_tr = None, eq0, 0.0, []
         for r in rows:
             m = months[r]
             if m != cur_m:
-                cur_m, eq, pnl_m = m, eq0, 0.0
-            if pnl_m >= p["lock_month_gain"] * eq0 and pnl_m > 0:
+                cur_m, eq, pnl_m, open_tr = m, eq0, 0.0, []
+            still = []
+            for ex_row, k, pnl in open_tr:
+                if ex_row <= r:
+                    pnl_m += k * pnl
+                    eq += k * pnl
+                else:
+                    still.append((ex_row, k, pnl))
+            open_tr = still
+            if pnl_m > 0 and pnl_m >= p["lock_month_gain"] * eq0:
                 s.iat[r] = 0
                 continue
-            if r not in lab.index:
-                continue
+            if r not in lab.index or not np.isfinite(lab.at[r, "pnl"]):
+                continue  # outcome not known yet (or no valid entry): nothing to realise
             cost, pnl = lab.at[r, "pnl"] / lab.at[r, "ret"], lab.at[r, "pnl"]
             n = math.floor(p["risk_fraction"] * eq / cost)
             k = n if n >= 1 else p["risk_fraction"] * eq / cost
-            pnl_m += k * pnl
-            eq += k * pnl
+            open_tr.append((int(lab.at[r, "exit_row"]), k, pnl))
         return s
 
     # ------------------------------------------------------------- generate
@@ -368,10 +425,12 @@ class Q1Quant(Strategy):
         T["row"] = rows
         T["pnl"] = L["pnl"].to_numpy()
         T["ret"] = L["ret"].to_numpy()
+        T["exit_row"] = L["exit_row"].to_numpy()
         T["win"] = (T["pnl"] > 0).astype(float)
         T["date"] = pd.DatetimeIndex(f.index[rows].date)
         T["month"] = T["date"].dt.to_period("M")
-        T = T[np.isfinite(T["pnl"])]
+        # A candidate's own label (its future) is never used to score it: every
+        # candidate is scored; labels only enter training, for earlier months.
 
         names = [n for n, _, _ in p["prior"]]
         mu = np.array([m for _, m, _ in p["prior"]], dtype=float)
@@ -385,7 +444,7 @@ class Q1Quant(Strategy):
             m_start = m.start_time
             if stop is not None and m_start >= stop:
                 continue
-            tr = T[T["date"] < m_start]  # strictly before the month starts
+            tr = T[(T["date"] < m_start) & np.isfinite(T["pnl"])]  # strictly before the month starts
             te_idx = T.index[T["month"] == m]
             Xtr = np.column_stack([np.ones(len(tr))] + [tr[k].to_numpy(float) for k in feats])
             ytr = tr["win"].to_numpy(float)

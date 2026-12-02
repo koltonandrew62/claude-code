@@ -9,10 +9,13 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 ET = "America/New_York"
 
 
-def _read(path: Path) -> pd.DataFrame:
+def _read(path: Path, daily: bool = False) -> pd.DataFrame:
     df = pd.read_csv(path)
     ts_col = df.columns[0]
-    idx = pd.to_datetime(df[ts_col], utc=True).dt.tz_convert(ET)
+    if daily:  # the session date is the date as written, whatever the offset
+        idx = pd.to_datetime(df[ts_col].astype(str).str[:10])
+    else:
+        idx = pd.to_datetime(df[ts_col], utc=True).dt.tz_convert(ET)
     df = df.drop(columns=[ts_col])
     df.index = pd.DatetimeIndex(idx, name="ts")
     keep = [c for c in ["Open", "High", "Low", "Close", "Volume"] if c in df.columns]
@@ -27,12 +30,15 @@ def load_intraday(symbol: str = "QQQ", interval: str = "1h", data_dir: Path = DA
     from datetime import time
     df = df[(t >= time(9, 30)) & (t < time(16, 0))]
     df = df[df["volume"].fillna(0) >= 0]
+    # Drop sessions whose first bar is not the 09:30 open (missing data).
+    first = pd.Series(df.index.time, index=df.index).groupby(df.index.date).transform("first")
+    df = df[first.to_numpy() == time(9, 30)]
     return df.dropna(subset=["open", "high", "low", "close"])
 
 
 def load_daily(symbol: str = "QQQ", data_dir: Path = DATA_DIR) -> pd.DataFrame:
-    df = _read(data_dir / f"{symbol}_1d.csv.gz")
-    df.index = pd.DatetimeIndex(df.index.date, name="date")
+    df = _read(data_dir / f"{symbol}_1d.csv.gz", daily=True)
+    df.index = pd.DatetimeIndex(df.index, name="date")
     return df
 
 

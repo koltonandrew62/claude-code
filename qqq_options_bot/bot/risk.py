@@ -12,14 +12,18 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time
 
 import pandas as pd
+from pandas.tseries.holiday import USFederalHolidayCalendar
 
 from .config import RiskConfig
 
 _BDAY = pd.offsets.BDay()
+# Settlement days skip bank holidays too (Columbus Day and Veterans Day are
+# trading days on which nothing settles).
+_SETTLE_DAY = pd.offsets.CustomBusinessDay(calendar=USFederalHolidayCalendar())
 
 
 def next_business_day(d: date) -> date:
-    return (pd.Timestamp(d) + _BDAY).date()
+    return (pd.Timestamp(d) + _SETTLE_DAY).date()
 
 
 @dataclass
@@ -43,6 +47,8 @@ class RiskManager:
         self.cfg = cfg
         eq = cfg.starting_equity if equity is None else equity
         self.s = RiskState(equity=eq, settled_cash=eq, day_start_equity=eq)
+        # The last pdt_window_days trading sessions (exchange holidays excluded).
+        self._sessions: deque = deque(maxlen=cfg.pdt_window_days)
 
     # ---------------------------------------------------------------- days
     def start_day(self, d: date, equity: float | None = None) -> None:
@@ -61,7 +67,9 @@ class RiskManager:
                 still.append((settle_day, amt))
         s.pending_settlement = still
         # Drop day trades that left the rolling window.
-        window_start = (pd.Timestamp(d) - self.cfg.pdt_window_days * _BDAY + _BDAY).date()
+        if not self._sessions or self._sessions[-1] != d:
+            self._sessions.append(d)
+        window_start = self._sessions[0]
         while s.day_trade_dates and s.day_trade_dates[0] < window_start:
             s.day_trade_dates.popleft()
 

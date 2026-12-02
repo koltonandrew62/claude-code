@@ -123,8 +123,10 @@ def apply_overrides(cfg: BotConfig, strategy: Strategy | None) -> BotConfig:
     for k, v in ov.items():
         if k not in OVERRIDABLE:
             raise ValueError(f"risk override '{k}' is not allowed")
-        if k in OVERRIDE_LIMITS and v is not None:
+        if k in OVERRIDE_LIMITS:
             lo, hi = OVERRIDE_LIMITS[k]
+            if v is None:  # "off" is not allowed; use the loosest allowed value
+                v = hi
             v = type(getattr(cfg.risk, k) if getattr(cfg.risk, k) is not None else v)(min(max(v, lo), hi))
         if k == "last_entry_time" and v > cfg.risk.last_entry_time.__class__(15, 30):
             v = cfg.risk.last_entry_time.__class__(15, 30)
@@ -391,11 +393,14 @@ def compute_metrics(eq: pd.Series, trades: pd.DataFrame, start_equity: float) ->
         yearly[str(y) + (" (partial)" if partial else "")] = round((end_v / prev - 1) * 100, 1) if prev > 0 else None
         prev = end_v
     out["yearly_return_pct"] = yearly
-    vals = [v for v in yearly.values() if v is not None]
+    # Only full calendar years: a partial year's raw return is not a yearly return.
+    vals = [v for k, v in yearly.items() if v is not None and not k.endswith("(partial)")]
     out["avg_yearly_return_pct"] = round(float(np.mean(vals)), 1) if vals else None
-    peak = eq.cummax()
-    out["max_drawdown_pct"] = round(float(((eq / peak) - 1).min()) * 100, 1)
-    r = eq.pct_change().dropna()
+    # Include the starting equity so a loss before the first new high counts.
+    curve = pd.concat([pd.Series([float(start_equity)], index=[eq.index[0] - pd.Timedelta(days=1)]), eq])
+    peak = curve.cummax()
+    out["max_drawdown_pct"] = round(float(((curve / peak) - 1).min()) * 100, 1)
+    r = curve.pct_change().dropna()
     out["sharpe"] = round(float(r.mean() / r.std() * math.sqrt(252)), 2) if len(r) > 2 and r.std() > 0 else None
     out["trading_days"] = int(len(eq))
     if len(trades):
@@ -409,6 +414,9 @@ def compute_metrics(eq: pd.Series, trades: pd.DataFrame, start_equity: float) ->
         per_day = trades.groupby(pd.DatetimeIndex(trades["entry_time"]).date).size()
         out["avg_trades_per_active_day"] = round(float(per_day.mean()), 2)
         out["max_trades_in_a_day"] = int(per_day.max())
+        # Drawdown of realized equity after every trade (daily closes miss intraday dips).
+        teq = pd.concat([pd.Series([float(start_equity)]), start_equity + pnl[trades["exit_time"].argsort().to_numpy()].cumsum()])
+        out["max_drawdown_trades_pct"] = round(float((teq / teq.cummax() - 1).min()) * 100, 1)
         out["exit_reasons"] = trades["reason"].value_counts().to_dict()
         out["tiers_used"] = trades["tier"].value_counts().to_dict()
     else:
