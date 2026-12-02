@@ -97,6 +97,7 @@ class LiveConfig:
     vxn_symbol: str = "$VXN"
     account_type: str = "auto"  # auto (from Schwab) | cash | margin
     max_capital_pct: float | None = None  # override the 20% cap (clamped to OVERRIDE_LIMITS)
+    equity_floor: float | None = None  # override RiskConfig.equity_floor ($950); 0 = no floor
     apply_strategy_overrides: bool = False  # use the strategy's risk_overrides like the backtest
     sync_seconds: float = 60.0  # live: re-read balances / positions this often
     max_consecutive_errors: int = 30
@@ -127,6 +128,8 @@ def effective_config(base: BotConfig, strategy: Strategy, live: LiveConfig) -> B
     cfg.risk.max_trades_per_day = min(int(cfg.risk.max_trades_per_day), 50)
     if cfg.risk.flatten_time > HARD_FLATTEN:
         cfg.risk.flatten_time = HARD_FLATTEN
+    if live.equity_floor is not None:
+        cfg.risk.equity_floor = max(float(live.equity_floor), 0.0)
     cfg.dte = 0
     return cfg
 
@@ -298,6 +301,12 @@ class LiveRiskManager(RiskManager):
         self.closing_only = False
         self.flagged_pdt = False
         self.extra_buying_power: float | None = None  # broker cash/option buying power cap
+        self.positions_value = 0.0  # market value of long options at the last sync
+
+    def open_value(self) -> float:
+        # Live equity is the liquidation value, so open options count at their
+        # market value; their cost covers fills since the last sync.
+        return max(self.s.capital_in_use, self.positions_value)
 
     def buying_power(self) -> float | None:
         bp = super().buying_power()
@@ -407,6 +416,13 @@ def describe_limits(cfg: BotConfig, snap: AccountSnapshot, account_type: str) ->
            f"{(max(t.max_premium for t in cfg.tiers) * 100 + fee) / max(snap.equity, 1):.0%} of equity)"),
         f"Entries {rc.first_entry_time:%H:%M}-{rc.last_entry_time:%H:%M} ET; everything sold by {rc.flatten_time:%H:%M} ET",
     ]
+    if rc.equity_floor is not None:
+        at_risk = sum(abs(p.market_value) for p in snap.positions if p.quantity > 0)
+        room = snap.equity - at_risk - rc.equity_floor
+        lines.append(
+            f"Equity floor ${rc.equity_floor:,.2f}: the next trade may lose at most ${max(room, 0.0):,.2f} "
+            "(premium + fees); bets shrink as equity nears the floor and stop when one contract no longer fits"
+            + (" -- FLOOR REACHED, no new trades" if room <= 0 else ""))
     return lines
 
 
@@ -545,6 +561,7 @@ class LiveBot:
             detail=(f"strategy={getattr(self.strategy, 'name', '?')} interval={self.live.interval_min}m "
                     f"account=...{snap.account_last3} type={snap.account_type}/{acct} "
                     f"cap={rc.max_capital_pct:.0%} settled={self.risk.s.settled_cash:.2f} "
+                    f"equity_floor={rc.equity_floor} "
                     f"entries_today={self.risk.s.entries_today} session={self.session_open:%H:%M}-"
                     f"{self.session_close:%H:%M} flatten={self.flatten_dt:%H:%M} last_entry={self.last_entry_dt:%H:%M}"))
         for ln in describe_limits(self.cfg, snap, acct):
@@ -565,6 +582,8 @@ class LiveBot:
             self.risk.extra_buying_power = snap.option_buying_power
         longs = [p for p in snap.positions if p.quantity > 0]
         s.capital_in_use = sum(p.cost for p in longs)
+        self.risk.positions_value = sum(abs(p.market_value) for p in longs)
+        s.exit_fee_reserve = sum(self._fees(int(p.quantity)) for p in longs)
         s.open_positions = sum(1 for p in longs if p.underlying == self.symbol)
 
     def _todays(self, snap: AccountSnapshot):
@@ -606,7 +625,7 @@ class LiveBot:
                 if self.pos.missing_syncs >= 2 and (now - self.pos.entry_time).total_seconds() > 30:
                     self.journal.write("RECONCILE", symbol=self.pos.symbol, qty=self.pos.qty,
                                        reason="position no longer at Schwab (closed outside the bot?)")
-                    self.risk.on_close(self.pos.cost, self.pos.proceeds, self.day)
+                    self.risk.on_close(self.pos.cost, self.pos.proceeds, self.day, self._fees(self.pos.qty))
                     self.pos = None
                     self._apply_snapshot(snap)
             else:
@@ -836,8 +855,11 @@ class LiveBot:
         pick = pick_contract(direction, S, minutes_left, 0.0, pricer, self.cfg, self.strategy.tier_order, self.risk,
                              self.strategy, size_frac=size_frac, strike_k=strike_k)
         if pick is None:
+            room = self.risk.floor_room()
+            floor_note = ("" if room is None else
+                          f" (equity floor ${self.cfg.risk.equity_floor:,.0f}: at most ${max(room, 0.0):,.2f} may be lost)")
             self.journal.write("SKIP", side=side, price=S, equity=self._equity(),
-                               reason="no 0DTE contract with a real ask inside a premium tier fits the caps",
+                               reason="no 0DTE contract with a real ask inside a premium tier fits the caps" + floor_note,
                                detail=f"buying_power={self.risk.buying_power()} cap={self.cfg.risk.max_capital_pct:.0%}")
             return False
         K, ask, d = pick
@@ -849,7 +871,7 @@ class LiveBot:
         limit = round_price(ask + self.live.entry_offset)
         s = self.risk.s
         d2 = size_order(limit, s.equity, s.capital_in_use, self.cfg.tiers, risk_for_signal(self.cfg, size_frac),
-                        self.cfg.execution, self.risk.buying_power())
+                        self.cfg.execution, self.risk.buying_power(), self.risk.floor_room())
         qty = min(d.contracts, d2.contracts)
         if qty < 1:
             self.journal.write("SKIP", side=side, symbol=c.symbol, price=limit, reason=f"limit {limit:.2f}: {d2.reason}")
@@ -870,7 +892,7 @@ class LiveBot:
             return False
         cost = filled * px * 100 + self._fees(filled)
         self.pos = LivePosition(c.symbol, direction, K, filled, px, cost, now, tier, u_target, u_stop)
-        self.risk.on_open(cost)
+        self.risk.on_open(cost, self._fees(filled))
         self._spent_today += cost
         self._last_bid[c.symbol] = c.bid
         self.journal.write("FILL", symbol=c.symbol, side="BUY_TO_OPEN", qty=filled, price=px,
@@ -932,7 +954,7 @@ class LiveBot:
             self.journal.write("ERROR", symbol=pos.symbol, qty=pos.qty, reason=f"{reason}: still open, will retry")
             return False
         pnl = pos.proceeds - pos.cost
-        self.risk.on_close(pos.cost, pos.proceeds, self.day)
+        self.risk.on_close(pos.cost, pos.proceeds, self.day, self._fees(pos.qty))
         self._rt_local += 1
         self.pos = None
         self.journal.write("EXIT", symbol=pos.symbol, side="CALL" if pos.direction > 0 else "PUT", reason=reason,

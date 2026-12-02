@@ -46,6 +46,8 @@ def main() -> int:
                     help="capital cap as a fraction of equity (default 0.20 from bot/config.py; at most 0.50)")
     ap.add_argument("--apply-strategy-overrides", action="store_true",
                     help="use the strategy's risk_overrides like the backtest does (clamped to the hard limits)")
+    ap.add_argument("--equity-floor", type=float, default=None,
+                    help="never let the account fall below this many dollars (default $950; 0 = no floor)")
     ap.add_argument("--entry-offset", type=float, default=0.0, help="buy limit = ask + this (dollars)")
     ap.add_argument("--entry-timeout", type=float, default=15.0, help="cancel an unfilled entry after N seconds")
     ap.add_argument("--exit-offset", type=float, default=0.0, help="sell limit = bid - this (dollars)")
@@ -69,7 +71,7 @@ def main() -> int:
         interval_min=a.interval, poll_seconds=a.poll, entry_offset=a.entry_offset, entry_timeout_s=a.entry_timeout,
         exit_offset=a.exit_offset, vxn_symbol=a.vxn_symbol, account_type=a.account_type,
         max_capital_pct=a.max_capital_pct, apply_strategy_overrides=a.apply_strategy_overrides,
-        history_days=a.history_days,
+        history_days=a.history_days, equity_floor=a.equity_floor,
     )
     log = setup_logging(live_cfg.log_dir, a.verbose)
     if live_cfg.stop_file.exists():

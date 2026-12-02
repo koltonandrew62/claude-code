@@ -35,18 +35,30 @@ def size_impact(n: int, execution: ExecutionConfig) -> float:
     return execution.size_slippage_per_100 * extra / 100.0
 
 
-def _fit(n: int, premium: float, budget: float, execution: ExecutionConfig) -> tuple[int, float, float]:
+def _fit(n: int, premium: float, budget: float, execution: ExecutionConfig,
+         floor_room: float | None = None) -> tuple[int, float, float]:
     """Largest count <= n (and <= the order cap) whose cost, size impact
-    included, fits the budget. Returns (n, fill premium, cost)."""
+    included, fits the budget, and whose worst case (premium lost plus the
+    selling fees) fits floor_room. Returns (n, fill premium, cost)."""
     n = min(n, execution.max_contracts_per_order)
     fee = execution.commission_per_contract + execution.fees_per_contract
+    if floor_room is not None:
+        n = min(n, math.floor(max(floor_room, 0.0) / (round_price(premium) * 100 + 2 * fee)))
     while n >= 1:
         px = round_price(premium + size_impact(n, execution))
         cost = n * (px * 100 + fee)
-        if cost <= budget + 1e-9:
+        if cost <= budget + 1e-9 and (floor_room is None or cost + n * fee <= floor_room + 1e-9):
             return n, px, cost
         n -= 1
     return 0, round_price(premium), 0.0
+
+
+def _floor_reason(premium: float, floor_room: float | None, execution: ExecutionConfig) -> str | None:
+    fee = execution.commission_per_contract + execution.fees_per_contract
+    if floor_room is not None and round_price(premium) * 100 + 2 * fee > floor_room + 1e-9:
+        return (f"equity floor: only ${max(floor_room, 0.0):,.2f} may be lost, one contract at "
+                f"{premium:.2f} risks ${round_price(premium) * 100 + 2 * fee:,.2f}")
+    return None
 
 
 def size_order(
@@ -57,12 +69,16 @@ def size_order(
     risk: RiskConfig,
     execution: ExecutionConfig,
     buying_power: float | None = None,
+    floor_room: float | None = None,
 ) -> SizeDecision:
     """How many contracts to buy at `premium` (dollars per share).
 
     `capital_in_use` is the cost basis of positions already open.
     `buying_power` (optional) is cash that may be spent right now, e.g.
     settled cash in a cash account.
+    `floor_room` (optional) is the most this order may lose, premium plus
+    buying and selling fees, without equity falling below the equity floor
+    (RiskManager.floor_room()).
     """
     per_contract = round_price(premium) * 100 + execution.commission_per_contract + execution.fees_per_contract
     cap = risk.max_capital_pct * equity - capital_in_use
@@ -76,10 +92,11 @@ def size_order(
             return SizeDecision(0, None, 0.0, f"premium {premium:.2f} outside {lo:.2f}-{hi:.2f}")
         budget = min(risk.risk_fraction * equity, cap)
         n = math.floor(budget / per_contract) if budget > 0 else 0
-        n, px, cost = _fit(n, premium, budget, execution)
+        n, px, cost = _fit(n, premium, budget, execution, floor_room)
         t = PremiumTier("fraction", lo, hi, max(n, 0))
         if n < 1:
-            return SizeDecision(0, t, 0.0, f"one contract at {premium:.2f} exceeds the ${budget:.0f} budget")
+            why = _floor_reason(premium, floor_room, execution)
+            return SizeDecision(0, t, 0.0, why or f"one contract at {premium:.2f} exceeds the ${budget:.0f} budget")
         return SizeDecision(n, t, cost, "ok", px)
 
     tier = tier_for_premium(premium, tiers)
@@ -92,7 +109,8 @@ def size_order(
         if risk.on_cap_exceeded == "skip" or max_by_cap < 1:
             return SizeDecision(0, tier, 0.0, f"{n}x at {premium:.2f} breaks the capital cap (${cap:.0f} free)")
         n = max_by_cap
-    n, px, cost = _fit(n, premium, max(cap, 0.0), execution)
+    n, px, cost = _fit(n, premium, max(cap, 0.0), execution, floor_room)
     if n < 1:
-        return SizeDecision(0, tier, 0.0, f"{premium:.2f} with size impact breaks the capital cap")
+        why = _floor_reason(premium, floor_room, execution)
+        return SizeDecision(0, tier, 0.0, why or f"{premium:.2f} with size impact breaks the capital cap")
     return SizeDecision(n, tier, cost, "ok", px)

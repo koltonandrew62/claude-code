@@ -166,7 +166,9 @@ def test_one_position_and_50_entries_a_day():
 
 
 def test_daily_loss_stop():
-    rm = _rm(account_type="none", starting_equity=1000.0)
+    # equity_floor=None: this test is about the daily stop alone ($901 would
+    # also be under the $950 floor, see tests/test_equity_floor.py).
+    rm = _rm(account_type="none", starting_equity=1000.0, equity_floor=None)
     d = date(2024, 3, 5)
     now = datetime(2024, 3, 5, 11, 0)
     rm.start_day(d)

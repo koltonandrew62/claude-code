@@ -1,7 +1,8 @@
 """Risk rules shared by the backtester and the live bot.
 
 Enforces: daily entry cap, capital-in-use cap, one-position limit, daily
-loss stop, entry/flatten times, and the broker's small-account rules
+loss stop, the owner's equity floor ($950 by default), entry/flatten
+times, and the broker's small-account rules
 (settled cash for cash accounts, pattern-day-trader limit for margin
 accounts under $25k).
 """
@@ -40,6 +41,8 @@ class RiskState:
     # Margin account: dates of each day trade (for the 5-business-day window).
     day_trade_dates: deque = field(default_factory=deque)
     halted_reason: str | None = None
+    # Selling fees still to be paid on the open positions (equity-floor math).
+    exit_fee_reserve: float = 0.0
 
 
 class RiskManager:
@@ -80,6 +83,21 @@ class RiskManager:
     def must_flatten(self, t: time) -> bool:
         return t >= self.cfg.flatten_time
 
+    def floor_room(self) -> float | None:
+        """Most a NEW order may lose (premium plus fees both ways) so that
+        equity stays at or above cfg.equity_floor even if every open option
+        also goes to zero. None when there is no floor."""
+        floor = self.cfg.equity_floor
+        if floor is None:
+            return None
+        s = self.s
+        return s.equity - self.open_value() - s.exit_fee_reserve - floor
+
+    def open_value(self) -> float:
+        """Money in open options that could be lost. Here equity is realized
+        (open positions at cost), so it is their cost."""
+        return self.s.capital_in_use
+
     def buying_power(self) -> float | None:
         if self.cfg.account_type == "cash":
             return max(self.s.settled_cash, 0.0)
@@ -105,21 +123,27 @@ class RiskManager:
                 return False, "PDT limit (3 day trades / 5 business days)"
         if c.account_type == "cash" and s.settled_cash <= 0:
             return False, "no settled cash"
+        room = self.floor_room()
+        if room is not None and room <= 0:
+            return False, f"equity floor ${c.equity_floor:,.0f} reached (equity ${s.equity:,.2f})"
         return True, "ok"
 
     # ------------------------------------------------------------ updates
-    def on_open(self, cost: float) -> None:
+    def on_open(self, cost: float, exit_fees: float = 0.0) -> None:
+        """`exit_fees`: what selling this position will cost in fees."""
         s = self.s
         s.entries_today += 1
         s.open_positions += 1
         s.capital_in_use += cost
+        s.exit_fee_reserve += exit_fees
         if self.cfg.account_type == "cash":
             s.settled_cash -= cost
 
-    def on_close(self, cost: float, proceeds: float, when: date) -> None:
+    def on_close(self, cost: float, proceeds: float, when: date, exit_fees: float = 0.0) -> None:
         s = self.s
         s.open_positions -= 1
         s.capital_in_use -= cost
+        s.exit_fee_reserve = max(s.exit_fee_reserve - exit_fees, 0.0)
         s.equity += proceeds - cost
         if self.cfg.account_type == "cash":
             s.pending_settlement.append((next_business_day(when), proceeds))

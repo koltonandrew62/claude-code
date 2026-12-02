@@ -21,6 +21,9 @@ How a trade is simulated
   open of the day's last bar, so nothing is held into the close or overnight.
 * Orders are capped at 500 contracts; past 100 contracts each further 100
   cost $0.01 a share more on the buy and on the sell (liquidity).
+* The owner's equity floor ($950): each order is sized so that losing all
+  of it, plus every open option, would still leave equity at or above the
+  floor (RiskConfig.equity_floor).
 * If two stops trigger in the same bar (e.g. the $50 ratchet and the
   initial % stop), the higher one fills: a falling price reaches it first.
 """
@@ -178,6 +181,7 @@ def pick_contract(direction, S, minutes_left, atm_iv, pricer, cfg: BotConfig, ti
     inc = cfg.execution.strike_increment
     base = math.floor(S / inc) * inc if is_call else math.ceil(S / inc) * inc
     s = risk.s
+    room = risk.floor_room()  # equity floor: most this order may lose
     k_req = _finite(strike_k)
     if k_req is not None:
         k = int(min(max(round(k_req), STRIKE_K_MIN), STRIKE_K_MAX))
@@ -185,7 +189,7 @@ def pick_contract(direction, S, minutes_left, atm_iv, pricer, cfg: BotConfig, ti
         a = pricer.ask(S, K, minutes_left, atm_iv, is_call)
         if not math.isfinite(a) or a <= 0:
             return None
-        d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, rc, cfg.execution, risk.buying_power())
+        d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, rc, cfg.execution, risk.buying_power(), room)
         return (K, a, d) if d.contracts >= 1 else None
     if is_call:
         strikes = [base + k * inc for k in range(-3, 80)]
@@ -212,14 +216,14 @@ def pick_contract(direction, S, minutes_left, atm_iv, pricer, cfg: BotConfig, ti
     if pp is not None or po is not None:
         # nearest-to-the-money preferred strike first
         for K, a in sorted(preferred, key=lambda x: abs(x[0] - S)):
-            d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, rc, cfg.execution, risk.buying_power())
+            d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, rc, cfg.execution, risk.buying_power(), room)
             if d.contracts >= 1:
                 return K, a, d
         if strategy.prefer_strict:
             return None
     for name in tier_order:
         for K, a in sorted(by_tier.get(name, []), key=lambda x: abs(x[0] - S)):
-            d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, rc, cfg.execution, risk.buying_power())
+            d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, rc, cfg.execution, risk.buying_power(), room)
             if d.contracts >= 1:
                 return K, a, d
     return None
@@ -305,7 +309,7 @@ def run_backtest(
             Trade(pos.entry_time, i_time, pos.direction, pos.strike, pos.contracts, pos.tier, pos.entry_px, px,
                   pos.cost, proceeds, proceeds - pos.cost, reason, pos.S_entry, S_now)
         )
-        risk.on_close(pos.cost, proceeds, i_time.date())
+        risk.on_close(pos.cost, proceeds, i_time.date(), _fees(pos.contracts, exe))
         pos = None
 
     for i in range(len(f)):
@@ -346,7 +350,7 @@ def run_backtest(
                     K, a, dsz = pick
                     a = dsz.premium if dsz.premium is not None else a
                     pos = Position(pending_entry, K, dsz.contracts, dsz.tier.name, ts, a, dsz.cost, o[i], pend_tgt, pend_stp)
-                    risk.on_open(dsz.cost)
+                    risk.on_open(dsz.cost, _fees(dsz.contracts, exe))
         pending_entry = 0
 
         # 3) stops / targets inside the bar

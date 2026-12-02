@@ -360,11 +360,30 @@ def test_one_contract_up_to_5_50_when_cap_allows(tmp_path):
     clock = FakeClock(et(10, 0, 30))
     fake = FakeSchwab(clock)
     fake.calls = {505.0: (5.45, 5.50)}
-    bot = make_bot(tmp_path, fake, clock, max_capital_pct=0.40)  # 40% of $1,500 = $600 >= $550.68
+    # 40% of $1,500 = $600 >= $550.68. equity_floor=0: at $1,500 the $950
+    # floor would block a $5.50 contract (see the next test).
+    bot = make_bot(tmp_path, fake, clock, max_capital_pct=0.40, equity_floor=0)
     assert bot.startup()
     assert bot.try_enter(1, NAN, NAN, clock())
     assert buys(fake)[0]["orderLegCollection"][0]["quantity"] == 1
     assert buys(fake)[0]["price"] == "5.50"
+
+
+def test_equity_floor_blocks_a_trade_that_could_break_950(tmp_path):
+    # $1,500 - $950 = $550 may be lost; a $5.50 contract risks $550 + $1.36 fees.
+    clock = FakeClock(et(10, 0, 30))
+    fake = FakeSchwab(clock)
+    fake.calls = {505.0: (5.45, 5.50)}
+    bot = make_bot(tmp_path, fake, clock, max_capital_pct=0.40)
+    assert bot.startup()
+    assert bot.cfg.risk.equity_floor == 950.0
+    assert not bot.try_enter(1, NAN, NAN, clock())
+    assert buys(fake) == []
+    assert "equity floor" in last_skip(bot)
+    # $5.48 risks $548 + $1.36 = $549.36 <= $550: allowed.
+    fake.calls = {505.0: (5.40, 5.48)}
+    assert bot.try_enter(1, NAN, NAN, clock())
+    assert buys(fake)[0]["price"] == "5.48"
 
 
 def test_max_capital_pct_is_clamped_to_hard_limit(tmp_path):
