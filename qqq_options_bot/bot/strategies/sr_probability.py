@@ -2,64 +2,70 @@
 
 What was wrong with the sr_trend baseline
 -----------------------------------------
-(numbers from scripts/research_sr_probability.py, 1h bars, TRAIN period
-2024-01-04..2025-06-30 unless stated)
+(numbers from scripts/research_sr_probability.py -> results/sr_probability.json;
+1h bars, TRAIN = 2024-01-04..2025-06-30 unless stated)
 
 1. Contract choice. The baseline tries the cheapest tier first, so 39 of its
-   41 trades were 4-ish $0.50-0.75 contracts 1-7 strikes out of the money.
-   In this engine IV = prior-day VXN, while QQQ's realized volatility between
-   10:30 and 15:30 is only ~0.5-0.7x VXN. Far-OTM 0DTE options are almost
-   pure volatility, so they are the most over-priced per dollar: buying one at
-   a random time and holding it to the flatten loses ~60-70% on average,
-   against ~30% for the one-contract $1.50-5.50 near-the-money option.
-2. Stops inside the noise. A -35% option stop on a $0.60 option leaves about
-   $0.17 of room after paying the ask (the bid is already ~$0.04 lower) and
-   half an hour of theta. 34 of 41 baseline trades were stopped out, several
-   while QQQ was moving in the trade's favour.
+   41 trades (2024-2026) bought $0.50-0.75 options, on average 2.7 strikes out
+   of the money. The engine prices with IV = prior-day VXN, while QQQ's
+   realized intraday volatility is only ~0.7-0.8x VXN (less in the 10:30-15:30
+   window). Far-OTM 0DTE options are almost pure volatility, so they are the
+   most over-priced per dollar: buying one every day at 10:30 and holding it
+   to 15:30 lost 58-68% of the premium on average on TRAIN, against ~37% for
+   the one-contract $1.50-5.50 near-the-money option (at 0.7x VXN: ~14% for
+   the near-the-money option, 7-27% for the cheap one).
+2. Stops inside the noise. A -35% stop on a $0.60 option leaves ~$0.17 after
+   paying the ask, and the bid already starts ~$0.04 lower. 34 of 41
+   baseline trades were stopped out, after an average QQQ move of only
+   -16 bp.
 3. Wrong side of the market. The baseline buys calls at support only when
-   the daily trend is up (and puts at resistance only when it is down). On
-   TRAIN, QQQ's next-hour move after those signals averaged about 0 bp,
-   so the option's time decay and spread made every variant lose. The
-   bullish S/R reactions that *were* followed by a real move came while the
-   daily trend was down (a pullback inside the 2024-25 bull market): about
-   +11..17 bp in the next hour, in each of the three half-years of TRAIN.
-   Bearish reactions had no edge in any daily regime. Pre-2024 daily data
-   shows the same pullback drift in 2010-2023 but not in 2000-2009, so this
-   is a bull-market effect, not a law.
+   the daily trend is up (puts at resistance only when it is down). On TRAIN
+   the next-hour QQQ move after those setups averaged ~0 bp, so theta and
+   the spread made them lose (-17% per trade at 1.0x). The bullish S/R
+   reactions that *were* followed by a move came while the daily trend was
+   down (pullbacks in the 2024-25 bull market): +11.5 bp in the next hour
+   (+15, +14, +10 bp in 2024H1, 2024H2, 2025H1). Bearish reactions had no
+   edge in any daily regime. Pre-2024 daily bars show the same pullback drift
+   in 2010-2023 but not in 2000-2009: a bull-market effect, not a law.
 
 Design
 ------
 * Direction: `call_regime="pullback"` buys calls only when the daily trend is
-  down (prior close < EMA20 < EMA50, i.e. daily_bias <= -1). Puts are off by
+  down (daily_bias <= -1: prior close < EMA20 < EMA50). Puts are off by
   default (`put_regime="off"`); "bear_rally" (below the 200-day SMA and
   daily_bias >= 1) is the mirror image for a bear market and never fired on
   TRAIN, so it is untested.
 * Trigger: the bar tested a support level (its low came within `near_atr`
   ATRs of the level, or pierced it) and closed green above it, or it closed
   up through a level (`use_breakouts`). Levels: prior-day high/low/close,
-  floor pivots (P, R1, S1, R2, S2), the 30-minute opening range, VWAP,
-  confirmed swing pivots and $5 round numbers.
-* Geometry: the stop on QQQ sits `stop_atr` ATRs below the level that held
-  (and at least `min_stop_atr` ATRs below the close); the target is the next
+  floor pivots (P, R1, S1, R2, S2), the opening range, VWAP, confirmed swing
+  pivots and $5 round numbers.
+* Geometry: the QQQ stop sits `stop_atr` ATRs below the level that held (and
+  at least `min_stop_atr` ATRs below the close); the target is the next
   level overhead at least `tgt_min_atr` ATRs away (`target="level"`), or
-  there is no target and the trade is closed by the time stop
-  (`target="none"`).
-* Probability and EV: QQQ is modelled as Brownian motion with today's
-  realized volatility (Parkinson estimate over `vol_lookback_min` minutes)
-  and an assumed drift of `edge_sd_hr` hourly sigmas in the trade's
-  direction. `p_target` = P(target before stop) from
-  options_math.prob_hit_upper_first. The EV gate simulates `n_paths` paths
-  (fixed seed) to the target, the stop or the time stop and prices the
-  option at each exit with the engine's own OptionPricer model (ask on
-  entry, bid on exit, fees both ways). A trade is taken only if the expected
-  return on the premium is at least `min_ev`. Late entries (little time
-  value left, fast decay), stops that are too tight for the spread and
-  targets too close to pay for it fail this test.
+  none (`target="none"`, time stop only). `sl_pct` is a backstop on the
+  option, `hold_min` the time stop.
+* Probability and EV: QQQ is modelled as Brownian motion with recent realized
+  volatility (Parkinson, `vol_lookback_min` minutes) and an assumed drift of
+  `edge_sd_hr` hourly sigmas in the trade's favour. `p_target` = P(target
+  before stop) from options_math.prob_hit_upper_first. The EV gate simulates
+  `n_paths` paths (fixed seed) to the first of target / QQQ stop / option
+  stop / time stop and prices the option with the engine's OptionPricer model
+  (ask in, bid out, fees both ways). A trade needs an expected return on the
+  premium of at least `min_ev`. Late entries, stops too tight for the
+  spread and targets too close to pay for it fail this test. Because the
+  drift is a fixed multiple of sigma, the gate mostly ranks setups by
+  realized-vs-implied volatility, which leans on the engine's
+  one-IV-per-day pricing (see the stress test in the research script).
 * Contract: `contract="atm"` tries the one-contract $1.50-5.50 tier first
   (nearest the money that fits the 20% cap), then $1.01-1.25, $0.76-1.00,
-  $0.50-0.75. "itm" prefers the first 0-2 strikes in the money,
-  "owner" the owner's 1-3 strikes OTM at $1.50-2.50, "cheap" the baseline's
-  cheapest-first order.
+  $0.50-0.75. "itm" prefers the first 0-2 strikes in the money, "owner" the
+  owner's 1-3 strikes OTM at $1.50-2.50, "cheap" the baseline order.
+
+Out of sample (TEST 2025-07-01..2026-12-01) these defaults LOST money
+(see results/sr_probability.json): the pullback edge seen on TRAIN did not
+show up, and with $1,500 the 20% cap cannot buy an at-the-money 0DTE QQQ
+option at ~$650-700, so the engine fell back to further-OTM strikes.
 
 Everything a row uses is known at that bar's close: prior-day levels and VXN
 come shifted from build_features, intraday levels are running values, and
@@ -94,16 +100,16 @@ DEFAULTS = dict(
     use_breakouts=True,
     round_step=5.0,
     # trade geometry (QQQ price levels)
-    stop_atr=0.5,
+    stop_atr=0.75,
     min_stop_atr=0.5,
-    target="none",  # "level" | "none"
+    target="level",  # "level" | "none"
     tgt_min_atr=1.0,
-    hold_min=120,
+    hold_min=240,
     # probability / expected value
     edge_sd_hr=0.30,
     vol_lookback_min=840,
     min_prob=0.0,
-    min_ev=0.0,
+    min_ev=0.30,
     ev_max_ask=3.00,  # premium cap used to guess the strike (20% of $1,500)
     n_paths=400,
     seed=7,
@@ -183,35 +189,48 @@ class SRProbability(Strategy):
         return np.maximum(np.round(mid - hs - e.slippage + 1e-9, 2), 0.0)
 
     def _guess_contract(self, S, minutes_left, atm_iv, is_call):
-        """Mimic backtest.pick_contract (ignoring the equity cap except ev_max_ask)."""
+        """Mimic backtest.pick_contract with the engine's OptionPricer.
+
+        The account's 20% cap is not known here; `ev_max_ask` stands in for it.
+        """
+        from ..backtest import OptionPricer  # lazy: backtest imports strategies
+
+        pricer = OptionPricer(self.exe)
         inc = self.exe.strike_increment
         base = math.floor(S / inc) * inc if is_call else math.ceil(S / inc) * inc
-        ks = np.array([base + k * inc for k in range(-3, 40)]) if is_call else np.array([base - k * inc for k in range(-3, 40)])
-        asks = self._quote(np.full(len(ks), S), ks, minutes_left, atm_iv, is_call, "ask")
+        ks = [base + k * inc for k in range(-3, 40)] if is_call else [base - k * inc for k in range(-3, 40)]
         cap = self.params["ev_max_ask"]
-        dist = np.abs(ks - S)
+        cands = []  # (strike, ask, tier name, strikes OTM)
+        for K in ks:
+            a = pricer.ask(S, K, minutes_left, atm_iv, is_call)
+            if a < DEFAULT_TIERS[0].min_premium * 0.5:
+                break
+            t = tier_for_premium(a, DEFAULT_TIERS)
+            if t is not None and a <= cap:
+                otm = math.ceil(((K - S) if is_call else (S - K)) / inc - 1e-9)
+                cands.append((K, a, t.name, otm))
         pp, po = getattr(self, "prefer_premium", None), getattr(self, "prefer_otm_strikes", None)
         if pp is not None or po is not None:
-            otm = np.ceil(((ks - S) if is_call else (S - ks)) / inc - 1e-9)
-            ok = (asks <= cap) & np.array([tier_for_premium(a, DEFAULT_TIERS) is not None for a in asks])
-            if pp is not None:
-                ok &= (asks >= pp[0]) & (asks <= pp[1])
-            if po is not None:
-                ok &= (otm >= po[0]) & (otm <= po[1])
-            if ok.any():
-                j = np.where(ok)[0][np.argmin(dist[ok])]
-                return float(ks[j]), float(asks[j])
-        names = np.array([(tier_for_premium(a, DEFAULT_TIERS).name if tier_for_premium(a, DEFAULT_TIERS) else "")
-                          for a in asks])
+            pref = [c for c in cands if (pp is None or pp[0] <= c[1] <= pp[1]) and (po is None or po[0] <= c[3] <= po[1])]
+            if pref:
+                K, a, _, _ = min(pref, key=lambda c: abs(c[0] - S))
+                return K, a
         for name in self.tier_order:
-            ok = (names == name) & (asks <= cap)
-            if ok.any():
-                j = np.where(ok)[0][np.argmin(dist[ok])]
-                return float(ks[j]), float(asks[j])
+            tier = [c for c in cands if c[2] == name]
+            if tier:
+                K, a, _, _ = min(tier, key=lambda c: abs(c[0] - S))
+                return K, a
         return None
 
     def _ev(self, d, S0, tau0, H, tgt, stp, mu, sig, atm_iv, Z, dt):
-        """Expected return on premium of one trade (Monte Carlo, Brownian QQQ)."""
+        """Expected return on the premium of one trade.
+
+        Monte Carlo of QQQ as Brownian motion (drift `mu`, vol `sig`, both in
+        dollars per minute) from the signal close. Each path exits at the first
+        of: QQQ target, QQQ stop, the option stop (sl_pct) or the time stop H;
+        the option is bought at the modeled ask and sold at the modeled bid
+        (same formulas as backtest.OptionPricer), fees on both sides.
+        """
         is_call = d > 0
         pick = self._guess_contract(S0, tau0, atm_iv, is_call)
         if pick is None:
@@ -220,22 +239,38 @@ class SRProbability(Strategy):
         fee = (self.exe.commission_per_contract + self.exe.fees_per_contract) / 100.0
         n_steps = max(int(math.ceil(H / dt)), 1)
         z = Z[:, :n_steps]
-        # x = move in the trade's favour (price units)
-        x = np.cumsum(mu * dt + sig * math.sqrt(dt) * z, axis=1)
+        t_grid = np.minimum(np.arange(1, n_steps + 1) * dt, H)
+        x = np.cumsum(mu * dt + sig * math.sqrt(dt) * z, axis=1)  # move in the trade's favour ($)
         a = d * (tgt - S0) if np.isfinite(tgt) else np.inf
         b = d * (S0 - stp) if np.isfinite(stp) else np.inf
-        hit_a = x >= a
-        hit_b = x <= -b
-        first_a = np.where(hit_a.any(axis=1), hit_a.argmax(axis=1), n_steps)
-        first_b = np.where(hit_b.any(axis=1), hit_b.argmax(axis=1), n_steps)
-        k = np.minimum(first_a, first_b)
-        t_exit = np.minimum((k + 1) * dt, H)
-        x_end = x[:, -1]
-        x_exit = np.where(first_b <= first_a, -b, a)  # stop wins ties (engine does the same)
-        x_exit = np.where(k >= n_steps, x_end, x_exit)
-        S_exit = S0 + d * x_exit
-        bids = self._quote(S_exit, K, tau0 - t_exit, atm_iv, is_call, "bid")
-        ev = (bids.mean() - fee - (ask + fee)) / (ask + fee)
+        sl = self.exits.sl_pct
+        bid_path = self._quote(S0 + d * x, K, tau0 - t_grid[None, :], atm_iv, is_call, "bid")
+        sl_lvl = round(ask * (1 - sl) + 1e-9, 2) if sl is not None else -np.inf
+
+        def first(mask):
+            return np.where(mask.any(axis=1), mask.argmax(axis=1), n_steps)
+
+        f_tgt, f_stp, f_sl = first(x >= a), first(x <= -b), first(bid_path <= sl_lvl)
+        f_loss = np.minimum(f_stp, f_sl)
+        k = np.minimum(f_tgt, f_loss)
+        rows = np.arange(len(x))
+        kk = np.minimum(k, n_steps - 1)
+        tau_exit = tau0 - t_grid[kk]
+        px = bid_path[rows, -1].copy()  # time stop
+        hit = k < n_steps
+        loss = hit & (f_loss <= f_tgt)  # a stop and a target on the same step: stop first
+        win = hit & ~loss
+        if win.any():
+            px[win] = self._quote(np.full(win.sum(), S0 + d * a), K, tau_exit[win], atm_iv, is_call, "bid")
+        if loss.any():
+            # engine: every stop that triggers in the bar is a candidate fill; it takes the lowest
+            if np.isfinite(b):
+                stp_px = self._quote(np.full(loss.sum(), S0 - d * b), K, tau_exit[loss], atm_iv, is_call, "bid")
+            else:
+                stp_px = np.full(loss.sum(), np.inf)
+            fs, fl = f_stp[loss], f_sl[loss]
+            px[loss] = np.where(fl < fs, sl_lvl, np.where(fs < fl, stp_px, np.minimum(sl_lvl, stp_px)))
+        ev = (px.mean() - fee - (ask + fee)) / (ask + fee)
         return float(ev), float(ask)
 
     # ----------------------------------------------------------------- signals

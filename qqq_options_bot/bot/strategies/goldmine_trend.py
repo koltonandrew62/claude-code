@@ -34,6 +34,11 @@ engine's 15:45 flatten rule.
 All inputs use information available at the close of the bar (prior-day
 levels and VXN are shifted by the feature builder; intraday values are
 running / expanding quantities within the day).
+
+Status (scripts/research_goldmine_trend.py, results/goldmine_trend.json):
+parameters were picked on TRAIN (2024-01..2025-06), which made money. On
+TEST (2025-07..2026-12), starting from $1,500, it LOST money at both
+iv_multiplier 1.0 and 0.7. Do not trade it live on these numbers.
 """
 from __future__ import annotations
 

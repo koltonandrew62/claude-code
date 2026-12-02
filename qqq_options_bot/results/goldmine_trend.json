@@ -1536,9 +1536,927 @@
         "puts": 8,
         "avg_entry_px": 2.91
       }
+    },
+    "check_window_on_1h_cash_iv10": {
+      "avg_yearly_return_pct": -13.6,
+      "yearly_return_pct": {
+        "2026 (partial)": -13.6
+      },
+      "cagr_pct": -46.6,
+      "total_return_pct": -13.6,
+      "max_drawdown_pct": -17.8,
+      "sharpe": -1.45,
+      "trades": 5,
+      "win_rate_pct": 20.0,
+      "profit_factor": 0.47,
+      "avg_win": 181.64,
+      "avg_loss": -96.36,
+      "final_equity": 1296.2,
+      "exit_reasons": {
+        "stop": 4,
+        "flatten": 1
+      },
+      "tiers_used": {
+        "atm": 5
+      },
+      "trading_days": 60,
+      "per_trade": {
+        "n": 5,
+        "mean_return_on_premium": -0.134,
+        "median_return_on_premium": -0.354,
+        "best_return_on_premium": 0.745,
+        "calls": 0,
+        "puts": 5,
+        "avg_entry_px": 2.66
+      }
+    },
+    "check_window_on_1h_cash_iv07": {
+      "avg_yearly_return_pct": -27.3,
+      "yearly_return_pct": {
+        "2026 (partial)": -27.3
+      },
+      "cagr_pct": -74.6,
+      "total_return_pct": -27.3,
+      "max_drawdown_pct": -27.3,
+      "sharpe": -4.78,
+      "trades": 5,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_win": 0.0,
+      "avg_loss": -81.96,
+      "final_equity": 1090.2,
+      "exit_reasons": {
+        "stop": 4,
+        "trail": 1
+      },
+      "tiers_used": {
+        "atm": 5
+      },
+      "trading_days": 60,
+      "per_trade": {
+        "n": 5,
+        "mean_return_on_premium": -0.355,
+        "median_return_on_premium": -0.355,
+        "best_return_on_premium": -0.354,
+        "calls": 0,
+        "puts": 5,
+        "avg_entry_px": 2.3
+      }
     }
   },
+  "test_months_inside_full_run": {
+    "iv10": {
+      "equity_2025_06_30": 3385.2,
+      "equity_2026_12_01": 3923.64,
+      "segment_return_pct": 15.9,
+      "annualized_pct": 10.9,
+      "trades": 21,
+      "win_rate_pct": 23.8
+    },
+    "iv07": {
+      "equity_2025_06_30": 4665.2,
+      "equity_2026_12_01": 5598.64,
+      "segment_return_pct": 20.0,
+      "annualized_pct": 13.7,
+      "trades": 21,
+      "win_rate_pct": 14.3
+    }
+  },
+  "trades": {
+    "test_cash_iv10": [
+      {
+        "entry_time": "2025-08-05 11:30:00-04:00",
+        "exit_time": "2025-08-05 12:30:00-04:00",
+        "direction": -1,
+        "strike": 561.0,
+        "tier": "atm",
+        "entry_px": 2.22,
+        "exit_px": 1.44,
+        "pnl": -79.36,
+        "reason": "stop",
+        "S_entry": 561.09,
+        "S_exit": 562.41
+      },
+      {
+        "entry_time": "2025-08-20 10:30:00-04:00",
+        "exit_time": "2025-08-20 10:30:00-04:00",
+        "direction": -1,
+        "strike": 560.0,
+        "tier": "atm",
+        "entry_px": 2.37,
+        "exit_px": 1.54,
+        "pnl": -84.36,
+        "reason": "stop",
+        "S_entry": 560.31,
+        "S_exit": 563.5
+      },
+      {
+        "entry_time": "2025-10-10 11:30:00-04:00",
+        "exit_time": "2025-10-10 11:30:00-04:00",
+        "direction": -1,
+        "strike": 599.0,
+        "tier": "atm",
+        "entry_px": 2.3,
+        "exit_px": 1.5,
+        "pnl": -81.36,
+        "reason": "stop",
+        "S_entry": 599.47,
+        "S_exit": 601.67
+      },
+      {
+        "entry_time": "2025-10-22 11:30:00-04:00",
+        "exit_time": "2025-10-22 11:30:00-04:00",
+        "direction": -1,
+        "strike": 604.0,
+        "tier": "atm",
+        "entry_px": 2.35,
+        "exit_px": 1.53,
+        "pnl": -83.36,
+        "reason": "stop",
+        "S_entry": 605.12,
+        "S_exit": 607.56
+      },
+      {
+        "entry_time": "2025-11-06 11:30:00-05:00",
+        "exit_time": "2025-11-06 12:30:00-05:00",
+        "direction": -1,
+        "strike": 612.0,
+        "tier": "atm",
+        "entry_px": 2.21,
+        "exit_px": 1.44,
+        "pnl": -78.36,
+        "reason": "stop",
+        "S_entry": 613.54,
+        "S_exit": 614.15
+      },
+      {
+        "entry_time": "2025-11-07 11:30:00-05:00",
+        "exit_time": "2025-11-07 11:30:00-05:00",
+        "direction": -1,
+        "strike": 598.0,
+        "tier": "atm",
+        "entry_px": 1.93,
+        "exit_px": 1.25,
+        "pnl": -69.36,
+        "reason": "stop",
+        "S_entry": 600.73,
+        "S_exit": 602.41
+      },
+      {
+        "entry_time": "2025-11-13 11:30:00-05:00",
+        "exit_time": "2025-11-13 12:30:00-05:00",
+        "direction": -1,
+        "strike": 609.0,
+        "tier": "atm",
+        "entry_px": 1.91,
+        "exit_px": 1.24,
+        "pnl": -68.36,
+        "reason": "stop",
+        "S_entry": 611.4,
+        "S_exit": 612.18
+      },
+      {
+        "entry_time": "2025-12-12 10:30:00-05:00",
+        "exit_time": "2025-12-12 10:30:00-05:00",
+        "direction": -1,
+        "strike": 614.0,
+        "tier": "atm",
+        "entry_px": 1.64,
+        "exit_px": 1.07,
+        "pnl": -58.36,
+        "reason": "stop",
+        "S_entry": 616.26,
+        "S_exit": 618.25
+      },
+      {
+        "entry_time": "2025-12-17 11:30:00-05:00",
+        "exit_time": "2025-12-17 12:30:00-05:00",
+        "direction": -1,
+        "strike": 601.0,
+        "tier": "mid",
+        "entry_px": 1.12,
+        "exit_px": 0.73,
+        "pnl": -40.36,
+        "reason": "stop",
+        "S_entry": 604.7,
+        "S_exit": 605.15
+      },
+      {
+        "entry_time": "2026-01-29 10:30:00-05:00",
+        "exit_time": "2026-01-29 11:30:00-05:00",
+        "direction": -1,
+        "strike": 620.0,
+        "tier": "atm",
+        "entry_px": 1.63,
+        "exit_px": 1.06,
+        "pnl": -58.36,
+        "reason": "trail",
+        "S_entry": 623.12,
+        "S_exit": 625.93
+      },
+      {
+        "entry_time": "2026-02-12 11:30:00-05:00",
+        "exit_time": "2026-02-12 11:30:00-05:00",
+        "direction": -1,
+        "strike": 597.0,
+        "tier": "mid",
+        "entry_px": 1.1,
+        "exit_px": 0.72,
+        "pnl": -39.36,
+        "reason": "stop",
+        "S_entry": 601.95,
+        "S_exit": 604.52
+      },
+      {
+        "entry_time": "2026-02-26 10:30:00-05:00",
+        "exit_time": "2026-02-26 10:30:00-05:00",
+        "direction": -1,
+        "strike": 600.0,
+        "tier": "mid",
+        "entry_px": 1.13,
+        "exit_px": 0.73,
+        "pnl": -41.36,
+        "reason": "stop",
+        "S_entry": 605.71,
+        "S_exit": 609.35
+      },
+      {
+        "entry_time": "2026-05-12 11:30:00-04:00",
+        "exit_time": "2026-05-12 11:30:00-04:00",
+        "direction": -1,
+        "strike": 693.0,
+        "tier": "mid",
+        "entry_px": 1.17,
+        "exit_px": 0.76,
+        "pnl": -42.36,
+        "reason": "stop",
+        "S_entry": 699.9,
+        "S_exit": 701.62
+      },
+      {
+        "entry_time": "2026-06-05 11:30:00-04:00",
+        "exit_time": "2026-06-05 13:30:00-04:00",
+        "direction": -1,
+        "strike": 716.0,
+        "tier": "mid",
+        "entry_px": 1.24,
+        "exit_px": 2.02,
+        "pnl": 76.64,
+        "reason": "trail",
+        "S_entry": 722.22,
+        "S_exit": 717.21
+      },
+      {
+        "entry_time": "2026-07-02 11:30:00-04:00",
+        "exit_time": "2026-07-02 11:30:00-04:00",
+        "direction": -1,
+        "strike": 707.0,
+        "tier": "mid",
+        "entry_px": 1.15,
+        "exit_px": 0.75,
+        "pnl": -41.36,
+        "reason": "stop",
+        "S_entry": 715.76,
+        "S_exit": 719.3
+      },
+      {
+        "entry_time": "2026-07-29 10:30:00-04:00",
+        "exit_time": "2026-07-29 10:30:00-04:00",
+        "direction": -1,
+        "strike": 658.0,
+        "tier": "mid",
+        "entry_px": 1.23,
+        "exit_px": 0.8,
+        "pnl": -44.36,
+        "reason": "stop",
+        "S_entry": 667.27,
+        "S_exit": 669.3
+      },
+      {
+        "entry_time": "2026-09-23 10:30:00-04:00",
+        "exit_time": "2026-09-23 10:30:00-04:00",
+        "direction": -1,
+        "strike": 733.0,
+        "tier": "mid",
+        "entry_px": 1.22,
+        "exit_px": 0.79,
+        "pnl": -44.36,
+        "reason": "stop",
+        "S_entry": 739.08,
+        "S_exit": 742.64
+      },
+      {
+        "entry_time": "2026-10-16 11:30:00-04:00",
+        "exit_time": "2026-10-16 11:30:00-04:00",
+        "direction": -1,
+        "strike": 711.0,
+        "tier": "mid",
+        "entry_px": 1.17,
+        "exit_px": 0.76,
+        "pnl": -42.36,
+        "reason": "stop",
+        "S_entry": 717.26,
+        "S_exit": 718.92
+      },
+      {
+        "entry_time": "2026-11-05 10:30:00-05:00",
+        "exit_time": "2026-11-05 10:30:00-05:00",
+        "direction": -1,
+        "strike": 651.0,
+        "tier": "mid",
+        "entry_px": 1.02,
+        "exit_px": 0.66,
+        "pnl": -37.36,
+        "reason": "stop",
+        "S_entry": 659.29,
+        "S_exit": 662.07
+      },
+      {
+        "entry_time": "2026-11-13 10:30:00-05:00",
+        "exit_time": "2026-11-13 11:30:00-05:00",
+        "direction": -1,
+        "strike": 664.0,
+        "tier": "low",
+        "entry_px": 0.92,
+        "exit_px": 0.6,
+        "pnl": -33.36,
+        "reason": "stop",
+        "S_entry": 675.16,
+        "S_exit": 677.84
+      },
+      {
+        "entry_time": "2026-11-20 11:30:00-05:00",
+        "exit_time": "2026-11-20 13:30:00-05:00",
+        "direction": -1,
+        "strike": 614.0,
+        "tier": "mid",
+        "entry_px": 1.01,
+        "exit_px": 0.66,
+        "pnl": -36.36,
+        "reason": "stop",
+        "S_entry": 625.77,
+        "S_exit": 625.22
+      }
+    ],
+    "test_cash_iv07": [
+      {
+        "entry_time": "2025-08-05 11:30:00-04:00",
+        "exit_time": "2025-08-05 11:30:00-04:00",
+        "direction": -1,
+        "strike": 561.0,
+        "tier": "atm",
+        "entry_px": 1.54,
+        "exit_px": 1.0,
+        "pnl": -55.36,
+        "reason": "stop",
+        "S_entry": 561.09,
+        "S_exit": 562.07
+      },
+      {
+        "entry_time": "2025-08-20 10:30:00-04:00",
+        "exit_time": "2025-08-20 10:30:00-04:00",
+        "direction": -1,
+        "strike": 560.0,
+        "tier": "atm",
+        "entry_px": 1.61,
+        "exit_px": 1.05,
+        "pnl": -57.36,
+        "reason": "stop",
+        "S_entry": 560.31,
+        "S_exit": 563.5
+      },
+      {
+        "entry_time": "2025-10-10 11:30:00-04:00",
+        "exit_time": "2025-10-10 11:30:00-04:00",
+        "direction": -1,
+        "strike": 599.0,
+        "tier": "atm",
+        "entry_px": 1.54,
+        "exit_px": 1.0,
+        "pnl": -55.36,
+        "reason": "stop",
+        "S_entry": 599.47,
+        "S_exit": 601.67
+      },
+      {
+        "entry_time": "2025-10-22 11:30:00-04:00",
+        "exit_time": "2025-10-22 11:30:00-04:00",
+        "direction": -1,
+        "strike": 605.0,
+        "tier": "atm",
+        "entry_px": 1.95,
+        "exit_px": 1.27,
+        "pnl": -69.36,
+        "reason": "stop",
+        "S_entry": 605.12,
+        "S_exit": 607.56
+      },
+      {
+        "entry_time": "2025-11-06 11:30:00-05:00",
+        "exit_time": "2025-11-06 13:30:00-05:00",
+        "direction": -1,
+        "strike": 614.0,
+        "tier": "atm",
+        "entry_px": 2.28,
+        "exit_px": 1.48,
+        "pnl": -81.36,
+        "reason": "stop",
+        "S_entry": 613.54,
+        "S_exit": 616.09
+      },
+      {
+        "entry_time": "2025-11-07 11:30:00-05:00",
+        "exit_time": "2025-11-07 11:30:00-05:00",
+        "direction": -1,
+        "strike": 601.0,
+        "tier": "atm",
+        "entry_px": 2.31,
+        "exit_px": 1.5,
+        "pnl": -82.36,
+        "reason": "stop",
+        "S_entry": 600.73,
+        "S_exit": 602.41
+      },
+      {
+        "entry_time": "2025-11-13 11:30:00-05:00",
+        "exit_time": "2025-11-13 12:30:00-05:00",
+        "direction": -1,
+        "strike": 611.0,
+        "tier": "atm",
+        "entry_px": 1.88,
+        "exit_px": 1.22,
+        "pnl": -67.36,
+        "reason": "stop",
+        "S_entry": 611.4,
+        "S_exit": 612.18
+      },
+      {
+        "entry_time": "2025-12-12 10:30:00-05:00",
+        "exit_time": "2025-12-12 10:30:00-05:00",
+        "direction": -1,
+        "strike": 616.0,
+        "tier": "atm",
+        "entry_px": 1.7,
+        "exit_px": 1.11,
+        "pnl": -60.36,
+        "reason": "stop",
+        "S_entry": 616.26,
+        "S_exit": 618.25
+      },
+      {
+        "entry_time": "2025-12-17 11:30:00-05:00",
+        "exit_time": "2025-12-17 12:30:00-05:00",
+        "direction": -1,
+        "strike": 603.0,
+        "tier": "mid",
+        "entry_px": 1.06,
+        "exit_px": 0.69,
+        "pnl": -38.36,
+        "reason": "stop",
+        "S_entry": 604.7,
+        "S_exit": 605.15
+      },
+      {
+        "entry_time": "2026-01-29 10:30:00-05:00",
+        "exit_time": "2026-01-29 11:30:00-05:00",
+        "direction": -1,
+        "strike": 622.0,
+        "tier": "atm",
+        "entry_px": 1.54,
+        "exit_px": 1.0,
+        "pnl": -55.36,
+        "reason": "trail",
+        "S_entry": 623.12,
+        "S_exit": 625.93
+      },
+      {
+        "entry_time": "2026-02-12 11:30:00-05:00",
+        "exit_time": "2026-02-12 11:30:00-05:00",
+        "direction": -1,
+        "strike": 601.0,
+        "tier": "atm",
+        "entry_px": 1.62,
+        "exit_px": 1.05,
+        "pnl": -58.36,
+        "reason": "stop",
+        "S_entry": 601.95,
+        "S_exit": 604.52
+      },
+      {
+        "entry_time": "2026-02-26 10:30:00-05:00",
+        "exit_time": "2026-02-26 10:30:00-05:00",
+        "direction": -1,
+        "strike": 603.0,
+        "tier": "mid",
+        "entry_px": 1.15,
+        "exit_px": 0.75,
+        "pnl": -41.36,
+        "reason": "stop",
+        "S_entry": 605.71,
+        "S_exit": 609.35
+      },
+      {
+        "entry_time": "2026-05-12 11:30:00-04:00",
+        "exit_time": "2026-05-12 11:30:00-04:00",
+        "direction": -1,
+        "strike": 696.0,
+        "tier": "mid",
+        "entry_px": 1.05,
+        "exit_px": 0.68,
+        "pnl": -38.36,
+        "reason": "stop",
+        "S_entry": 699.9,
+        "S_exit": 701.62
+      },
+      {
+        "entry_time": "2026-06-05 11:30:00-04:00",
+        "exit_time": "2026-06-05 13:30:00-04:00",
+        "direction": -1,
+        "strike": 719.0,
+        "tier": "mid",
+        "entry_px": 1.17,
+        "exit_px": 2.77,
+        "pnl": 158.64,
+        "reason": "trail",
+        "S_entry": 722.22,
+        "S_exit": 717.21
+      },
+      {
+        "entry_time": "2026-07-02 11:30:00-04:00",
+        "exit_time": "2026-07-02 11:30:00-04:00",
+        "direction": -1,
+        "strike": 713.0,
+        "tier": "atm",
+        "entry_px": 1.73,
+        "exit_px": 1.12,
+        "pnl": -62.36,
+        "reason": "stop",
+        "S_entry": 715.76,
+        "S_exit": 719.3
+      },
+      {
+        "entry_time": "2026-07-29 10:30:00-04:00",
+        "exit_time": "2026-07-29 10:30:00-04:00",
+        "direction": -1,
+        "strike": 662.0,
+        "tier": "mid",
+        "entry_px": 1.14,
+        "exit_px": 0.74,
+        "pnl": -41.36,
+        "reason": "stop",
+        "S_entry": 667.27,
+        "S_exit": 669.3
+      },
+      {
+        "entry_time": "2026-09-23 10:30:00-04:00",
+        "exit_time": "2026-09-23 10:30:00-04:00",
+        "direction": -1,
+        "strike": 737.0,
+        "tier": "atm",
+        "entry_px": 1.51,
+        "exit_px": 0.98,
+        "pnl": -54.36,
+        "reason": "stop",
+        "S_entry": 739.08,
+        "S_exit": 742.64
+      },
+      {
+        "entry_time": "2026-10-16 11:30:00-04:00",
+        "exit_time": "2026-10-16 11:30:00-04:00",
+        "direction": -1,
+        "strike": 714.0,
+        "tier": "mid",
+        "entry_px": 1.12,
+        "exit_px": 0.73,
+        "pnl": -40.36,
+        "reason": "stop",
+        "S_entry": 717.26,
+        "S_exit": 718.92
+      },
+      {
+        "entry_time": "2026-11-05 10:30:00-05:00",
+        "exit_time": "2026-11-05 10:30:00-05:00",
+        "direction": -1,
+        "strike": 655.0,
+        "tier": "mid",
+        "entry_px": 1.06,
+        "exit_px": 0.69,
+        "pnl": -38.36,
+        "reason": "stop",
+        "S_entry": 659.29,
+        "S_exit": 662.07
+      },
+      {
+        "entry_time": "2026-11-13 10:30:00-05:00",
+        "exit_time": "2026-11-13 11:30:00-05:00",
+        "direction": -1,
+        "strike": 670.0,
+        "tier": "mid",
+        "entry_px": 1.19,
+        "exit_px": 0.77,
+        "pnl": -43.36,
+        "reason": "stop",
+        "S_entry": 675.16,
+        "S_exit": 677.84
+      },
+      {
+        "entry_time": "2026-11-20 11:30:00-05:00",
+        "exit_time": "2026-11-20 12:30:00-05:00",
+        "direction": -1,
+        "strike": 620.0,
+        "tier": "mid",
+        "entry_px": 1.22,
+        "exit_px": 1.62,
+        "pnl": 38.64,
+        "reason": "trail",
+        "S_entry": 625.77,
+        "S_exit": 622.62
+      }
+    ],
+    "check_5m_cash_iv10": [
+      {
+        "entry_time": "2026-09-23 10:10:00-04:00",
+        "exit_time": "2026-09-23 10:55:00-04:00",
+        "direction": -1,
+        "strike": 740.0,
+        "tier": "atm",
+        "entry_px": 2.98,
+        "exit_px": 2.23,
+        "pnl": -76.36,
+        "reason": "exit_signal",
+        "S_entry": 741.24,
+        "S_exit": 742.28
+      },
+      {
+        "entry_time": "2026-09-28 10:45:00-04:00",
+        "exit_time": "2026-09-28 11:05:00-04:00",
+        "direction": -1,
+        "strike": 731.0,
+        "tier": "atm",
+        "entry_px": 2.6,
+        "exit_px": 1.69,
+        "pnl": -92.36,
+        "reason": "stop",
+        "S_entry": 732.87,
+        "S_exit": 734.89
+      },
+      {
+        "entry_time": "2026-10-16 11:10:00-04:00",
+        "exit_time": "2026-10-16 15:45:00-04:00",
+        "direction": -1,
+        "strike": 715.0,
+        "tier": "atm",
+        "entry_px": 2.37,
+        "exit_px": 6.5,
+        "pnl": 411.64,
+        "reason": "flatten",
+        "S_entry": 717.72,
+        "S_exit": 708.39
+      },
+      {
+        "entry_time": "2026-10-22 11:15:00-04:00",
+        "exit_time": "2026-10-22 11:20:00-04:00",
+        "direction": -1,
+        "strike": 706.0,
+        "tier": "atm",
+        "entry_px": 3.04,
+        "exit_px": 1.98,
+        "pnl": -107.36,
+        "reason": "stop",
+        "S_entry": 707.47,
+        "S_exit": 709.87
+      },
+      {
+        "entry_time": "2026-11-05 10:00:00-05:00",
+        "exit_time": "2026-11-05 11:10:00-05:00",
+        "direction": -1,
+        "strike": 665.0,
+        "tier": "atm",
+        "entry_px": 3.21,
+        "exit_px": 8.66,
+        "pnl": 543.64,
+        "reason": "trail",
+        "S_entry": 666.81,
+        "S_exit": 658.43
+      },
+      {
+        "entry_time": "2026-11-13 10:05:00-05:00",
+        "exit_time": "2026-11-13 12:10:00-05:00",
+        "direction": -1,
+        "strike": 677.0,
+        "tier": "atm",
+        "entry_px": 4.09,
+        "exit_px": 3.33,
+        "pnl": -77.36,
+        "reason": "exit_signal",
+        "S_entry": 678.2,
+        "S_exit": 677.64
+      },
+      {
+        "entry_time": "2026-11-17 10:45:00-05:00",
+        "exit_time": "2026-11-17 11:00:00-05:00",
+        "direction": -1,
+        "strike": 650.0,
+        "tier": "atm",
+        "entry_px": 4.1,
+        "exit_px": 2.67,
+        "pnl": -144.36,
+        "reason": "stop",
+        "S_entry": 651.62,
+        "S_exit": 655.66
+      },
+      {
+        "entry_time": "2026-11-20 10:45:00-05:00",
+        "exit_time": "2026-11-20 15:45:00-05:00",
+        "direction": -1,
+        "strike": 626.0,
+        "tier": "atm",
+        "entry_px": 3.86,
+        "exit_px": 16.11,
+        "pnl": 1223.64,
+        "reason": "flatten",
+        "S_entry": 628.95,
+        "S_exit": 609.63
+      }
+    ],
+    "check_5m_cash_iv07": [
+      {
+        "entry_time": "2026-09-23 10:10:00-04:00",
+        "exit_time": "2026-09-23 10:55:00-04:00",
+        "direction": -1,
+        "strike": 741.0,
+        "tier": "atm",
+        "entry_px": 2.37,
+        "exit_px": 1.67,
+        "pnl": -71.36,
+        "reason": "exit_signal",
+        "S_entry": 741.24,
+        "S_exit": 742.28
+      },
+      {
+        "entry_time": "2026-09-28 10:45:00-04:00",
+        "exit_time": "2026-09-28 11:05:00-04:00",
+        "direction": -1,
+        "strike": 733.0,
+        "tier": "atm",
+        "entry_px": 2.48,
+        "exit_px": 1.61,
+        "pnl": -88.36,
+        "reason": "stop",
+        "S_entry": 732.87,
+        "S_exit": 734.89
+      },
+      {
+        "entry_time": "2026-10-16 11:10:00-04:00",
+        "exit_time": "2026-10-16 15:45:00-04:00",
+        "direction": -1,
+        "strike": 718.0,
+        "tier": "atm",
+        "entry_px": 2.64,
+        "exit_px": 9.45,
+        "pnl": 679.64,
+        "reason": "flatten",
+        "S_entry": 717.72,
+        "S_exit": 708.39
+      },
+      {
+        "entry_time": "2026-10-22 11:15:00-04:00",
+        "exit_time": "2026-10-22 11:20:00-04:00",
+        "direction": -1,
+        "strike": 707.0,
+        "tier": "atm",
+        "entry_px": 2.38,
+        "exit_px": 1.55,
+        "pnl": -84.36,
+        "reason": "stop",
+        "S_entry": 707.47,
+        "S_exit": 709.87
+      },
+      {
+        "entry_time": "2026-11-05 10:00:00-05:00",
+        "exit_time": "2026-11-05 11:10:00-05:00",
+        "direction": -1,
+        "strike": 667.0,
+        "tier": "atm",
+        "entry_px": 2.93,
+        "exit_px": 9.6,
+        "pnl": 665.64,
+        "reason": "trail",
+        "S_entry": 666.81,
+        "S_exit": 658.43
+      },
+      {
+        "entry_time": "2026-11-13 10:05:00-05:00",
+        "exit_time": "2026-11-13 12:10:00-05:00",
+        "direction": -1,
+        "strike": 678.0,
+        "tier": "atm",
+        "entry_px": 3.16,
+        "exit_px": 2.71,
+        "pnl": -46.36,
+        "reason": "exit_signal",
+        "S_entry": 678.2,
+        "S_exit": 677.64
+      },
+      {
+        "entry_time": "2026-11-17 10:45:00-05:00",
+        "exit_time": "2026-11-17 11:00:00-05:00",
+        "direction": -1,
+        "strike": 652.0,
+        "tier": "atm",
+        "entry_px": 3.6,
+        "exit_px": 2.34,
+        "pnl": -127.36,
+        "reason": "stop",
+        "S_entry": 651.62,
+        "S_exit": 655.66
+      },
+      {
+        "entry_time": "2026-11-20 10:45:00-05:00",
+        "exit_time": "2026-11-20 13:55:00-05:00",
+        "direction": -1,
+        "strike": 629.0,
+        "tier": "atm",
+        "entry_px": 3.68,
+        "exit_px": 5.12,
+        "pnl": 142.64,
+        "reason": "trail",
+        "S_entry": 628.95,
+        "S_exit": 625.22
+      }
+    ]
+  },
   "variant_cap_allows_one_5_50_contract": {
+    "train_cash_iv10": {
+      "avg_yearly_return_pct": 51.0,
+      "yearly_return_pct": {
+        "2024": 66.0,
+        "2025 (partial)": 36.0
+      },
+      "cagr_pct": 72.7,
+      "total_return_pct": 125.7,
+      "max_drawdown_pct": -17.8,
+      "sharpe": 1.39,
+      "trades": 30,
+      "win_rate_pct": 40.0,
+      "profit_factor": 2.31,
+      "avg_win": 277.06,
+      "avg_loss": -79.97,
+      "final_equity": 3385.2,
+      "exit_reasons": {
+        "stop": 17,
+        "flatten": 11,
+        "trail": 2
+      },
+      "tiers_used": {
+        "atm": 30
+      },
+      "trading_days": 372,
+      "per_trade": {
+        "n": 30,
+        "mean_return_on_premium": 0.3,
+        "median_return_on_premium": -0.354,
+        "best_return_on_premium": 2.264,
+        "calls": 0,
+        "puts": 30,
+        "avg_entry_px": 2.28
+      }
+    },
+    "train_cash_iv07": {
+      "avg_yearly_return_pct": 83.5,
+      "yearly_return_pct": {
+        "2024": 134.3,
+        "2025 (partial)": 32.7
+      },
+      "cagr_pct": 114.2,
+      "total_return_pct": 211.0,
+      "max_drawdown_pct": -9.3,
+      "sharpe": 1.91,
+      "trades": 30,
+      "win_rate_pct": 46.7,
+      "profit_factor": 4.14,
+      "avg_win": 298.0,
+      "avg_loss": -62.92,
+      "final_equity": 4665.2,
+      "exit_reasons": {
+        "stop": 15,
+        "flatten": 10,
+        "trail": 5
+      },
+      "tiers_used": {
+        "atm": 30
+      },
+      "trading_days": 372,
+      "per_trade": {
+        "n": 30,
+        "mean_return_on_premium": 0.573,
+        "median_return_on_premium": -0.267,
+        "best_return_on_premium": 3.407,
+        "calls": 0,
+        "puts": 30,
+        "avg_entry_px": 1.81
+      }
+    },
     "test_cash_iv10": {
       "avg_yearly_return_pct": -54.8,
       "yearly_return_pct": {
@@ -1826,7 +2744,40 @@
     "both_sides_variant_5m_cash_iv10": [],
     "both_sides_variant_cap037_5m_cash_iv10": [],
     "both_sides_variant_5m_cash_iv07": [],
-    "both_sides_variant_cap037_5m_cash_iv07": []
+    "both_sides_variant_cap037_5m_cash_iv07": [],
+    "owner_663C_model_check": {
+      "10:15": {
+        "QQQ_open": 660.37,
+        "vxn_prev": 0.30459999084472655,
+        "iv_implied_by_2.00": 0.1985,
+        "implied_multiplier": 0.65,
+        "model_ask_663C_iv1.0": 3.67,
+        "model_ask_663C_iv0.7": 2.26
+      },
+      "10:20": {
+        "QQQ_open": 661.48,
+        "vxn_prev": 0.30459999084472655,
+        "iv_implied_by_2.00": 0.1708,
+        "implied_multiplier": 0.56,
+        "model_ask_663C_iv1.0": 4.12,
+        "model_ask_663C_iv0.7": 2.7
+      },
+      "14:00": {
+        "QQQ_open": 668.06,
+        "model_bid_663C_iv1.0": 5.97,
+        "model_bid_663C_iv0.7": 5.39
+      },
+      "15:00": {
+        "QQQ_open": 669.7,
+        "model_bid_663C_iv1.0": 6.81,
+        "model_bid_663C_iv0.7": 6.64
+      },
+      "15:40": {
+        "QQQ_open": 670.64,
+        "model_bid_663C_iv1.0": 7.52,
+        "model_bid_663C_iv0.7": 7.52
+      }
+    }
   },
   "detector_quality": {
     "train": {
@@ -1850,5 +2801,65 @@
   },
   "causality_truncation_check_passed": true,
   "chosen_equals_strategy_class_defaults": true,
-  "runtime_s": 10.3
+  "bot_config_used": {
+    "symbol": "QQQ",
+    "tiers": [
+      {
+        "name": "cheap",
+        "min_premium": 0.5,
+        "max_premium": 0.75,
+        "contracts": 4
+      },
+      {
+        "name": "low",
+        "min_premium": 0.76,
+        "max_premium": 1.0,
+        "contracts": 3
+      },
+      {
+        "name": "mid",
+        "min_premium": 1.01,
+        "max_premium": 1.25,
+        "contracts": 2
+      },
+      {
+        "name": "atm",
+        "min_premium": 1.5,
+        "max_premium": 5.5,
+        "contracts": 1
+      }
+    ],
+    "risk": {
+      "starting_equity": 1500.0,
+      "max_capital_pct": 0.2,
+      "on_cap_exceeded": "reduce",
+      "max_trades_per_day": 50,
+      "max_open_positions": 1,
+      "scale_with_equity": false,
+      "scale_base_equity": 1500.0,
+      "daily_max_loss_pct": 0.1,
+      "account_type": "cash",
+      "pdt_equity_threshold": 25000.0,
+      "pdt_max_day_trades": 3,
+      "pdt_window_days": 5,
+      "first_entry_time": "09:45:00",
+      "last_entry_time": "15:15:00",
+      "flatten_time": "15:45:00"
+    },
+    "execution": {
+      "commission_per_contract": 0.65,
+      "fees_per_contract": 0.03,
+      "min_spread": 0.02,
+      "spread_pct": 0.03,
+      "slippage": 0.01,
+      "risk_free_rate": 0.04,
+      "strike_increment": 1.0,
+      "iv_multiplier": 1.0,
+      "put_skew": 0.0,
+      "call_skew": 0.0
+    },
+    "dte": 0,
+    "dry_run": true
+  },
+  "runtime_s": 9.9
 }

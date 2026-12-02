@@ -5,8 +5,9 @@ The owner's playbook (kept as-is)
 Three setups, always in the market's direction (here: calls only while QQQ
 closes above VWAP, puts only while it closes below):
 
-1. Breakout of a level: the bar closes above a resistance level it opened
-   below -> CALL; closes below a support level it opened above -> PUT.
+1. Breakout of a level: the bar closes above a level that the previous
+   bar closed below (on the day's first bar: that the bar opened below)
+   -> CALL; mirror image -> PUT. VWAP is not a breakout level.
 2. Bounce / reject at a level: the bar dips to support and closes up above
    it -> CALL; pokes into resistance (VWAP counts) and closes down below it
    -> PUT.
@@ -48,9 +49,23 @@ so the same parameters mean the same thing on 1h and 5m bars, and the drift
 look-back is set in minutes for the same reason.
 
 No look-ahead: every input is a feature from `build_features` (causal by
-construction) or a backward-looking rolling statistic; the only shift is
+construction) or a backward-looking rolling statistic; the only shifts are
 `close.shift(1)` (the previous bar's close) and same-day `sess_high` /
-`sess_low` of the previous bar.
+`sess_low` of the previous bar (all positive shifts); carried stop levels
+use a within-day forward fill.
+
+What TRAIN said (scripts/research_owner_style_plus.py)
+------------------------------------------------------
+Only the EV gate helped, and only at IV x0.7; the direction and probability
+gates made the average trade worse at both IVs and the statistics gate was
+neutral. TEST (2025-07-01..2026-12-01) lost money at both IVs; see
+results/owner_style_plus.json. The chosen parameters are `CHOSEN_PARAMS`.
+
+Engine note (bot/backtest.py, not changed here): when the ratchet stop and a
+lower stop (sl_pct or u_stop) trigger in the same bar, the engine fills at
+the lower one (min of the stop fills), although a falling price reaches the
+ratchet stop first. Stop mode "close" avoids that (its stop is a bar-close
+exit, never an intrabar stop); "pct40", chosen on TRAIN, is affected.
 """
 from __future__ import annotations
 
@@ -119,6 +134,23 @@ STOP_MODES = {
 }
 
 SETUP_NAMES = {0: "", 1: "breakout", 2: "bounce_reject", 3: "power_hour"}
+
+# Parameters chosen on TRAIN (2024-01-04..2025-06-30) by
+# scripts/research_owner_style_plus.py (see results/owner_style_plus.json).
+# DEFAULTS above are the pre-registered starting point of that search and are
+# kept unchanged so the search reproduces.
+CHOSEN_PARAMS = {
+    **DEFAULTS,
+    "dir_gate": False,  # hurt per-trade P&L on TRAIN at both IVs
+    "prob_gate": False,  # hurt per-trade P&L on TRAIN at both IVs
+    "stat_gate": False,  # neutral alone; with the EV gate it left < 20 TRAIN trades
+    "ev_gate": True,  # the only gate that helped on TRAIN (at IV x0.7)
+    "ev_min": 10.0,
+    "ev_horizon_min": 60,
+    "drift_lookback_min": 720,
+    "strict": True,
+    "stop_mode": "pct40",
+}
 
 
 def _interval_min(idx: pd.DatetimeIndex) -> int:

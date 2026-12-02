@@ -46,6 +46,13 @@ Exits
     stop_atr ATRs (u_stop).
   * trend_exit="vwap": close back through VWAP against the trade, or an
     opposite signal, exits at the next bar's open. "none": no such exit.
+    stop_mode="none" is the most literal reading (no stop until +$50).
+
+Chosen on TRAIN (2024-01-04..2025-06-30, scripts/research_owner_style.py):
+level_set="key", confirm_atr=0.25, direction="intraday", stop_mode="pct",
+sl_pct=0.30, trend_exit="vwap". Every one of the 64 combinations lost
+money on TRAIN, and TEST (2025-07-01..2026-12-01) lost about 52% at IV x1.0
+and x0.7; see results/owner_style.json.
 
 Every input is known at the close of the signal bar (prior-day levels and
 VXN are shifted by build_features; VWAP, EMAs, ATR, opening range and
@@ -62,16 +69,16 @@ KEY_LEVELS = ["pdh", "pdl", "pdc", "orh", "orl", "vwap"]
 ALL_LEVELS = ["pdh", "pdl", "pdc", "pivot", "r1", "s1", "r2", "s2", "orh", "orl", "vwap", "swing_high", "swing_low"]
 
 DEFAULTS = dict(
-    level_set="all",  # "all" | "key"
+    level_set="key",  # "all" | "key"   (defaults = the TRAIN pick)
     round_step=5.0,  # $ round-number levels added when level_set == "all"
-    confirm_atr=0.0,  # breakout close must clear the level by this many ATRs
+    confirm_atr=0.25,  # breakout close must clear the level by this many ATRs
     near_atr=0.25,  # bounce/reject: bar must reach within this many ATRs of the level
     power_start=14 * 60,  # power-hour setup: bars closing at/after 14:00 ET
     direction="intraday",  # "intraday" | "vwap"
     stop_mode="pct",  # "pct" | "level" | "none" (no stop until the ratchet engages)
     sl_pct=0.30,  # option stop before the ratchet engages (stop_mode == "pct")
     stop_atr=0.25,  # u_stop buffer beyond the setup level (stop_mode == "level")
-    trend_exit="none",  # "none" | "vwap"
+    trend_exit="vwap",  # "none" | "vwap"
     ratchet_usd=50.0,
     prefer_premium=(1.50, 5.50),
     prefer_otm=(1, 3),

@@ -2132,6 +2132,146 @@
     }
    ]
   },
+  "diagnostics": {
+   "fixed_ticket_train_iv10": {
+    "trades": 334,
+    "pnl_usd": -10918.24,
+    "pnl_per_trade": -32.69,
+    "win_rate_pct": 12.0,
+    "profit_factor": 0.32,
+    "exit_reasons": {
+     "stop": 231,
+     "ratchet": 91,
+     "flatten": 6,
+     "exit_signal": 5,
+     "eod_force": 1
+    }
+   },
+   "fixed_ticket_train_iv07": {
+    "trades": 102,
+    "pnl_usd": -2136.72,
+    "pnl_per_trade": -20.95,
+    "win_rate_pct": 14.7,
+    "profit_factor": 0.51,
+    "exit_reasons": {
+     "stop": 69,
+     "ratchet": 30,
+     "exit_signal": 2,
+     "flatten": 1
+    }
+   },
+   "fixed_ticket_test_iv10": {
+    "trades": 446,
+    "pnl_usd": -21385.56,
+    "pnl_per_trade": -47.95,
+    "win_rate_pct": 11.4,
+    "profit_factor": 0.19,
+    "exit_reasons": {
+     "stop": 328,
+     "ratchet": 88,
+     "flatten": 15,
+     "exit_signal": 11,
+     "eod_force": 4
+    }
+   },
+   "fixed_ticket_test_iv07": {
+    "trades": 348,
+    "pnl_usd": -8208.28,
+    "pnl_per_trade": -23.59,
+    "win_rate_pct": 17.2,
+    "profit_factor": 0.53,
+    "exit_reasons": {
+     "stop": 236,
+     "ratchet": 98,
+     "flatten": 8,
+     "exit_signal": 3,
+     "eod_force": 3
+    }
+   },
+   "fixed_ticket_check_5m_iv10": {
+    "trades": 284,
+    "pnl_usd": -9901.24,
+    "pnl_per_trade": -34.86,
+    "win_rate_pct": 13.4,
+    "profit_factor": 0.24,
+    "exit_reasons": {
+     "stop": 127,
+     "ratchet": 82,
+     "exit_signal": 73,
+     "flatten": 2
+    }
+   },
+   "fixed_ticket_check_5m_iv07": {
+    "trades": 305,
+    "pnl_usd": -5079.8,
+    "pnl_per_trade": -16.66,
+    "win_rate_pct": 20.7,
+    "profit_factor": 0.57,
+    "exit_reasons": {
+     "stop": 124,
+     "ratchet": 120,
+     "exit_signal": 60,
+     "eod_force": 1
+    }
+   },
+   "engine_maxfill_train_cash_iv10": {
+    "avg_yearly_return_pct": -25.4,
+    "yearly_return_pct": {
+     "2024": -50.7,
+     "2025 (partial)": 0.0
+    },
+    "cagr_pct": -37.8,
+    "total_return_pct": -50.7,
+    "max_drawdown_pct": -50.7,
+    "sharpe": -2.96,
+    "trades": 21,
+    "win_rate_pct": 9.5,
+    "profit_factor": 0.08,
+    "avg_win": 34.64,
+    "avg_loss": -43.68,
+    "final_equity": 739.44,
+    "exit_reasons": {
+     "stop": 15,
+     "ratchet": 5,
+     "flatten": 1
+    },
+    "avg_trades_per_active_day": 1.0,
+    "trading_days": 372
+   },
+   "engine_maxfill_test_cash_iv10": {
+    "avg_yearly_return_pct": -25.9,
+    "yearly_return_pct": {
+     "2025 (partial)": -51.8,
+     "2026 (partial)": 0.0
+    },
+    "cagr_pct": -40.2,
+    "total_return_pct": -51.8,
+    "max_drawdown_pct": -51.8,
+    "sharpe": -2.79,
+    "trades": 16,
+    "win_rate_pct": 0.0,
+    "profit_factor": 0.0,
+    "avg_win": 0.0,
+    "avg_loss": -48.55,
+    "final_equity": 723.24,
+    "exit_reasons": {
+     "stop": 12,
+     "ratchet": 2,
+     "eod_force": 1,
+     "exit_signal": 1
+    },
+    "avg_trades_per_active_day": 1.14,
+    "trading_days": 358
+   },
+   "eod_force_trades": [
+    {
+     "run": "test_cash_iv10",
+     "entry": "2025-07-03 10:30:00-04:00",
+     "exit": "2025-07-03 11:30:00-04:00",
+     "pnl": -45.36
+    }
+   ]
+  },
   "variant_premium_150_250": {
    "note": "same params, prefer_premium=(1.50, 2.50); reported only, not used to choose anything",
    "train_cash_iv10": {

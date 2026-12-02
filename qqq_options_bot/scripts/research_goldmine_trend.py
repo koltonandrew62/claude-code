@@ -210,6 +210,7 @@ def main() -> None:
     # ------------------------------------------------------------------
     runs = {}
     trades_out = {}
+    equity_out = {}
     for label, period, five in [("train", TRAIN, False), ("test", TEST, False), ("full", FULL, False),
                                 ("check_5m", CHECK5, True)]:
         for account in ("cash", "none"):
@@ -218,13 +219,38 @@ def main() -> None:
                 key = f"{label}_{account}_iv{iv:.1f}".replace(".", "")
                 runs[key] = {**slim(r.metrics), "per_trade": per_trade(r.trades)}
                 trades_out[key] = r.trades
+                equity_out[key] = r.equity
+
+    # The TEST months inside the continuous full-period run (the account
+    # arrives at 2025-07-01 with TRAIN's profits, so the 20% cap is larger).
+    test_segment = {}
+    for iv in ("10", "07"):
+        eq = equity_out[f"full_cash_iv{iv}"]
+        a = float(eq[eq.index < pd.Timestamp(TEST[0])].iloc[-1])
+        b = float(eq.iloc[-1])
+        yrs = ((eq.index[-1] - pd.Timestamp(TEST[0])).days + 1) / 365.25
+        tt = trades_out[f"full_cash_iv{iv}"]
+        tt = tt[pd.DatetimeIndex(tt["entry_time"]).tz_localize(None) >= pd.Timestamp(TEST[0])]
+        test_segment[f"iv{iv}"] = {
+            "equity_2025_06_30": round(a, 2), "equity_2026_12_01": round(b, 2),
+            "segment_return_pct": round((b / a - 1) * 100, 1),
+            "annualized_pct": round(((b / a) ** (1 / yrs) - 1) * 100, 1),
+            "trades": int(len(tt)), "win_rate_pct": round(float((tt["pnl"] > 0).mean()) * 100, 1) if len(tt) else None,
+        }
+
+    # Same window as the 5m check, but on 1h bars (resolution comparison).
+    for iv in (1.0, 0.7):
+        r = bt(chosen_params, chosen_exits, "cash", iv, CHECK5, False)
+        key = f"check_window_on_1h_cash_iv{iv:.1f}".replace(".", "")
+        runs[key] = {**slim(r.metrics), "per_trade": per_trade(r.trades)}
 
     # Owner's note: one contract may cost up to $5.50. Under the 20% cap a
     # $1,500 account can only pay about $2.99, so this variant lifts the cap
     # just enough for one $5.50 contract (0.37 x $1,500 = $555). It is NOT
     # the default rule set; reported for comparison only.
     variant = {}
-    for label, period, five in [("test", TEST, False), ("full", FULL, False), ("check_5m", CHECK5, True)]:
+    for label, period, five in [("train", TRAIN, False), ("test", TEST, False), ("full", FULL, False),
+                                ("check_5m", CHECK5, True)]:
         for iv in (1.0, 0.7):
             r = bt(chosen_params, chosen_exits, "cash", iv, period, five, cap=0.37)
             variant[f"{label}_cash_iv{iv:.1f}".replace(".", "")] = {**slim(r.metrics), "per_trade": per_trade(r.trades)}
@@ -276,6 +302,36 @@ def main() -> None:
         r = bt(both, chosen_exits, "cash", iv, CHECK5, True, cap=0.37)
         dec1[f"both_sides_variant_cap037_5m_cash_iv{iv:.1f}".replace(".", "")] = day_report(r.trades, day)
 
+    # The owner's own fill: a 663 call bought for about $2.00 near QQQ 660
+    # around 10:15. What does the engine's pricer say, and what IV does a
+    # $2.00 price imply relative to the prior-day VXN?
+    from bot.backtest import CLOSE_MIN, OptionPricer
+    from bot.config import ExecutionConfig
+    from bot.options_math import implied_vol, years_to_expiry
+
+    owner = {}
+    vxn_prev = float(f5.loc[dd, "vix_prev"].iloc[0])
+    for tstr in ("10:15", "10:20"):
+        ts = pd.Timestamp(f"{day} {tstr}", tz=f5.index.tz)
+        S = float(f5.loc[ts, "open"])
+        mleft = CLOSE_MIN - (ts.hour * 60 + ts.minute)
+        iv_impl = implied_vol(2.00, S, 663.0, years_to_expiry(mleft), 0.04, True)
+        row = {"QQQ_open": round(S, 2), "vxn_prev": vxn_prev,
+               "iv_implied_by_2.00": round(iv_impl, 4) if iv_impl else None,
+               "implied_multiplier": round(iv_impl / vxn_prev, 2) if iv_impl else None}
+        for mult in (1.0, 0.7):
+            pr = OptionPricer(ExecutionConfig(iv_multiplier=mult))
+            row[f"model_ask_663C_iv{mult}"] = pr.ask(S, 663.0, mleft, vxn_prev, True)
+        owner[tstr] = row
+    for tstr in ("14:00", "15:00", "15:40"):
+        ts = pd.Timestamp(f"{day} {tstr}", tz=f5.index.tz)
+        S = float(f5.loc[ts, "open"])
+        mleft = CLOSE_MIN - (ts.hour * 60 + ts.minute)
+        owner[tstr] = {"QQQ_open": round(S, 2), **{
+            f"model_bid_663C_iv{m}": OptionPricer(ExecutionConfig(iv_multiplier=m)).bid(S, 663.0, mleft, vxn_prev, True)
+            for m in (1.0, 0.7)}}
+    dec1["owner_663C_model_check"] = owner
+
     # ------------------------------------------------------------------
     # Detector quality: how many trend days did it flag, in the right way?
     # (trend day: |open->close| >= 1% and close in the outer 20% of the range)
@@ -316,12 +372,17 @@ def main() -> None:
             "stage2_grid": g2.sort_values("plateau", ascending=False).to_dict(orient="records"),
         },
         "results": runs,
+        "test_months_inside_full_run": test_segment,
+        "trades": {k: trades_out[k][["entry_time", "exit_time", "direction", "strike", "tier", "entry_px", "exit_px",
+                                     "pnl", "reason", "S_entry", "S_exit"]].round(2).to_dict(orient="records")
+                   for k in ("test_cash_iv10", "test_cash_iv07", "check_5m_cash_iv10", "check_5m_cash_iv07")},
         "variant_cap_allows_one_5_50_contract": variant,
         "dec_1_2026": dec1,
         "detector_quality": quality,
         "causality_truncation_check_passed": bool(causal_ok),
         "chosen_equals_strategy_class_defaults": bool(
             GoldmineTrend().params == chosen_params and GoldmineTrend().exits == chosen_exits),
+        "bot_config_used": make_cfg().to_dict(),
         "runtime_s": round(time.time() - t0, 1),
     }
     res_dir = ROOT / "results"
@@ -341,6 +402,7 @@ def main() -> None:
               f"n={v['trades']} pf={v['profit_factor']} final={v['final_equity']}")
     print(json.dumps(dec1, indent=1, default=str))
     print(json.dumps(quality, indent=1))
+    print("TEST months inside the full run:", json.dumps(test_segment))
     print("causality check passed:", causal_ok, " runtime", round(time.time() - t0, 1), "s")
 
 

@@ -16,6 +16,8 @@ Reproduces every number reported for owner_style:
    contract the $1,500 account would buy; score = mean over IV x1.0 and
    x0.7 of TRAIN P&L in dollars. The pick is the best plateau score (own
    score averaged with the mean of its one-step neighbours).
+   `--train-only` stops after the grid (that is how the pick was made
+   before TEST was ever run).
 2. The chosen parameters are then run once on TEST
    (2025-07-01 .. 2026-12-01), on the full period, and on the 5m bars
    (2026-09-08 .. 2026-12-01), at IV x1.0 and x0.7, cash and none.
@@ -90,6 +92,21 @@ def run_fixed_ticket(data, params, period, iv=1.0):
     cfg.risk.starting_equity = 1e6
     cfg.risk.max_capital_pct = 300.0 / 1e6
     return run_backtest(bars, daily, vol, OwnerStyle(params), cfg, period[0], period[1], features=feats)
+
+
+def _maxfill_engine():
+    """Diagnostic copy of run_backtest where, if several stops trigger in one bar, the fill is the
+    first one touched on the way down (max of the stop fills) instead of the farthest (min).
+    Built in memory from the engine's source; the shared bot/backtest.py is not modified."""
+    import inspect
+
+    import bot.backtest as bt
+    src = inspect.getsource(bt.run_backtest)
+    old = "max(min(stop_fills), 0.0)"
+    assert old in src
+    ns = dict(vars(bt))
+    exec(src.replace(old, "max(max(stop_fills), 0.0)"), ns)
+    return ns["run_backtest"]
 
 
 def slim(m: dict) -> dict:
@@ -226,6 +243,34 @@ def main() -> None:
         "fresh_1500_cash_iv10": trade_list(one_day.trades),
         "fresh_1500_cash_iv07": trade_list(one_day07.trades),
     }
+
+    # ------------------------------------- diagnostics (reported only, chose nothing)
+    diag = {}
+    for name, (dd, per) in {"train": (d1, TRAIN), "test": (d1, TEST), "check_5m": (d5, CHECK5)}.items():
+        for iv in (1.0, 0.7):
+            x = run_fixed_ticket(dd, params, per, iv)
+            t = x.trades
+            diag[f"fixed_ticket_{name}_iv{int(iv * 10):02d}"] = {
+                "trades": int(len(t)), "pnl_usd": round(float(t["pnl"].sum()), 2) if len(t) else 0.0,
+                "pnl_per_trade": round(float(t["pnl"].mean()), 2) if len(t) else None,
+                "win_rate_pct": x.metrics.get("win_rate_pct"), "profit_factor": x.metrics.get("profit_factor"),
+                "exit_reasons": x.metrics.get("exit_reasons")}
+    mf = _maxfill_engine()
+    for name, (dd, per) in {"train": (d1, TRAIN), "test": (d1, TEST)}.items():
+        x = mf(dd[0], dd[1], dd[2], OwnerStyle(params), cfg_for(1.0, "cash"), per[0], per[1], features=dd[3])
+        diag[f"engine_maxfill_{name}_cash_iv10"] = slim(x.metrics)
+    # positions carried past a half-day close (engine assumes a 16:00 close every day)
+    eod = []
+    for name in ("train_cash_iv10", "test_cash_iv10", "test_cash_iv07", "full_cash_iv07"):
+        t = runs[name].trades
+        if len(t):
+            for _, r in t[t["reason"] == "eod_force"].iterrows():
+                eod.append({"run": name, "entry": str(r["entry_time"]), "exit": str(r["exit_time"]),
+                            "pnl": round(float(r["pnl"]), 2)})
+    diag["eod_force_trades"] = eod
+    for k, val in diag.items():
+        print(k, val)
+    res["diagnostics"] = diag
 
     # --------------------------------- variant: the computed task's $1.50-2.50 box
     # Not used for selection (the owner corrected the range to $1.50-5.50).

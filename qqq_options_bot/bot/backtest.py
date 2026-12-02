@@ -17,7 +17,10 @@ How a trade is simulated
 * Option values at a bar's high/low are computed with the time left at the
   bar's midpoint (we don't know when in the bar the extreme happened).
 * Every position is closed at the open of the first bar that runs past the
-  flatten time, so nothing is held into the options close or overnight.
+  flatten time (15:45 ET; 12:45 ET on 13:00 early-close days), or at the
+  open of the day's last bar, so nothing is held into the close or overnight.
+* If two stops trigger in the same bar (e.g. the $50 ratchet and the
+  initial % stop), the higher one fills: a falling price reaches it first.
 """
 from __future__ import annotations
 
@@ -37,6 +40,7 @@ from .sizing import round_price, size_order, tier_for_premium
 from .strategies.base import Strategy
 
 CLOSE_MIN = 16 * 60
+EARLY_CLOSE_MIN = 13 * 60
 
 
 class OptionPricer:
@@ -154,6 +158,7 @@ def pick_contract(direction, S, minutes_left, atm_iv, pricer, cfg: BotConfig, ti
 
 
 def _stop_reason(pos: "Position", ex) -> str:
+    """Label for a stop exit (the ratchet/trail label means it was armed)."""
     if ex.ratchet_step_usd and (pos.peak_bid - pos.entry_px) * 100 * pos.contracts >= ex.ratchet_step_usd:
         return "ratchet"
     if ex.trail_activate_pct is not None and pos.peak_bid >= pos.entry_px * (1 + ex.trail_activate_pct):
@@ -204,7 +209,13 @@ def run_backtest(
     s_ex, s_exc, s_exp = _flag("exit_signal"), _flag("exit_call"), _flag("exit_put")
 
     flat_min = rc.flatten_time.hour * 60 + rc.flatten_time.minute
-    extra = 0.0  # 0DTE only: every option expires at today's 16:00 close
+    extra = 0.0  # 0DTE only: every option expires at today's close
+    # Early-close sessions (exchange half days, 13:00 ET) are known in advance
+    # from the calendar; the data shows them as days whose last bar starts
+    # before 15:00.
+    last_bar = pd.Series(mod, index=dates).groupby(level=0).max()
+    day_close = {d: (EARLY_CLOSE_MIN if m < 15 * 60 else CLOSE_MIN) for d, m in last_bar.items()}
+    flat_lead = CLOSE_MIN - flat_min  # minutes before the close to be flat
 
     trades: list[Trade] = []
     eq_by_day: dict = {}
@@ -230,7 +241,7 @@ def run_backtest(
         if d != cur_day:
             if pos is not None:  # safety net; flatten rule should prevent this
                 j = i - 1
-                px = pricer.bid(c[j], pos.strike, max(CLOSE_MIN - mod[j] - interval, 0) + extra, ivs[j], pos.direction > 0)
+                px = pricer.bid(c[j], pos.strike, max(day_close[dates[j]] - mod[j] - interval, 0) + extra, ivs[j], pos.direction > 0)
                 close(idx[j], px, c[j], "eod_force")
             if cur_day is not None:
                 eq_by_day[cur_day] = risk.s.equity
@@ -238,11 +249,13 @@ def run_backtest(
             cur_day = d
             pending_entry, pending_exit = 0, None
 
-        m_open = CLOSE_MIN - mod[i] + extra
-        m_end = max(CLOSE_MIN - (mod[i] + interval), 0) + extra
+        cmin = day_close[d]
+        m_open = max(cmin - mod[i], 0) + extra
+        m_end = max(cmin - (mod[i] + interval), 0) + extra
         m_mid = (m_open + m_end) / 2.0
         iv = ivs[i]
-        flatten_bar = (mod[i] + interval) > flat_min
+        last_of_day = (i + 1 == len(f)) or (dates[i + 1] != d)
+        flatten_bar = (mod[i] + interval) > (cmin - flat_lead) or last_of_day
 
         # 1) exits at this bar's open
         if pos is not None and (pending_exit or flatten_bar):
@@ -292,7 +305,9 @@ def run_backtest(
                     S_hit = min(pos.u_stop, o[i]) if is_call else max(pos.u_stop, o[i])
                     stop_fills.append(pricer.bid(S_hit, pos.strike, m_mid, iv, is_call))
             if stop_fills:
-                close(ts, max(min(stop_fills), 0.0), adv_S, _stop_reason(pos, ex))
+                # A falling bid reaches the highest stop level first (each fill
+                # is already capped at the bar-open bid for gaps).
+                close(ts, max(max(stop_fills), 0.0), adv_S, _stop_reason(pos, ex))
             else:
                 bid_fav = pricer.bid(fav_S, pos.strike, m_mid, iv, is_call)
                 tgt_fills = []
@@ -323,7 +338,7 @@ def run_backtest(
 
     if pos is not None:
         j = len(f) - 1
-        px = pricer.bid(c[j], pos.strike, max(CLOSE_MIN - mod[j] - interval, 0) + extra, ivs[j], pos.direction > 0)
+        px = pricer.bid(c[j], pos.strike, max(day_close[dates[j]] - mod[j] - interval, 0) + extra, ivs[j], pos.direction > 0)
         close(idx[j], px, c[j], "eod_force")
     if cur_day is not None:
         eq_by_day[cur_day] = risk.s.equity
