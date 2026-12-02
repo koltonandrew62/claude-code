@@ -21,9 +21,10 @@ How a trade is simulated
   open of the day's last bar, so nothing is held into the close or overnight.
 * Orders are capped at 500 contracts; past 100 contracts each further 100
   cost $0.01 a share more on the buy and on the sell (liquidity).
-* The owner's equity floor ($950): each order is sized so that losing all
-  of it, plus every open option, would still leave equity at or above the
-  floor (RiskConfig.equity_floor).
+* The owner's equity floor, max($950, 50% of the highest equity so far):
+  each order is sized so that losing all of it, plus every open option,
+  would still leave equity at or above the floor (RiskConfig.equity_floor,
+  floor_peak_fraction).
 * If two stops trigger in the same bar (e.g. the $50 ratchet and the
   initial % stop), the higher one fills: a falling price reaches it first.
 """

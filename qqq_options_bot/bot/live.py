@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import copy
 import csv
+import json
 import logging
 import math
 import signal as _signal
@@ -97,12 +98,18 @@ class LiveConfig:
     vxn_symbol: str = "$VXN"
     account_type: str = "auto"  # auto (from Schwab) | cash | margin
     max_capital_pct: float | None = None  # override the 20% cap (clamped to OVERRIDE_LIMITS)
-    equity_floor: float | None = None  # override RiskConfig.equity_floor ($950); 0 = no floor
+    equity_floor: float | None = None  # override RiskConfig.equity_floor ($950); 0 = no fixed floor
+    floor_peak_fraction: float | None = None  # override the rising floor (0.5 = 50% of the peak; 0 = off)
+    equity_peak: float | None = None  # set the remembered account high (e.g. to reset it)
+    peak_file: Path | None = None  # where the account high is remembered (default: log_dir/equity_peak.json)
     apply_strategy_overrides: bool = False  # use the strategy's risk_overrides like the backtest
     sync_seconds: float = 60.0  # live: re-read balances / positions this often
     max_consecutive_errors: int = 30
     stop_file: Path = field(default_factory=lambda: BOT_DIR / "STOP")
     log_dir: Path = field(default_factory=lambda: BOT_DIR / "logs")
+
+    def peak_path(self) -> Path:
+        return self.peak_file or (self.log_dir / "equity_peak.json")
 
     def lookback_days(self) -> int:
         if self.history_days is not None:
@@ -130,6 +137,8 @@ def effective_config(base: BotConfig, strategy: Strategy, live: LiveConfig) -> B
         cfg.risk.flatten_time = HARD_FLATTEN
     if live.equity_floor is not None:
         cfg.risk.equity_floor = max(float(live.equity_floor), 0.0)
+    if live.floor_peak_fraction is not None:
+        cfg.risk.floor_peak_fraction = min(max(float(live.floor_peak_fraction), 0.0), 1.0)
     cfg.dte = 0
     return cfg
 
@@ -241,6 +250,36 @@ class Journal:
                         and (side is None or r.get("side") == side)):
                     n += 1
         return n
+
+
+# ============================================================ equity peak
+
+
+def load_peak(path: Path) -> float | None:
+    """The account high remembered from earlier runs, or None."""
+    try:
+        v = float(json.loads(Path(path).read_text())["peak"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return v if math.isfinite(v) and v > 0 else None
+
+
+def save_peak(path: Path, peak: float, when: datetime) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"peak": round(float(peak), 2), "updated": when.isoformat(timespec="seconds")}))
+    tmp.replace(path)
+
+
+def initial_peak(live: "LiveConfig", snap: AccountSnapshot) -> float:
+    """Account high to start from: --equity-peak if given, else the
+    remembered one; raised to today's equity when no options are open."""
+    base = live.equity_peak if live.equity_peak is not None else load_peak(live.peak_path())
+    flat = not any(p.quantity > 0 for p in snap.positions)
+    if base is None:
+        return float(snap.equity)
+    return max(float(base), float(snap.equity)) if flat else float(base)
 
 
 # ============================================================ pricing / risk
@@ -395,7 +434,8 @@ def _flag(row: pd.Series, col: str) -> bool:
         return False
 
 
-def describe_limits(cfg: BotConfig, snap: AccountSnapshot, account_type: str) -> list[str]:
+def describe_limits(cfg: BotConfig, snap: AccountSnapshot, account_type: str,
+                    peak: float | None = None) -> list[str]:
     rc, exe = cfg.risk, cfg.execution
     fee = exe.commission_per_contract + exe.fees_per_contract
     cap = rc.max_capital_pct * snap.equity
@@ -417,10 +457,14 @@ def describe_limits(cfg: BotConfig, snap: AccountSnapshot, account_type: str) ->
         f"Entries {rc.first_entry_time:%H:%M}-{rc.last_entry_time:%H:%M} ET; everything sold by {rc.flatten_time:%H:%M} ET",
     ]
     if rc.equity_floor is not None:
+        pk = snap.equity if peak is None else peak
+        frac = rc.floor_peak_fraction or 0.0
+        floor = max(rc.equity_floor, frac * pk)
         at_risk = sum(abs(p.market_value) for p in snap.positions if p.quantity > 0)
-        room = snap.equity - at_risk - rc.equity_floor
+        room = snap.equity - at_risk - floor
+        rule = f"max(${rc.equity_floor:,.0f}, {frac:.0%} of the ${pk:,.2f} high)" if frac else "fixed"
         lines.append(
-            f"Equity floor ${rc.equity_floor:,.2f}: the next trade may lose at most ${max(room, 0.0):,.2f} "
+            f"Equity floor ${floor:,.2f} ({rule}): the next trade may lose at most ${max(room, 0.0):,.2f} "
             "(premium + fees); bets shrink as equity nears the floor and stop when one contract no longer fits"
             + (" -- FLOOR REACHED, no new trades" if room <= 0 else ""))
     return lines
@@ -533,6 +577,8 @@ class LiveBot:
                 acct = "margin"
         rc.account_type = acct
         self.risk = LiveRiskManager(rc, equity=snap.equity)
+        self.risk.s.peak_equity = initial_peak(self.live, snap)
+        save_peak(self.live.peak_path(), self.risk.s.peak_equity, now)
         self.risk.start_day(today, snap.equity)
         if not self.dry_run and snap.day_start_equity:
             self.risk.s.day_start_equity = snap.day_start_equity
@@ -561,7 +607,7 @@ class LiveBot:
             detail=(f"strategy={getattr(self.strategy, 'name', '?')} interval={self.live.interval_min}m "
                     f"account=...{snap.account_last3} type={snap.account_type}/{acct} "
                     f"cap={rc.max_capital_pct:.0%} settled={self.risk.s.settled_cash:.2f} "
-                    f"equity_floor={rc.equity_floor} "
+                    f"equity_floor={self.risk.current_floor()} peak={self.risk.s.peak_equity:.2f} "
                     f"entries_today={self.risk.s.entries_today} session={self.session_open:%H:%M}-"
                     f"{self.session_close:%H:%M} flatten={self.flatten_dt:%H:%M} last_entry={self.last_entry_dt:%H:%M}"))
         for ln in describe_limits(self.cfg, snap, acct):
@@ -583,6 +629,12 @@ class LiveBot:
         longs = [p for p in snap.positions if p.quantity > 0]
         s.capital_in_use = sum(p.cost for p in longs)
         self.risk.positions_value = sum(abs(p.market_value) for p in longs)
+        # The floor rises with the account high, measured only when flat and
+        # only from Schwab's real balances (never from dry-run fills).
+        if not longs and self.risk.note_flat_equity(snap.equity):
+            save_peak(self.live.peak_path(), self.risk.s.peak_equity, self.clock())
+            self.log.info("new account high $%.2f: equity floor is now $%.2f", self.risk.s.peak_equity,
+                          self.risk.current_floor() or 0.0)
         s.exit_fee_reserve = sum(self._fees(int(p.quantity)) for p in longs)
         s.open_positions = sum(1 for p in longs if p.underlying == self.symbol)
 
@@ -857,7 +909,7 @@ class LiveBot:
         if pick is None:
             room = self.risk.floor_room()
             floor_note = ("" if room is None else
-                          f" (equity floor ${self.cfg.risk.equity_floor:,.0f}: at most ${max(room, 0.0):,.2f} may be lost)")
+                          f" (equity floor ${self.risk.current_floor():,.2f}: at most ${max(room, 0.0):,.2f} may be lost)")
             self.journal.write("SKIP", side=side, price=S, equity=self._equity(),
                                reason="no 0DTE contract with a real ask inside a premium tier fits the caps" + floor_note,
                                detail=f"buying_power={self.risk.buying_power()} cap={self.cfg.risk.max_capital_pct:.0%}")

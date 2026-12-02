@@ -72,13 +72,18 @@ class RiskConfig:
     # Stop opening new trades for the day after losing this fraction of the
     # day's starting equity (None disables it).
     daily_max_loss_pct: float | None = 0.10
-    # Owner's rule (2026-12-02): the account must never go below $950.
+    # Owner's rule (2026-12-02): the account must never go below $950, and
+    # the floor rises as the account grows so that losses can never take it
+    # more than 50% below its highest value:
+    #     floor = max(equity_floor, floor_peak_fraction x highest equity)
     # Every order is sized so that even if it AND every open option went to
     # zero (premium lost, selling fees paid), equity would still be at least
-    # this much. Bets shrink automatically as equity nears the floor, and no
+    # the floor. Bets shrink automatically as equity nears the floor, and no
     # new trade opens once a single contract no longer fits. Strategies cannot
-    # override it; None turns it off (research only).
+    # override either setting. equity_floor=None turns the floor off
+    # (research only); floor_peak_fraction=None keeps it fixed at $950.
     equity_floor: float | None = 950.0
+    floor_peak_fraction: float | None = 0.50
     # Broker rules for a small account:
     #   "cash"   - no pattern-day-trader limit, but each purchase must be paid
     #              with settled cash; option sale proceeds settle next business

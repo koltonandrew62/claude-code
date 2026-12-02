@@ -1,7 +1,8 @@
 """Risk rules shared by the backtester and the live bot.
 
 Enforces: daily entry cap, capital-in-use cap, one-position limit, daily
-loss stop, the owner's equity floor ($950 by default), entry/flatten
+loss stop, the owner's equity floor (max of $950 and half the account's
+highest value), entry/flatten
 times, and the broker's small-account rules
 (settled cash for cash accounts, pattern-day-trader limit for margin
 accounts under $25k).
@@ -43,13 +44,16 @@ class RiskState:
     halted_reason: str | None = None
     # Selling fees still to be paid on the open positions (equity-floor math).
     exit_fee_reserve: float = 0.0
+    # Highest equity reached while flat (no open positions); the equity floor
+    # rises with it (RiskConfig.floor_peak_fraction).
+    peak_equity: float = 0.0
 
 
 class RiskManager:
     def __init__(self, cfg: RiskConfig, equity: float | None = None):
         self.cfg = cfg
         eq = cfg.starting_equity if equity is None else equity
-        self.s = RiskState(equity=eq, settled_cash=eq, day_start_equity=eq)
+        self.s = RiskState(equity=eq, settled_cash=eq, day_start_equity=eq, peak_equity=eq)
         # The last pdt_window_days trading sessions (exchange holidays excluded).
         self._sessions: deque = deque(maxlen=cfg.pdt_window_days)
 
@@ -83,11 +87,28 @@ class RiskManager:
     def must_flatten(self, t: time) -> bool:
         return t >= self.cfg.flatten_time
 
+    def current_floor(self) -> float | None:
+        """The equity floor now: max($950, 50% of the highest equity), with
+        the RiskConfig values. None when there is no floor."""
+        c = self.cfg
+        if c.equity_floor is None:
+            return None
+        frac = c.floor_peak_fraction or 0.0
+        return max(c.equity_floor, frac * self.s.peak_equity)
+
+    def note_flat_equity(self, equity: float) -> bool:
+        """Record equity measured with no positions open; raises the peak
+        (and so the floor) if it is a new high. Returns True if it did."""
+        if equity > self.s.peak_equity:
+            self.s.peak_equity = equity
+            return True
+        return False
+
     def floor_room(self) -> float | None:
         """Most a NEW order may lose (premium plus fees both ways) so that
-        equity stays at or above cfg.equity_floor even if every open option
-        also goes to zero. None when there is no floor."""
-        floor = self.cfg.equity_floor
+        equity stays at or above the floor even if every open option also
+        goes to zero. None when there is no floor."""
+        floor = self.current_floor()
         if floor is None:
             return None
         s = self.s
@@ -125,7 +146,7 @@ class RiskManager:
             return False, "no settled cash"
         room = self.floor_room()
         if room is not None and room <= 0:
-            return False, f"equity floor ${c.equity_floor:,.0f} reached (equity ${s.equity:,.2f})"
+            return False, f"equity floor ${self.current_floor():,.2f} reached (equity ${s.equity:,.2f})"
         return True, "ok"
 
     # ------------------------------------------------------------ updates
@@ -149,3 +170,5 @@ class RiskManager:
             s.pending_settlement.append((next_business_day(when), proceeds))
         # Opened and closed the same day -> one day trade.
         s.day_trade_dates.append(when)
+        if s.open_positions <= 0:  # the account high only counts when flat
+            self.note_flat_equity(s.equity)

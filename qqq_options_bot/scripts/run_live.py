@@ -29,7 +29,9 @@ from bot.broker_schwab import (  # noqa: E402
     resolve_account_hash,
 )
 from bot.config import BotConfig  # noqa: E402
-from bot.live import LiveBot, LiveConfig, confirm_live, describe_limits, effective_config, resolve_strategy, setup_logging  # noqa: E402
+from bot.live import (  # noqa: E402
+    LiveBot, LiveConfig, confirm_live, describe_limits, effective_config, initial_peak, resolve_strategy, setup_logging,
+)
 
 MAX_TOKEN_AGE_S = 7 * 24 * 3600
 
@@ -47,7 +49,12 @@ def main() -> int:
     ap.add_argument("--apply-strategy-overrides", action="store_true",
                     help="use the strategy's risk_overrides like the backtest does (clamped to the hard limits)")
     ap.add_argument("--equity-floor", type=float, default=None,
-                    help="never let the account fall below this many dollars (default $950; 0 = no floor)")
+                    help="never let the account fall below this many dollars (default $950)")
+    ap.add_argument("--floor-peak-fraction", type=float, default=None,
+                    help="the floor also rises to this fraction of the account's highest value "
+                         "(default 0.5 = losses can never take it more than 50%% below its high; 0 = fixed floor)")
+    ap.add_argument("--equity-peak", type=float, default=None,
+                    help="set the remembered account high (default: logs/equity_peak.json, else today's value)")
     ap.add_argument("--entry-offset", type=float, default=0.0, help="buy limit = ask + this (dollars)")
     ap.add_argument("--entry-timeout", type=float, default=15.0, help="cancel an unfilled entry after N seconds")
     ap.add_argument("--exit-offset", type=float, default=0.0, help="sell limit = bid - this (dollars)")
@@ -72,6 +79,7 @@ def main() -> int:
         exit_offset=a.exit_offset, vxn_symbol=a.vxn_symbol, account_type=a.account_type,
         max_capital_pct=a.max_capital_pct, apply_strategy_overrides=a.apply_strategy_overrides,
         history_days=a.history_days, equity_floor=a.equity_floor,
+        floor_peak_fraction=a.floor_peak_fraction, equity_peak=a.equity_peak,
     )
     log = setup_logging(live_cfg.log_dir, a.verbose)
     if live_cfg.stop_file.exists():
@@ -99,7 +107,7 @@ def main() -> int:
             eff = effective_config(cfg, strategy, live_cfg)
             acct = a.account_type if a.account_type != "auto" else {"CASH": "cash"}.get(snap.account_type, "margin")
             lines = [f"Strategy {a.strategy} on {a.interval}-minute bars, symbol {cfg.symbol}, 0DTE only"]
-            lines += describe_limits(eff, snap, acct)
+            lines += describe_limits(eff, snap, acct, initial_peak(live_cfg, snap))
             if not confirm_live(lines):
                 print("Not confirmed; nothing was sent. (Run without --live for a dry run.)")
                 return 1

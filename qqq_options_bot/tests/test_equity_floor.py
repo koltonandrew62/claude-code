@@ -13,6 +13,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from bot.config import DEFAULT_TIERS, BotConfig, ExecutionConfig, RiskConfig  # noqa: E402
 from bot.risk import RiskManager  # noqa: E402
@@ -120,7 +121,7 @@ def test_backtest_never_breaks_the_floor(account_type, strike_k):
 def test_live_risk_counts_market_value_of_open_options():
     from bot.live import LiveRiskManager
 
-    rm = LiveRiskManager(RiskConfig(), 2000.0)
+    rm = LiveRiskManager(RiskConfig(floor_peak_fraction=None), 2000.0)
     rm.s.capital_in_use = 300.0       # cost basis
     rm.positions_value = 450.0        # the option is up: $450 could still be lost
     rm.s.exit_fee_reserve = FEE
@@ -134,3 +135,86 @@ def test_cli_and_live_config_set_the_floor():
     assert effective_config(BotConfig(), s, LiveConfig()).risk.equity_floor == 950.0
     assert effective_config(BotConfig(), s, LiveConfig(equity_floor=1200.0)).risk.equity_floor == 1200.0
     assert effective_config(BotConfig(), s, LiveConfig(equity_floor=0.0)).risk.equity_floor == 0.0
+
+
+# --------------------------------------------- the floor rises with the account
+
+
+def test_floor_rises_to_half_the_high():
+    rm = RiskManager(RiskConfig(account_type="none", daily_max_loss_pct=None), 1500.0)
+    assert rm.current_floor() == 950.0  # 50% of $1,500 is $750 < $950
+    d = date(2024, 3, 5)
+    rm.on_open(1000.0, exit_fees=FEE)
+    rm.on_close(1000.0, 3500.0, d, exit_fees=FEE)  # +$2,500 -> $4,000
+    assert rm.s.peak_equity == pytest.approx(4000.0)
+    assert rm.current_floor() == pytest.approx(2000.0)
+    assert rm.floor_room() == pytest.approx(2000.0)
+    rm.on_open(1000.0, exit_fees=FEE)
+    rm.on_close(1000.0, 0.0, d, exit_fees=FEE)  # -$1,000 -> $3,000: the high and floor stay
+    assert rm.current_floor() == pytest.approx(2000.0)
+    assert rm.floor_room() == pytest.approx(1000.0)
+    fixed = RiskManager(RiskConfig(floor_peak_fraction=None), 4000.0)
+    assert fixed.current_floor() == 950.0
+
+
+def test_peak_only_counts_when_flat():
+    rm = RiskManager(RiskConfig(account_type="none"), 1500.0)
+    rm.on_open(300.0, exit_fees=FEE)
+    rm.on_open(300.0, exit_fees=FEE)
+    rm.on_close(300.0, 2000.0, date(2024, 3, 5), exit_fees=FEE)  # one still open
+    assert rm.s.peak_equity == 1500.0
+    rm.on_close(300.0, 300.0, date(2024, 3, 5), exit_fees=FEE)  # now flat
+    assert rm.s.peak_equity == pytest.approx(3200.0)
+
+
+def test_backtest_never_falls_more_than_half_below_its_high():
+    """T1Growth bets 50% of the account and fell 77% from its high before the
+    rising floor. With it, no trade can take equity below max($950, half the
+    high)."""
+    from bot.backtest import run_backtest
+    from bot.data import load_daily, load_intraday, load_vol_index
+    from bot.strategies.t1_growth import T1Growth
+
+    bars = load_intraday("QQQ", "1h")
+    for iv, slip in ((1.0, 0.03), (0.7, 0.01)):
+        cfg = BotConfig()
+        cfg.execution.iv_multiplier, cfg.execution.slippage = iv, slip
+        r = run_backtest(bars, load_daily("QQQ"), load_vol_index("VXN"), T1Growth(), cfg, "2024-01-04", "2026-12-01")
+        t = r.trades.sort_values("exit_time")
+        curve = 1500.0 + t["pnl"].cumsum()
+        high = curve.cummax().clip(lower=1500.0)
+        assert (curve >= (0.5 * high).clip(lower=950.0) - 1e-6).all()
+        assert r.metrics["max_drawdown_trades_pct"] >= -50.0 - 1e-6
+        assert curve.max() > 3800.0  # the floor did rise above $950 in these runs
+
+
+def test_live_remembers_the_high_across_restarts(tmp_path):
+    from test_live import FakeClock, FakeSchwab, et, make_bot
+
+    from bot.live import load_peak
+
+    clock = FakeClock(et(10, 0, 30))
+    bot = make_bot(tmp_path, FakeSchwab(clock, equity=4000.0, cash_trading=4000.0, cash_withdraw=4000.0), clock)
+    assert bot.startup()
+    assert load_peak(tmp_path / "logs" / "equity_peak.json") == 4000.0
+    assert bot.risk.current_floor() == pytest.approx(2000.0)
+    # Next day the account is down to $3,000: the remembered $4,000 high keeps the floor at $2,000.
+    bot2 = make_bot(tmp_path, FakeSchwab(clock, equity=3000.0, cash_trading=3000.0, cash_withdraw=3000.0), clock)
+    assert bot2.startup()
+    assert bot2.risk.current_floor() == pytest.approx(2000.0)
+    assert bot2.risk.floor_room() == pytest.approx(1000.0)
+    # The owner can reset the high explicitly.
+    bot3 = make_bot(tmp_path, FakeSchwab(clock, equity=3000.0, cash_trading=3000.0, cash_withdraw=3000.0), clock,
+                    equity_peak=3000.0)
+    assert bot3.startup()
+    assert bot3.risk.current_floor() == pytest.approx(1500.0)
+
+
+def test_describe_limits_shows_the_rising_floor():
+    from bot.broker_schwab import AccountSnapshot
+    from bot.live import describe_limits
+
+    snap = AccountSnapshot("CASH", 3000.0, 3000.0, 3000.0, 3000.0, 0.0, 3000.0, None, 0, False, False, [], "678")
+    text = "\n".join(describe_limits(BotConfig(), snap, "cash", peak=4000.0))
+    assert "Equity floor $2,000.00" in text and "50% of the $4,000.00 high" in text
+    assert "at most $1,000.00" in text
