@@ -17,6 +17,7 @@ From Python:
 from __future__ import annotations
 
 import argparse
+import copy
 import importlib
 import json
 import sys
@@ -70,9 +71,23 @@ class _Frozen(Strategy):
 def run_gauntlet(strategy: Strategy, split: str = "dev", iv_multiplier: float = 1.0, interval: str = "1h",
                  account_type: str = "cash", equity: float = 1500.0, cfg: BotConfig | None = None) -> dict:
     bars, daily, vxn, f = _data(interval)
-    frozen = _Frozen(strategy, strategy.generate(f))
     first, last = SPLITS[split]
     months = pd.period_range(first, last, freq="M")
+    params = getattr(strategy, "params", None)
+    if isinstance(params, dict) and "account_start" in params:
+        # GrowthFixed (rule 10): each month is a fresh account of `equity`, so its
+        # paper account restarts there on every month start. Restored afterwards.
+        saved = (params["account_start"], strategy.config)
+        strategy.config = copy.deepcopy(strategy.config)
+        strategy.config.risk.starting_equity = equity
+        params["account_start"] = [m.start_time.strftime("%Y-%m-%d") for m in months]
+        try:
+            sig = strategy.generate(f)
+        finally:
+            params["account_start"], strategy.config = saved
+    else:
+        sig = strategy.generate(f)
+    frozen = _Frozen(strategy, sig)
     rows = []
     for m in months:
         c = cfg or BotConfig()

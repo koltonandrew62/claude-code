@@ -45,9 +45,11 @@ RULEBOOK (every rule the strategy applies; parameter names in brackets)
    are the values whose settings (averaged over the other two) grew a paper
    account (sum of log(1 + bet x label)) most over the days before D.
 10. Small account. A paper account starting at RiskConfig.starting_equity
-   (on [account_start], the real account's first day; default the data
-   start) replays the signals (one position at a time, results applied at
-   day end).
+   replays the signals (one position at a time, results applied at day end).
+   It starts at the data start and restarts at RiskConfig.starting_equity
+   (equity = peak = that) on the first day >= each date in [account_start]
+   (None, one date or a list of dates; callers set it to the engine's start;
+   the gauntlet passes every month start).
    From the rule-8 strike it steps toward the money (never shallower than one
    strike in the money) and keeps the deepest strike whose ask is inside the
    premium band and for which (a) ask x 100 + fee <= size_frac x equity (one
@@ -61,7 +63,10 @@ RULEBOOK (every rule the strategy applies; parameter names in brackets)
    RiskConfig.flatten_time. No profit target, trailing stop or time stop.
 12. Engine overrides [risk_overrides]: fraction sizing with risk_fraction =
    max_capital_pct = max_bet; premium band [min_premium = 0.05, max_premium
-   = 20] (one source for the engine and the labels); daily loss stop 60%.
+   = 20] (one source for the engine and the labels); daily loss stop 60%
+   of day-start equity, but the engine's dollar stop (RiskConfig
+   daily_loss_room_share: half the room above the floor) and its
+   loss-streak brake usually bind first.
    The owner's equity floor max($950, 50% of peak) is enforced by the engine
    (RiskManager.floor_room) on top of rule 10.
 13. Never: sells or spreads options, holds past the flatten (0DTE), trades the
@@ -125,8 +130,10 @@ DEFAULTS = dict(
     # --- premium band the engine may buy in (one source for risk_overrides and labels)
     min_premium=0.05,
     max_premium=20.0,
-    # --- small-account rule (rule 10): first day of the real account. The paper
-    # account restarts at RiskConfig.starting_equity on it (None = data start).
+    # --- small-account rule (rule 10): None, one date or a list of dates. The
+    # paper account restarts at RiskConfig.starting_equity on the first day >=
+    # each one (None = data start only). Callers set it to the engine's start;
+    # the gauntlet passes every month start.
     account_start=None,
     # --- labels: the exact engine trade at the expensive end of the test range
     label_iv_mult=1.0,
@@ -455,8 +462,9 @@ class GrowthFixed(Strategy):
         return max(float(rc.equity_floor or 0.0), float(rc.floor_peak_fraction or 0.0) * peak)
 
     def _afford(self, f: pd.DataFrame, C: pd.DataFrame, bet: np.ndarray, k: np.ndarray, interval: int):
-        """Small-account rule (rule 7): replay the candidates with bet > 0 in a
-        paper account that starts at RiskConfig.starting_equity. For each one,
+        """Small-account rule (rule 10): replay the candidates with bet > 0 in a
+        paper account that starts at RiskConfig.starting_equity (and restarts
+        there on the first day >= each params["account_start"]). For each one,
         walk from the chosen strike_k toward the money and keep the deepest
         strike that (a) one contract of bet x equity can buy (ask x 100 + fee)
         and (b) whose ask x 100 + 2 x fee fits the floor room, equity -
@@ -478,16 +486,23 @@ class GrowthFixed(Strategy):
         equity = peak = float(self.config.risk.starting_equity)
         day_pnl, cur_day, busy_until = 0.0, None, -1
         dates = C["date"].to_numpy()
-        start = p.get("account_start")
-        start = None if start is None else np.datetime64(pd.Timestamp(start).date(), "ns")
+        starts = p.get("account_start")
+        if starts is None:
+            starts = []
+        elif isinstance(starts, (str, pd.Timestamp)) or not hasattr(starts, "__iter__"):
+            starts = [starts]
+        # restart dates, ascending; each fires once, on the first day >= it
+        starts = sorted({np.datetime64(pd.Timestamp(x).date(), "ns") for x in starts})
+        nxt = 0
         for r in range(len(C)):
             if dates[r] != cur_day:  # apply the finished days' results first
                 equity += day_pnl
                 peak = max(peak, equity)
                 day_pnl, cur_day = 0.0, dates[r]
-                if start is not None and dates[r] >= start:  # the real account opens
+                if nxt < len(starts) and dates[r] >= starts[nxt]:  # a real account opens
                     equity = peak = float(self.config.risk.starting_equity)
-                    start = None
+                    while nxt < len(starts) and dates[r] >= starts[nxt]:
+                        nxt += 1
             eq_col[r], peak_col[r] = equity, peak
             if bet[r] <= 0:
                 continue

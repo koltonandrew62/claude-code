@@ -15,6 +15,7 @@ from bot.backtest import run_backtest  # noqa: E402
 from bot.config import BotConfig  # noqa: E402
 from bot.data import load_daily, load_intraday, load_vol_index  # noqa: E402
 from bot.strategies import REGISTRY  # noqa: E402
+from bot.strategies.growth_fixed import GrowthFixed  # noqa: E402
 
 
 def main() -> None:
@@ -32,7 +33,15 @@ def main() -> None:
     cfg.risk.account_type = a.account
     cfg.risk.starting_equity = a.equity
     bars = load_intraday("QQQ", a.interval)
-    res = run_backtest(bars, load_daily("QQQ"), load_vol_index("VXN"), REGISTRY[a.strategy](), cfg, a.start, a.end)
+    cls = REGISTRY[a.strategy]
+    if isinstance(cls, type) and issubclass(cls, GrowthFixed):
+        # GrowthFixed: its rule-10 paper account must start where the engine
+        # starts, with the run's equity (signals are generated on the full
+        # history and trimmed to --start afterwards)
+        strat = cls({"account_start": a.start}, config=cfg)
+    else:
+        strat = cls()
+    res = run_backtest(bars, load_daily("QQQ"), load_vol_index("VXN"), strat, cfg, a.start, a.end)
     print(json.dumps(res.metrics, indent=2, default=str))
     if a.trades_out:
         res.trades.to_csv(a.trades_out, index=False)

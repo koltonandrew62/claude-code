@@ -240,3 +240,90 @@ def test_account_start_restarts_the_paper_account():
     _, full = _full()
     pre = np.asarray(f.index < pd.Timestamp("2025-07-01", tz=f.index.tz))
     np.testing.assert_array_equal(sig["signal"].to_numpy()[pre], full["signal"].to_numpy()[pre])
+
+
+def test_account_start_list_restarts_on_each_date_and_late_month_is_affordable():
+    """account_start may be a list (the gauntlet passes every month start): the
+    paper account restarts at starting_equity on the first candidate day >= each
+    date. A backtest of one late month with account_start = its first day only
+    emits signals a $1,500 account can buy (the default paper account has grown
+    since 2024 and picks strikes $1,500 cannot afford, so the engine skips them)."""
+    from bot.backtest import OptionPricer, run_backtest
+    from bot.config import BotConfig, ExecutionConfig
+
+    bars, daily, vxn, f = _data()
+    starts = ["2026-09-01", "2026-10-01"]
+    s = GrowthFixed({"account_start": starts})
+    s.generate(f)
+    T = s.table
+    for d in starts:
+        first = T[T["date"] >= pd.Timestamp(d)].iloc[0]
+        assert first["paper_equity"] == pytest.approx(1500.0)
+        assert first["paper_peak"] == pytest.approx(1500.0)
+    # one date == a one-element list
+    s1 = GrowthFixed({"account_start": "2026-10-01"})
+    r1 = run_backtest(bars, daily, vxn, s1, BotConfig(), "2026-10-01", "2026-10-31", features=f)
+    s2 = GrowthFixed({"account_start": ["2026-10-01"]})
+    s2.generate(f)
+    np.testing.assert_array_equal(s1.table["bet"].to_numpy(), s2.table["bet"].to_numpy())
+    # every signal emitted in the month: one contract fits bet x $1,500
+    pr = OptionPricer(ExecutionConfig(iv_multiplier=1.0, slippage=0.03))
+    close, iv = f["close"].to_numpy(float), f["vix_prev"].to_numpy(float)
+    mod = (f.index.hour * 60 + f.index.minute).to_numpy()
+    M = s1.table[(s1.table["date"] >= pd.Timestamp("2026-10-01")) & s1.table["traded"]]
+    assert len(M) >= 1
+    for _, t in M.iterrows():
+        i, call = int(t["i"]), t["dir"] > 0
+        K = GrowthFixed._strike(close[i], int(t["strike_k"]), call, s1.inc)
+        ask = pr.ask(close[i], K, float(16 * 60 - mod[i] - 60), iv[i], call)
+        assert ask * 100 + s1.fee <= t["bet"] * 1500.0 + 1e-9
+    assert int(r1.metrics.get("trades", 0)) >= 1
+    # the default (data-start) paper account has grown well past $1,500 by then
+    s0, _ = _full()
+    late = s0.table[s0.table["date"] >= pd.Timestamp("2026-10-01")]
+    assert late["paper_equity"].iloc[0] > 1500.0
+
+
+def test_scripts_pass_account_start_and_config(monkeypatch):
+    """scripts/run_backtest.py builds GrowthFixed with account_start = --start and
+    the run's config (--equity); the gauntlet restarts the paper account at its
+    equity on every month start it runs, then restores the strategy."""
+    from scripts import gauntlet
+    from scripts import run_backtest as rb
+
+    seen = {}
+
+    def fake_run_backtest(bars, daily, vxn, strat, cfg, start, end, **kw):
+        seen.update(strat=strat, cfg=cfg, start=start)
+
+        class R:
+            metrics: dict = {}
+
+        return R()
+
+    monkeypatch.setattr(rb, "run_backtest", fake_run_backtest)
+    monkeypatch.setattr(sys, "argv", ["run_backtest", "--strategy", "growth", "--start", "2026-10-01",
+                                      "--end", "2026-10-31", "--equity", "2000"])
+    rb.main()
+    st = seen["strat"]
+    assert isinstance(st, GrowthFixed)
+    assert st.params["account_start"] == "2026-10-01"
+    assert st.config is seen["cfg"] and st.config.risk.starting_equity == 2000.0
+
+    calls = []
+
+    class Rec(GrowthFixed):
+        def generate(self, ff):
+            calls.append((list(self.params["account_start"]), self.config.risk.starting_equity))
+            return super().generate(ff)
+
+    g = Rec()
+    gauntlet.run_gauntlet(g, split="holdout", equity=1500.0)
+    months = [m.start_time.strftime("%Y-%m-%d") for m in pd.period_range("2025-09", "2026-11", freq="M")]
+    assert calls == [(months, 1500.0)]
+    T = g.table
+    for d in months:
+        day = T[T["date"] >= pd.Timestamp(d)]
+        if len(day):
+            assert day["paper_equity"].iloc[0] == pytest.approx(1500.0)
+    assert g.params["account_start"] is None  # restored
