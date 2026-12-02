@@ -74,7 +74,6 @@ import math
 import numpy as np
 import pandas as pd
 
-from ..backtest import OptionPricer
 from ..config import ExecutionConfig
 from ..options_math import prob_hit_upper_first
 from .base import ExitRules, Strategy
@@ -187,6 +186,8 @@ class OwnerStylePlus(Strategy):
         )
         # Pricing assumptions used by the EV gate (same model as the engine).
         self.exe = exe or ExecutionConfig()
+        from ..backtest import OptionPricer  # lazy: bot.backtest imports bot.strategies
+
         self.pricer = OptionPricer(self.exe)
 
     # ------------------------------------------------------------------ helpers
