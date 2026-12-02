@@ -582,6 +582,7 @@ class LiveBot:
         self._last_bid: dict[str, float] = {}
         self._errors = 0
         self._stray_orders: list[str] = []
+        self._foreign_buys: list[str] = []  # open BUY_TO_OPEN orders on other symbols (owner's; never cancelled)
         self._hist_cache: tuple | None = None  # (day, interval) -> cached intraday bars
         self._daily_gap: str | None = None
         self._vol_gap: str | None = None
@@ -991,13 +992,20 @@ class LiveBot:
         """(ids of still-open BUY_TO_OPEN orders, ids of every still-open
         order) from today's orders at Schwab. Raises if they cannot be read."""
         buys, opened = [], set()
+        self._foreign_buys = []
         for o in self.broker.orders_today(now) or []:
             if str(o.get("status", "")).upper() in TERMINAL:
                 continue
             oid = str(o.get("orderId"))
             opened.add(oid)
-            if any(leg.get("instruction") == "BUY_TO_OPEN" for leg in o.get("orderLegCollection") or []):
-                buys.append(oid)
+            legs = [leg for leg in o.get("orderLegCollection") or [] if leg.get("instruction") == "BUY_TO_OPEN"]
+            if not legs:
+                continue
+            ins = legs[0].get("instrument") or {}
+            und = ins.get("underlyingSymbol") or str(ins.get("symbol", ""))[:6].strip()
+            # The owner's own buy orders on other symbols are not cancelled,
+            # but they still block entries (they spend the same cash).
+            (buys if und == self.symbol else self._foreign_buys).append(oid)
         return buys, opened
 
     def _cancel_entry_orders(self, now: datetime) -> list[str] | None:
@@ -1021,7 +1029,7 @@ class LiveBot:
                 self.log.warning("cancel %s failed: %s", oid, e)
         if buys is None:
             return None
-        return targets
+        return targets + [o for o in getattr(self, "_foreign_buys", []) if o not in targets]
 
     def _option_bid(self, symbol: str) -> float | None:
         try:
@@ -1058,7 +1066,7 @@ class LiveBot:
             if pending is None or pending:
                 self.journal.write("SKIP", side=side, reason=(
                     "could not read open orders at Schwab; no entry" if pending is None
-                    else f"entry order(s) {', '.join(pending)} still open at Schwab; cancelled, no new entry"))
+                    else f"BUY order(s) {', '.join(pending)} still open at Schwab ({self.symbol} ones cancelled); no new entry"))
                 return False
         ok, why = self.risk.can_open(t_rule)
         if not ok:

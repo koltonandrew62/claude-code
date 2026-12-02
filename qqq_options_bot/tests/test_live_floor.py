@@ -137,6 +137,18 @@ def test_dry_run_never_reads_or_cancels_orders(tmp_path):
     assert bot.try_enter(1, NAN, NAN, clock())
 
 
+def test_owner_buy_order_on_another_symbol_blocks_but_is_not_cancelled(tmp_path):
+    clock = FakeClock(et(10, 0, 30))
+    fake = SlowCancel(clock)
+    bot = make_bot(tmp_path, fake, clock)
+    assert bot.startup()
+    oid = _open_buy(fake)
+    leg = fake.orders[int(oid)]["orderLegCollection"][0]
+    leg["instrument"] = {"assetType": "OPTION", "symbol": "AAPL  261204C00200000", "underlyingSymbol": "AAPL"}
+    assert not bot.try_enter(1, NAN, NAN, clock())
+    assert oid not in fake.canceled and buys(fake) == []
+
+
 # ------------------------------------------------------------------ P2
 
 
