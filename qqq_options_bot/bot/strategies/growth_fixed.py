@@ -502,7 +502,8 @@ class GrowthFixed(Strategy):
         pr = bt.OptionPricer(ExecutionConfig(iv_multiplier=p["label_iv_mult"], slippage=p["label_slippage"]))
         fee, (lo, hi) = self.fee, self.band
         rc = self.config.risk
-        ramp_on = p.get("sizing", "ramp") == "ramp" and rc.bet_ramp(rc.starting_equity) is not None
+        ramp_cfg = rc.bet_ramp(rc.starting_equity) is not None
+        ramp_on = p.get("sizing", "ramp") == "ramp" and ramp_cfg
         bet, k = bet.copy(), k.copy()
         eq_col, peak_col = np.full(len(C), np.nan), np.full(len(C), np.nan)
         equity = peak = float(self.config.risk.starting_equity)
@@ -530,6 +531,8 @@ class GrowthFixed(Strategy):
                 continue
             if ramp_on:  # rule 7: the owner's bet-size ramp at the paper equity
                 bet[r] = min(float(rc.bet_ramp(equity)), float(p["max_bet"]))
+            elif ramp_cfg:  # kelly: the engine caps size_frac at the same ramp (sizing.size_order)
+                bet[r] = min(float(bet[r]), float(rc.bet_ramp(equity)))
             i, d = int(C["i"].iat[r]), int(C["dir"].iat[r])
             call = d > 0
             S, iv = A["c"][i], A["iv"][i]

@@ -351,3 +351,17 @@ def test_scripts_pass_account_start_and_config(monkeypatch):
         if len(day):
             assert day["paper_equity"].iloc[0] == pytest.approx(1500.0)
     assert g.params["account_start"] is None  # restored
+
+
+def test_kelly_sizing_is_capped_by_the_ramp_like_the_engine():
+    """sizing="kelly": the engine caps size_frac at the bet ramp, so rule 10
+    must size strikes with the same cap (else it emits signals the engine
+    cannot buy)."""
+    s = GrowthFixed({"sizing": "kelly"})
+    s.generate(_data()[3])
+    T = s.table[s.table["traded"]]
+    rc = s.config.risk
+    assert len(T) >= 1
+    for _, t in T.iterrows():
+        assert t["bet"] <= rc.bet_ramp(t["paper_equity"]) + 1e-12
+        assert t["bet"] <= t["bet_model"] + 1e-12

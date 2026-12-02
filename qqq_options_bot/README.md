@@ -179,7 +179,9 @@ shrink as equity nears the floor and stop when one contract no longer fits.
 * **When the account is about 25% below its high the bot stops opening
   trades**: no contract fits the room left. That is the drawdown limit
   working. Review what happened before you reset the high with
-  `--equity-peak <today's value>` (which lowers the floor).
+  `--equity-peak <today's value>` (which lowers the floor). For `growth`,
+  also set `account_start` to that day so its own paper account restarts
+  too.
 * The high is only raised from Schwab's real balances while flat, and is
   saved in `logs/equity_peak.json` (`--equity-peak` sets it by hand).
 * **Bet size (bet ramp):** each trade spends at most 15% of the account at
