@@ -105,6 +105,12 @@ class LiveConfig:
     peak_file: Path | None = None  # where the account high is remembered (default: log_dir/equity_peak.json)
     apply_strategy_overrides: bool = False  # use the strategy's risk_overrides like the backtest
     sync_seconds: float = 60.0  # live: re-read balances / positions this often
+    # Prepend the local history caches (data/QQQ_<interval>.csv.gz, QQQ_1d,
+    # VXN_1d) to the bars fetched from Schwab so walk-forward strategies see
+    # the same history as in the backtest. A gap between the cache and the
+    # fetched window blocks new entries (fail closed). False: Schwab only.
+    merge_history: bool = True
+    data_dir: Path | None = None  # where the caches are (default bot.data.DATA_DIR)
     max_consecutive_errors: int = 30
     stop_file: Path = field(default_factory=lambda: BOT_DIR / "STOP")
     log_dir: Path = field(default_factory=lambda: BOT_DIR / "logs")
@@ -281,6 +287,41 @@ def initial_peak(live: "LiveConfig", snap: AccountSnapshot) -> float:
     if base is None:
         return float(snap.equity)
     return max(float(base), float(snap.equity)) if flat else float(base)
+
+
+# ============================================================ history merge
+
+
+def merge_history(cache, fresh, today: date, sessions=None):
+    """(merged, gap) for a local cache and freshly fetched rows (DataFrame or
+    Series, sorted DatetimeIndex). Fresh rows win on equal timestamps; the
+    result is de-duplicated and sorted. `gap` is a message when trading
+    sessions are missing between the cache's last session and the first
+    fetched one (or today, if nothing was fetched); None when they touch.
+    `sessions`: the trading days to check against (else business days)."""
+    if cache is None or len(cache) == 0:
+        return fresh, "no local history cache"
+    if fresh is not None and len(fresh) and getattr(fresh.index, "tz", None) is not None:
+        if getattr(cache.index, "tz", None) is not None:
+            cache = cache.tz_convert(fresh.index.tz)
+    if fresh is None or len(fresh) == 0:
+        merged, first = cache, today
+    else:
+        merged = pd.concat([cache, fresh])
+        merged = merged[~merged.index.duplicated(keep="last")].sort_index()
+        first = pd.Timestamp(fresh.index[0]).date()
+    last = pd.Timestamp(cache.index[-1]).date()
+    if last >= first:
+        return merged, None
+    if sessions is None:
+        days = pd.bdate_range(last + timedelta(days=1), first - timedelta(days=1))
+        missing = [d.date() for d in days]
+    else:
+        missing = sorted({pd.Timestamp(d).date() for d in sessions if last < pd.Timestamp(d).date() < first})
+    if not missing:
+        return merged, None
+    return merged, (f"history gap: cache ends {last}, fetched data starts {first}, "
+                    f"{len(missing)} session(s) missing ({missing[0]}..{missing[-1]})")
 
 
 # ============================================================ pricing / risk
@@ -540,6 +581,10 @@ class LiveBot:
         self._last_bid: dict[str, float] = {}
         self._errors = 0
         self._stray_orders: list[str] = []
+        self._hist_cache: tuple | None = None  # (day, interval) -> cached intraday bars
+        self._daily_gap: str | None = None
+        self._vol_gap: str | None = None
+        self._history_gap: str | None = None  # set per bar; blocks new entries
 
     # ------------------------------------------------------------ helpers
     def _fees(self, n: int) -> float:
@@ -722,10 +767,48 @@ class LiveBot:
         last = self.session_open + int((self.session_close - self.session_open - timedelta(seconds=1)) / iv) * iv
         return min(start, last)
 
-    def _daily(self, now: datetime, today_bars: pd.DataFrame) -> pd.DataFrame:
+    def _data_dir(self) -> Path:
+        from . import data as _data
+
+        return Path(self.live.data_dir) if self.live.data_dir else _data.DATA_DIR
+
+    def _load_cache(self, what: str):
+        """A local history cache, or None (logged) if it cannot be read."""
+        from . import data as _data
+
+        d = self._data_dir()
+        try:
+            if what == "daily":
+                return _data.load_daily(self.symbol, d)
+            if what == "vol":
+                name = self.live.vxn_symbol.lstrip("$") or "VXN"
+                return _data.load_vol_index(name, d)
+            n = int(what)
+            if n == 60 and (d / f"{self.symbol}_1h.csv.gz").exists():
+                return _data.load_intraday(self.symbol, "1h", d)
+            for b in (n, 5, 1):
+                if n % b == 0 and (d / f"{self.symbol}_{b}m.csv.gz").exists():
+                    df = _data.load_intraday(self.symbol, f"{b}m", d)
+                    return df if b == n else resample_bars(df, n)
+        except Exception as e:  # noqa: BLE001
+            self.log.error("history cache %s in %s unreadable: %s", what, d, e)
+        return None
+
+    def _daily_base(self, now: datetime) -> pd.DataFrame:
         if self._daily_cache is None or self._daily_cache[0] != self.day:
-            self._daily_cache = (self.day, self.broker.daily_bars(self.symbol, now, self.live.daily_days))
-        daily = self._daily_cache[1]
+            fresh = self.broker.daily_bars(self.symbol, now, self.live.daily_days)
+            self._daily_gap = None
+            if self.live.merge_history:
+                fresh, self._daily_gap = merge_history(self._load_cache("daily"), fresh, self.day)
+            self._daily_cache = (self.day, fresh)
+        return self._daily_cache[1]
+
+    def _sessions(self, now: datetime):
+        d = self._daily_base(now)
+        return None if d is None or d.empty else d.index
+
+    def _daily(self, now: datetime, today_bars: pd.DataFrame) -> pd.DataFrame:
+        daily = self._daily_base(now)
         today = pd.Timestamp(self.day)
         daily = daily[daily.index <= today]
         if today not in daily.index:
@@ -745,6 +828,13 @@ class LiveBot:
             v = None
             if self.live.vxn_symbol:
                 v = self.broker.vol_index_daily(self.live.vxn_symbol, now)
+                self._vol_gap = None
+                if self.live.merge_history:
+                    cache = self._load_cache("vol")
+                    fresh = None if v is None else v.dropna()
+                    if fresh is not None:
+                        fresh = fresh[fresh.index < pd.Timestamp(self.day)]
+                    v, self._vol_gap = merge_history(cache, fresh, self.day, self._sessions(now))
             self._vol_cache = (self.day, v)
         return self._vol_cache[1]
 
@@ -771,6 +861,17 @@ class LiveBot:
         raw, base = self.broker.intraday_bars(self.symbol, n, now, self.live.lookback_days())
         raw = raw[raw.index + pd.Timedelta(minutes=base) <= pd.Timestamp(now)]
         bars = raw if n == base else resample_bars(raw, n)
+        self._history_gap = None
+        if self.live.merge_history:
+            key = (self.day, n)
+            if self._hist_cache is None or self._hist_cache[0] != key:
+                self._hist_cache = (key, self._load_cache(str(n)))
+            bars, gap = merge_history(self._hist_cache[1], bars, self.day, self._sessions(now))
+            self._vol(now)
+            gaps = [g for g in (("intraday " + gap) if gap else None,
+                                ("daily " + self._daily_gap) if self._daily_gap else None,
+                                ("VXN " + self._vol_gap) if self._vol_gap else None) if g]
+            self._history_gap = "; ".join(gaps) or None
         bs = pd.Timestamp(bar_start)
         bars = bars[bars.index <= bs]
         bar_end = min(bar_start + timedelta(minutes=n), self.session_close)
@@ -807,6 +908,8 @@ class LiveBot:
             return
         self.last_bar_done = bar_start
         f, row, src = out
+        if self._history_gap:
+            self.journal.write("ERROR", reason=f"bar {bar_start:%H:%M}: {self._history_gap}; no new entries this bar")
         sig = row.get("signal", 0)
         signal = 0 if sig is None or pd.isna(sig) else int(sig)
         u_t, u_s = _num(row.get("u_target", NAN)), _num(row.get("u_stop", NAN))
@@ -831,7 +934,10 @@ class LiveBot:
             if reason:
                 self.close_position(reason)
         if signal != 0:
-            if self.pos is None:
+            if self.pos is None and self._history_gap:
+                self.journal.write("SKIP", side="CALL" if signal > 0 else "PUT",
+                                   reason="history incomplete (see ERROR); strategy may differ from the backtest")
+            elif self.pos is None:
                 bar_close = min(bar_start + timedelta(minutes=self.live.interval_min), self.session_close)
                 self.try_enter(signal, u_t, u_s, now, at=bar_close, size_frac=frac, strike_k=strike_k)
             else:
