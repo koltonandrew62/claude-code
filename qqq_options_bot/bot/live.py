@@ -58,6 +58,7 @@ from .broker_schwab import (
     BrokerError,
     OptionChain,
     OptionContract,
+    TERMINAL,
     base_frequency,
     resample_bars,
 )
@@ -104,6 +105,12 @@ class LiveConfig:
     peak_file: Path | None = None  # where the account high is remembered (default: log_dir/equity_peak.json)
     apply_strategy_overrides: bool = False  # use the strategy's risk_overrides like the backtest
     sync_seconds: float = 60.0  # live: re-read balances / positions this often
+    # Prepend the local history caches (data/QQQ_<interval>.csv.gz, QQQ_1d,
+    # VXN_1d) to the bars fetched from Schwab so walk-forward strategies see
+    # the same history as in the backtest. A gap between the cache and the
+    # fetched window blocks new entries (fail closed). False: Schwab only.
+    merge_history: bool = True
+    data_dir: Path | None = None  # where the caches are (default bot.data.DATA_DIR)
     max_consecutive_errors: int = 30
     stop_file: Path = field(default_factory=lambda: BOT_DIR / "STOP")
     log_dir: Path = field(default_factory=lambda: BOT_DIR / "logs")
@@ -282,6 +289,41 @@ def initial_peak(live: "LiveConfig", snap: AccountSnapshot) -> float:
     return max(float(base), float(snap.equity)) if flat else float(base)
 
 
+# ============================================================ history merge
+
+
+def merge_history(cache, fresh, today: date, sessions=None):
+    """(merged, gap) for a local cache and freshly fetched rows (DataFrame or
+    Series, sorted DatetimeIndex). Fresh rows win on equal timestamps; the
+    result is de-duplicated and sorted. `gap` is a message when trading
+    sessions are missing between the cache's last session and the first
+    fetched one (or today, if nothing was fetched); None when they touch.
+    `sessions`: the trading days to check against (else business days)."""
+    if cache is None or len(cache) == 0:
+        return fresh, "no local history cache"
+    if fresh is not None and len(fresh) and getattr(fresh.index, "tz", None) is not None:
+        if getattr(cache.index, "tz", None) is not None:
+            cache = cache.tz_convert(fresh.index.tz)
+    if fresh is None or len(fresh) == 0:
+        merged, first = cache, today
+    else:
+        merged = pd.concat([cache, fresh])
+        merged = merged[~merged.index.duplicated(keep="last")].sort_index()
+        first = pd.Timestamp(fresh.index[0]).date()
+    last = pd.Timestamp(cache.index[-1]).date()
+    if last >= first:
+        return merged, None
+    if sessions is None:
+        days = pd.bdate_range(last + timedelta(days=1), first - timedelta(days=1))
+        missing = [d.date() for d in days]
+    else:
+        missing = sorted({pd.Timestamp(d).date() for d in sessions if last < pd.Timestamp(d).date() < first})
+    if not missing:
+        return merged, None
+    return merged, (f"history gap: cache ends {last}, fetched data starts {first}, "
+                    f"{len(missing)} session(s) missing ({missing[0]}..{missing[-1]})")
+
+
 # ============================================================ pricing / risk
 
 
@@ -341,11 +383,14 @@ class LiveRiskManager(RiskManager):
         self.flagged_pdt = False
         self.extra_buying_power: float | None = None  # broker cash/option buying power cap
         self.positions_value = 0.0  # market value of long options at the last sync
+        self.other_value = 0.0  # market value of stock / funds / other non-option holdings
 
     def open_value(self) -> float:
         # Live equity is the liquidation value, so open options count at their
-        # market value; their cost covers fills since the last sync.
-        return max(self.s.capital_in_use, self.positions_value)
+        # market value; their cost covers fills since the last sync. Stock and
+        # other holdings in the same account can fall too: they are NOT a
+        # cushion for the floor, so their market value counts as at risk.
+        return max(self.s.capital_in_use, self.positions_value) + self.other_value
 
     def buying_power(self) -> float | None:
         bp = super().buying_power()
@@ -435,7 +480,7 @@ def _flag(row: pd.Series, col: str) -> bool:
 
 
 def describe_limits(cfg: BotConfig, snap: AccountSnapshot, account_type: str,
-                    peak: float | None = None) -> list[str]:
+                    peak: float | None = None, risk: RiskManager | None = None) -> list[str]:
     rc, exe = cfg.risk, cfg.execution
     fee = exe.commission_per_contract + exe.fees_per_contract
     cap = rc.max_capital_pct * snap.equity
@@ -460,13 +505,24 @@ def describe_limits(cfg: BotConfig, snap: AccountSnapshot, account_type: str,
         pk = snap.equity if peak is None else peak
         frac = rc.floor_peak_fraction or 0.0
         floor = max(rc.equity_floor, frac * pk)
-        at_risk = sum(abs(p.market_value) for p in snap.positions if p.quantity > 0)
+        longs = [p for p in snap.positions if p.quantity > 0]
+        # Same arithmetic as LiveRiskManager.floor_room(): equity minus every
+        # open option at market, minus other holdings (stock), minus the fees
+        # to sell the open options, minus the floor.
+        at_risk = (max(sum(abs(p.market_value) for p in longs), sum(p.cost for p in longs))
+                   + float(getattr(snap, "other_long_value", 0.0) or 0.0)
+                   + sum(int(p.quantity) for p in longs) * fee)
         room = snap.equity - at_risk - floor
+        if risk is not None and risk.current_floor() is not None:
+            floor, room = risk.current_floor(), risk.floor_room()
         rule = f"max(${rc.equity_floor:,.0f}, {frac:.0%} of the ${pk:,.2f} high)" if frac else "fixed"
         lines.append(
             f"Equity floor ${floor:,.2f} ({rule}): the next trade may lose at most ${max(room, 0.0):,.2f} "
             "(premium + fees); bets shrink as equity nears the floor and stop when one contract no longer fits"
             + (" -- FLOOR REACHED, no new trades" if room <= 0 else ""))
+        other = float(getattr(snap, "other_long_value", 0.0) or 0.0)
+        if other > 0:
+            lines.append(f"Other holdings (stock/funds) ${other:,.2f} count as AT RISK, not as a cushion above the floor")
     return lines
 
 
@@ -526,6 +582,11 @@ class LiveBot:
         self._last_bid: dict[str, float] = {}
         self._errors = 0
         self._stray_orders: list[str] = []
+        self._foreign_buys: list[str] = []  # open BUY_TO_OPEN orders on other symbols (owner's; never cancelled)
+        self._hist_cache: tuple | None = None  # (day, interval) -> cached intraday bars
+        self._daily_gap: str | None = None
+        self._vol_gap: str | None = None
+        self._history_gap: str | None = None  # set per bar; blocks new entries
 
     # ------------------------------------------------------------ helpers
     def _fees(self, n: int) -> float:
@@ -596,6 +657,9 @@ class LiveBot:
                 self.log.warning("could not count today's entries (%s); assuming %d", e, self.cfg.risk.max_trades_per_day)
                 self.risk.s.entries_today = self.cfg.risk.max_trades_per_day
             self._adopt_positions(snap, now)
+            # An entry order left working by an earlier run would fill on top
+            # of what this run sizes: cancel it now (try_enter checks again).
+            self._cancel_entry_orders(now)
         for p in snap.positions:
             if p.quantity > 0 and p.underlying == self.symbol and p.expiration != today:
                 self.log.warning("open %s option %s does not expire today: no new entries while it is open",
@@ -608,9 +672,10 @@ class LiveBot:
                     f"account=...{snap.account_last3} type={snap.account_type}/{acct} "
                     f"cap={rc.max_capital_pct:.0%} settled={self.risk.s.settled_cash:.2f} "
                     f"equity_floor={self.risk.current_floor()} peak={self.risk.s.peak_equity:.2f} "
+                    f"floor_room={self.risk.floor_room()} other_holdings_at_risk={self.risk.other_value:.2f} "
                     f"entries_today={self.risk.s.entries_today} session={self.session_open:%H:%M}-"
                     f"{self.session_close:%H:%M} flatten={self.flatten_dt:%H:%M} last_entry={self.last_entry_dt:%H:%M}"))
-        for ln in describe_limits(self.cfg, snap, acct):
+        for ln in describe_limits(self.cfg, snap, acct, self.risk.s.peak_equity, self.risk):
             self.log.info(ln)
         return True
 
@@ -629,6 +694,7 @@ class LiveBot:
         longs = [p for p in snap.positions if p.quantity > 0]
         s.capital_in_use = sum(p.cost for p in longs)
         self.risk.positions_value = sum(abs(p.market_value) for p in longs)
+        self.risk.other_value = float(getattr(snap, "other_long_value", 0.0) or 0.0)
         # The floor rises with the account high, measured only when flat and
         # only from Schwab's real balances (never from dry-run fills).
         if not longs and self.risk.note_flat_equity(snap.equity):
@@ -703,10 +769,48 @@ class LiveBot:
         last = self.session_open + int((self.session_close - self.session_open - timedelta(seconds=1)) / iv) * iv
         return min(start, last)
 
-    def _daily(self, now: datetime, today_bars: pd.DataFrame) -> pd.DataFrame:
+    def _data_dir(self) -> Path:
+        from . import data as _data
+
+        return Path(self.live.data_dir) if self.live.data_dir else _data.DATA_DIR
+
+    def _load_cache(self, what: str):
+        """A local history cache, or None (logged) if it cannot be read."""
+        from . import data as _data
+
+        d = self._data_dir()
+        try:
+            if what == "daily":
+                return _data.load_daily(self.symbol, d)
+            if what == "vol":
+                name = self.live.vxn_symbol.lstrip("$") or "VXN"
+                return _data.load_vol_index(name, d)
+            n = int(what)
+            if n == 60 and (d / f"{self.symbol}_1h.csv.gz").exists():
+                return _data.load_intraday(self.symbol, "1h", d)
+            for b in (n, 5, 1):
+                if n % b == 0 and (d / f"{self.symbol}_{b}m.csv.gz").exists():
+                    df = _data.load_intraday(self.symbol, f"{b}m", d)
+                    return df if b == n else resample_bars(df, n)
+        except Exception as e:  # noqa: BLE001
+            self.log.error("history cache %s in %s unreadable: %s", what, d, e)
+        return None
+
+    def _daily_base(self, now: datetime) -> pd.DataFrame:
         if self._daily_cache is None or self._daily_cache[0] != self.day:
-            self._daily_cache = (self.day, self.broker.daily_bars(self.symbol, now, self.live.daily_days))
-        daily = self._daily_cache[1]
+            fresh = self.broker.daily_bars(self.symbol, now, self.live.daily_days)
+            self._daily_gap = None
+            if self.live.merge_history:
+                fresh, self._daily_gap = merge_history(self._load_cache("daily"), fresh, self.day)
+            self._daily_cache = (self.day, fresh)
+        return self._daily_cache[1]
+
+    def _sessions(self, now: datetime):
+        d = self._daily_base(now)
+        return None if d is None or d.empty else d.index
+
+    def _daily(self, now: datetime, today_bars: pd.DataFrame) -> pd.DataFrame:
+        daily = self._daily_base(now)
         today = pd.Timestamp(self.day)
         daily = daily[daily.index <= today]
         if today not in daily.index:
@@ -726,6 +830,13 @@ class LiveBot:
             v = None
             if self.live.vxn_symbol:
                 v = self.broker.vol_index_daily(self.live.vxn_symbol, now)
+                self._vol_gap = None
+                if self.live.merge_history:
+                    cache = self._load_cache("vol")
+                    fresh = None if v is None else v.dropna()
+                    if fresh is not None:
+                        fresh = fresh[fresh.index < pd.Timestamp(self.day)]
+                    v, self._vol_gap = merge_history(cache, fresh, self.day, self._sessions(now))
             self._vol_cache = (self.day, v)
         return self._vol_cache[1]
 
@@ -752,6 +863,17 @@ class LiveBot:
         raw, base = self.broker.intraday_bars(self.symbol, n, now, self.live.lookback_days())
         raw = raw[raw.index + pd.Timedelta(minutes=base) <= pd.Timestamp(now)]
         bars = raw if n == base else resample_bars(raw, n)
+        self._history_gap = None
+        if self.live.merge_history:
+            key = (self.day, n)
+            if self._hist_cache is None or self._hist_cache[0] != key:
+                self._hist_cache = (key, self._load_cache(str(n)))
+            bars, gap = merge_history(self._hist_cache[1], bars, self.day, self._sessions(now))
+            self._vol(now)
+            gaps = [g for g in (("intraday " + gap) if gap else None,
+                                ("daily " + self._daily_gap) if self._daily_gap else None,
+                                ("VXN " + self._vol_gap) if self._vol_gap else None) if g]
+            self._history_gap = "; ".join(gaps) or None
         bs = pd.Timestamp(bar_start)
         bars = bars[bars.index <= bs]
         bar_end = min(bar_start + timedelta(minutes=n), self.session_close)
@@ -788,6 +910,8 @@ class LiveBot:
             return
         self.last_bar_done = bar_start
         f, row, src = out
+        if self._history_gap:
+            self.journal.write("ERROR", reason=f"bar {bar_start:%H:%M}: {self._history_gap}; no new entries this bar")
         sig = row.get("signal", 0)
         signal = 0 if sig is None or pd.isna(sig) else int(sig)
         u_t, u_s = _num(row.get("u_target", NAN)), _num(row.get("u_stop", NAN))
@@ -812,7 +936,10 @@ class LiveBot:
             if reason:
                 self.close_position(reason)
         if signal != 0:
-            if self.pos is None:
+            if self.pos is None and self._history_gap:
+                self.journal.write("SKIP", side="CALL" if signal > 0 else "PUT",
+                                   reason="history incomplete (see ERROR); strategy may differ from the backtest")
+            elif self.pos is None:
                 bar_close = min(bar_start + timedelta(minutes=self.live.interval_min), self.session_close)
                 self.try_enter(signal, u_t, u_s, now, at=bar_close, size_frac=frac, strike_k=strike_k)
             else:
@@ -837,7 +964,14 @@ class LiveBot:
             self.log.info("DRY RUN (not sent): BUY_TO_OPEN %d %s LIMIT %.2f DAY", qty, symbol, limit)
             return qty, limit
         oid = self.broker.buy_to_open_limit(symbol, qty, limit)
-        st = self._finish(oid, self._wait(oid, self.live.entry_timeout_s), cancel=True)
+        try:
+            st = self._finish(oid, self._wait(oid, self.live.entry_timeout_s), cancel=True)
+        except BrokerError:
+            # Schwab accepted the order but we lost track of it: remember it
+            # so no new entry is sized until it is cancelled / finished.
+            if oid not in self._stray_orders:
+                self._stray_orders.append(oid)
+            raise
         return int(st.filled_qty), (st.avg_price or limit)
 
     def _sell(self, symbol: str, qty: int, limit: float | None, timeout: float) -> tuple[int, float]:
@@ -853,6 +987,49 @@ class LiveBot:
         st = self._finish(oid, self._wait(oid, timeout), cancel=True)
         px = st.avg_price if st.avg_price is not None else (limit if limit is not None else self._last_bid.get(symbol, 0.0))
         return int(st.filled_qty), px
+
+    def _open_orders(self, now: datetime) -> tuple[list[str], set[str]]:
+        """(ids of still-open BUY_TO_OPEN orders, ids of every still-open
+        order) from today's orders at Schwab. Raises if they cannot be read."""
+        buys, opened = [], set()
+        self._foreign_buys = []
+        for o in self.broker.orders_today(now) or []:
+            if str(o.get("status", "")).upper() in TERMINAL:
+                continue
+            oid = str(o.get("orderId"))
+            opened.add(oid)
+            legs = [leg for leg in o.get("orderLegCollection") or [] if leg.get("instruction") == "BUY_TO_OPEN"]
+            if not legs:
+                continue
+            ins = legs[0].get("instrument") or {}
+            und = ins.get("underlyingSymbol") or str(ins.get("symbol", ""))[:6].strip()
+            # The owner's own buy orders on other symbols are not cancelled,
+            # but they still block entries (they spend the same cash).
+            (buys if und == self.symbol else self._foreign_buys).append(oid)
+        return buys, opened
+
+    def _cancel_entry_orders(self, now: datetime) -> list[str] | None:
+        """Live: cancel every BUY_TO_OPEN still open at Schwab (tracked or not)
+        and every stray order. Strays Schwab shows as finished are forgotten.
+        Returns the ids that were still open, or None if orders could not be
+        read (callers must then assume something is open)."""
+        try:
+            buys, opened = self._open_orders(now)
+        except Exception as e:  # noqa: BLE001 - fail closed
+            self.log.warning("could not read today's orders at Schwab: %s", e)
+            buys, opened = None, None
+        if opened is not None:
+            self._stray_orders = [o for o in self._stray_orders if o in opened]
+        targets = list(dict.fromkeys((buys or []) + list(self._stray_orders)))
+        for oid in targets:
+            try:
+                self.broker.cancel(oid)
+                self.journal.write("CANCEL", detail=f"open order {oid} at Schwab (entry orders are never stacked)")
+            except BrokerError as e:
+                self.log.warning("cancel %s failed: %s", oid, e)
+        if buys is None:
+            return None
+        return targets + [o for o in getattr(self, "_foreign_buys", []) if o not in targets]
 
     def _option_bid(self, symbol: str) -> float | None:
         try:
@@ -882,6 +1059,15 @@ class LiveBot:
             self.journal.write("SKIP", side=side, reason=f"past last entry time {self.last_entry_dt:%H:%M}")
             return False
         self.sync(force=True)
+        if not self.dry_run:
+            # Never size a new bet while an earlier entry order may still fill:
+            # cancel it and skip this signal (fail closed if unreadable).
+            pending = self._cancel_entry_orders(now)
+            if pending is None or pending:
+                self.journal.write("SKIP", side=side, reason=(
+                    "could not read open orders at Schwab; no entry" if pending is None
+                    else f"BUY order(s) {', '.join(pending)} still open at Schwab ({self.symbol} ones cancelled); no new entry"))
+                return False
         ok, why = self.risk.can_open(t_rule)
         if not ok:
             self.journal.write("SKIP", side=side, reason=why, equity=self._equity())
@@ -1006,7 +1192,8 @@ class LiveBot:
             self.journal.write("ERROR", symbol=pos.symbol, qty=pos.qty, reason=f"{reason}: still open, will retry")
             return False
         pnl = pos.proceeds - pos.cost
-        self.risk.on_close(pos.cost, pos.proceeds, self.day, self._fees(pos.qty))
+        # exit fees were released in _record_sale for each contract sold
+        self.risk.on_close(pos.cost, pos.proceeds, self.day, 0.0)
         self._rt_local += 1
         self.pos = None
         self.journal.write("EXIT", symbol=pos.symbol, side="CALL" if pos.direction > 0 else "PUT", reason=reason,
@@ -1021,6 +1208,8 @@ class LiveBot:
         filled = min(filled, pos.qty)
         pos.proceeds += filled * px * 100 - self._fees(filled)
         pos.qty -= filled
+        s = self.risk.s
+        s.exit_fee_reserve = max(s.exit_fee_reserve - self._fees(filled), 0.0)
         self.journal.write("FILL", symbol=pos.symbol, side="SELL_TO_CLOSE", qty=filled, price=px)
 
     def flatten_all(self, reason: str) -> bool:
@@ -1028,12 +1217,7 @@ class LiveBot:
         the symbol). Returns True when flat."""
         self._stopping = True
         if not self.dry_run:
-            for oid in list(self._stray_orders):
-                try:
-                    if self.broker.cancel(oid):
-                        self._stray_orders.remove(oid)
-                except BrokerError:
-                    pass
+            self._cancel_entry_orders(self.clock())
         self.journal.write("FLATTEN", symbol=self.pos.symbol if self.pos else "", reason=reason)
         if self.pos is not None:
             self.close_position(reason, urgent=True)
