@@ -1,0 +1,4235 @@
+{
+ "strategy": "intraday_momentum",
+ "protocol": {
+  "train": [
+   "2024-01-04",
+   "2025-06-30"
+  ],
+  "test": [
+   "2025-07-01",
+   "2026-12-01"
+  ],
+  "full": [
+   "2024-01-04",
+   "2026-12-01"
+  ],
+  "check_5m": [
+   "2026-09-08",
+   "2026-12-01"
+  ],
+  "grid": {
+   "gap_mode": [
+    "any",
+    "fill",
+    "go"
+   ],
+   "min_rng_z": [
+    1.25,
+    1.5,
+    1.75,
+    2.0
+   ],
+   "early_min_z": [
+    0.25,
+    0.5
+   ],
+   "exit": [
+    "hold",
+    "sl50"
+   ]
+  },
+  "fixed": {
+   "early_start": 60,
+   "early_end": 60,
+   "ref": "open",
+   "vwap_filter": true,
+   "gap_min_z": 0.0,
+   "daily_filter": false,
+   "vix_min": 0.0,
+   "vix_max": 9.0,
+   "sides": 0,
+   "late_min_z": null,
+   "max_signals_per_day": 1,
+   "stop": "none",
+   "vwap_exit": false
+  },
+  "grid_size": 48,
+  "min_train_trades": 30,
+  "selection": "fixed-ticket TRAIN P&L excluding best trade, mean of IV x1.0/x0.7, plateau-smoothed over min_rng_z / early_min_z neighbours",
+  "exploration_runs_on_train": 27
+ },
+ "exploration_train": [
+  {
+   "variant": "Gao: move from prior close >=0.5, no range filter, hold",
+   "trades": 128,
+   "iv1.0_pnl": -5063.08,
+   "iv0.7_pnl": 3286.92,
+   "iv1.0_pnl_ex_best": -8536.72,
+   "iv0.7_pnl_ex_best": -462.72,
+   "iv1.0_mean_ret_on_premium": -0.158,
+   "iv0.7_mean_ret_on_premium": 0.102,
+   "score": -4499.72
+  },
+  {
+   "variant": "Gao: move from prior close >=0.5, trail 100/50",
+   "trades": 128,
+   "iv1.0_pnl": -5064.08,
+   "iv0.7_pnl": 2576.92,
+   "iv1.0_pnl_ex_best": -8537.72,
+   "iv0.7_pnl_ex_best": -1172.72,
+   "iv1.0_mean_ret_on_premium": -0.158,
+   "iv0.7_mean_ret_on_premium": 0.065,
+   "score": -4855.22
+  },
+  {
+   "variant": "move from prior close >=0.5, range >=1.5",
+   "trades": 77,
+   "iv1.0_pnl": -1175.72,
+   "iv0.7_pnl": 4136.28,
+   "iv1.0_pnl_ex_best": -4649.36,
+   "iv0.7_pnl_ex_best": 386.64,
+   "iv1.0_mean_ret_on_premium": -0.064,
+   "iv0.7_mean_ret_on_premium": 0.208,
+   "score": -2131.36
+  },
+  {
+   "variant": "move from open >=0.3, no range filter",
+   "trades": 163,
+   "iv1.0_pnl": -6544.68,
+   "iv0.7_pnl": 3635.32,
+   "iv1.0_pnl_ex_best": -10018.32,
+   "iv0.7_pnl_ex_best": -114.32,
+   "iv1.0_mean_ret_on_premium": -0.173,
+   "iv0.7_mean_ret_on_premium": 0.097,
+   "score": -5066.32
+  },
+  {
+   "variant": "move from open >=0.3, range >=1.5 (base)",
+   "trades": 118,
+   "iv1.0_pnl": -2311.48,
+   "iv0.7_pnl": 5152.52,
+   "iv1.0_pnl_ex_best": -5785.12,
+   "iv0.7_pnl_ex_best": 1402.88,
+   "iv1.0_mean_ret_on_premium": -0.095,
+   "iv0.7_mean_ret_on_premium": 0.193,
+   "score": -2191.12
+  },
+  {
+   "variant": "base, check 10:30..12:30 (2 signals max)",
+   "trades": 156,
+   "iv1.0_pnl": -4080.16,
+   "iv0.7_pnl": 5611.84,
+   "iv1.0_pnl_ex_best": -7553.8,
+   "iv0.7_pnl_ex_best": 1862.2,
+   "iv1.0_mean_ret_on_premium": -0.122,
+   "iv0.7_mean_ret_on_premium": 0.151,
+   "score": -2845.8
+  },
+  {
+   "variant": "base, no VWAP filter",
+   "trades": 122,
+   "iv1.0_pnl": -1811.92,
+   "iv0.7_pnl": 5926.08,
+   "iv1.0_pnl_ex_best": -5285.56,
+   "iv0.7_pnl_ex_best": 2176.44,
+   "iv1.0_mean_ret_on_premium": -0.079,
+   "iv0.7_mean_ret_on_premium": 0.221,
+   "score": -1554.56
+  },
+  {
+   "variant": "base, daily trend filter",
+   "trades": 69,
+   "iv1.0_pnl": -2472.84,
+   "iv0.7_pnl": 1878.16,
+   "iv1.0_pnl_ex_best": -3347.48,
+   "iv0.7_pnl_ex_best": 929.52,
+   "iv1.0_mean_ret_on_premium": -0.158,
+   "iv0.7_mean_ret_on_premium": 0.155,
+   "score": -1208.98
+  },
+  {
+   "variant": "base, calls only",
+   "trades": 54,
+   "iv1.0_pnl": -1687.44,
+   "iv0.7_pnl": 1615.56,
+   "iv1.0_pnl_ex_best": -5161.08,
+   "iv0.7_pnl_ex_best": -2134.08,
+   "iv1.0_mean_ret_on_premium": -0.163,
+   "iv0.7_mean_ret_on_premium": 0.047,
+   "score": -3647.58
+  },
+  {
+   "variant": "base, puts only",
+   "trades": 64,
+   "iv1.0_pnl": -674.04,
+   "iv0.7_pnl": 3536.96,
+   "iv1.0_pnl_ex_best": -1548.68,
+   "iv0.7_pnl_ex_best": 2588.32,
+   "iv1.0_mean_ret_on_premium": -0.037,
+   "iv0.7_mean_ret_on_premium": 0.315,
+   "score": 519.82
+  },
+  {
+   "variant": "base, VXN <= 22",
+   "trades": 79,
+   "iv1.0_pnl": -2364.44,
+   "iv0.7_pnl": 1978.56,
+   "iv1.0_pnl_ex_best": -3135.08,
+   "iv0.7_pnl_ex_best": 1128.92,
+   "iv1.0_mean_ret_on_premium": -0.141,
+   "iv0.7_mean_ret_on_premium": 0.156,
+   "score": -1003.08
+  },
+  {
+   "variant": "base, VXN > 22",
+   "trades": 39,
+   "iv1.0_pnl": 52.96,
+   "iv0.7_pnl": 3173.96,
+   "iv1.0_pnl_ex_best": -3420.68,
+   "iv0.7_pnl_ex_best": -575.68,
+   "iv1.0_mean_ret_on_premium": -0.0,
+   "iv0.7_mean_ret_on_premium": 0.267,
+   "score": -1998.18
+  },
+  {
+   "variant": "base, gap fill, |gap| >= 0.25",
+   "trades": 38,
+   "iv1.0_pnl": -1677.68,
+   "iv0.7_pnl": 512.32,
+   "iv1.0_pnl_ex_best": -2448.32,
+   "iv0.7_pnl_ex_best": -337.32,
+   "iv1.0_mean_ret_on_premium": -0.2,
+   "iv0.7_mean_ret_on_premium": 0.092,
+   "score": -1392.82
+  },
+  {
+   "variant": "base, gap and go, |gap| >= 0.25",
+   "trades": 37,
+   "iv1.0_pnl": -2185.32,
+   "iv0.7_pnl": 352.68,
+   "iv1.0_pnl_ex_best": -2632.96,
+   "iv0.7_pnl_ex_best": -203.96,
+   "iv1.0_mean_ret_on_premium": -0.197,
+   "iv0.7_mean_ret_on_premium": 0.076,
+   "score": -1418.46
+  },
+  {
+   "variant": "base, -35% option stop",
+   "trades": 118,
+   "iv1.0_pnl": -832.48,
+   "iv0.7_pnl": 1595.52,
+   "iv1.0_pnl_ex_best": -1707.12,
+   "iv0.7_pnl_ex_best": 646.88,
+   "iv1.0_mean_ret_on_premium": -0.019,
+   "iv0.7_mean_ret_on_premium": 0.087,
+   "score": -530.12
+  },
+  {
+   "variant": "base, +100% take profit",
+   "trades": 118,
+   "iv1.0_pnl": -6090.48,
+   "iv0.7_pnl": -1022.48,
+   "iv1.0_pnl_ex_best": -6385.12,
+   "iv0.7_pnl_ex_best": -1315.12,
+   "iv1.0_mean_ret_on_premium": -0.218,
+   "iv0.7_mean_ret_on_premium": -0.039,
+   "score": -3850.12
+  },
+  {
+   "variant": "base, trail 50/30",
+   "trades": 118,
+   "iv1.0_pnl": -4349.48,
+   "iv0.7_pnl": 1279.52,
+   "iv1.0_pnl_ex_best": -6067.12,
+   "iv0.7_pnl_ex_best": -667.12,
+   "iv1.0_mean_ret_on_premium": -0.171,
+   "iv0.7_mean_ret_on_premium": 0.03,
+   "score": -3367.12
+  },
+  {
+   "variant": "base, trail 100/50",
+   "trades": 118,
+   "iv1.0_pnl": -1806.48,
+   "iv0.7_pnl": 3249.52,
+   "iv1.0_pnl_ex_best": -5280.12,
+   "iv0.7_pnl_ex_best": -500.12,
+   "iv1.0_mean_ret_on_premium": -0.076,
+   "iv0.7_mean_ret_on_premium": 0.099,
+   "score": -2890.12
+  },
+  {
+   "variant": "base, VWAP-cross exit",
+   "trades": 118,
+   "iv1.0_pnl": -3508.48,
+   "iv0.7_pnl": 1426.52,
+   "iv1.0_pnl_ex_best": -4383.12,
+   "iv0.7_pnl_ex_best": 477.88,
+   "iv1.0_mean_ret_on_premium": -0.119,
+   "iv0.7_mean_ret_on_premium": 0.086,
+   "score": -1952.62
+  },
+  {
+   "variant": "base, stop at today's open",
+   "trades": 118,
+   "iv1.0_pnl": -1403.48,
+   "iv0.7_pnl": 4928.52,
+   "iv1.0_pnl_ex_best": -4877.12,
+   "iv0.7_pnl_ex_best": 1178.88,
+   "iv1.0_mean_ret_on_premium": -0.06,
+   "iv0.7_mean_ret_on_premium": 0.185,
+   "score": -1849.12
+  },
+  {
+   "variant": "base, cheap tier first (4 x $0.50-0.75)",
+   "trades": 118,
+   "iv1.0_pnl": -3925.4,
+   "iv0.7_pnl": 15760.4,
+   "iv1.0_pnl_ex_best": -15479.96,
+   "iv0.7_pnl_ex_best": 2593.84,
+   "iv1.0_mean_ret_on_premium": -0.14,
+   "iv0.7_mean_ret_on_premium": 0.559,
+   "score": -6443.06
+  },
+  {
+   "variant": "base, mid tier first (2 x $1.01-1.25)",
+   "trades": 118,
+   "iv1.0_pnl": -4875.36,
+   "iv0.7_pnl": 9302.28,
+   "iv1.0_pnl_ex_best": -11140.64,
+   "iv0.7_pnl_ex_best": 2407.0,
+   "iv1.0_mean_ret_on_premium": -0.174,
+   "iv0.7_mean_ret_on_premium": 0.386,
+   "score": -4366.82
+  },
+  {
+   "variant": "power hour only: prior close->14:30 >=0.0, enter 14:30",
+   "trades": 285,
+   "iv1.0_pnl": -9877.6,
+   "iv0.7_pnl": -4066.6,
+   "iv1.0_pnl_ex_best": -10603.24,
+   "iv0.7_pnl_ex_best": -4857.24,
+   "iv1.0_mean_ret_on_premium": -0.186,
+   "iv0.7_mean_ret_on_premium": -0.071,
+   "score": -7730.24
+  },
+  {
+   "variant": "power hour only: prior close->14:30 >=0.5, enter 14:30",
+   "trades": 168,
+   "iv1.0_pnl": -4697.48,
+   "iv0.7_pnl": -1123.48,
+   "iv1.0_pnl_ex_best": -5423.12,
+   "iv0.7_pnl_ex_best": -1914.12,
+   "iv1.0_mean_ret_on_premium": -0.146,
+   "iv0.7_mean_ret_on_premium": -0.033,
+   "score": -3668.62
+  },
+  {
+   "variant": "power hour only: prior close->14:30 >=1.0, enter 14:30",
+   "trades": 82,
+   "iv1.0_pnl": -3293.52,
+   "iv0.7_pnl": -1784.52,
+   "iv1.0_pnl_ex_best": -3668.16,
+   "iv0.7_pnl_ex_best": -2229.16,
+   "iv1.0_mean_ret_on_premium": -0.222,
+   "iv0.7_mean_ret_on_premium": -0.104,
+   "score": -2948.66
+  },
+  {
+   "variant": "power hour only: prior close->13:30 >=0.5, enter 13:30",
+   "trades": 147,
+   "iv1.0_pnl": -6038.92,
+   "iv0.7_pnl": -578.92,
+   "iv1.0_pnl_ex_best": -7524.56,
+   "iv0.7_pnl_ex_best": -2148.56,
+   "iv1.0_mean_ret_on_premium": -0.23,
+   "iv0.7_mean_ret_on_premium": -0.016,
+   "score": -4836.56
+  },
+  {
+   "variant": "base + power hour >=1.0",
+   "trades": 165,
+   "iv1.0_pnl": -4606.4,
+   "iv0.7_pnl": 3712.6,
+   "iv1.0_pnl_ex_best": -8080.04,
+   "iv0.7_pnl_ex_best": -37.04,
+   "iv1.0_mean_ret_on_premium": -0.143,
+   "iv0.7_mean_ret_on_premium": 0.093,
+   "score": -4058.54
+  }
+ ],
+ "grid_train": [
+  {
+   "tag": "gap=go|rng1.75|z0.5|sl50",
+   "n": 32,
+   "score": -170.66,
+   "plateau": -390.58,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -30.0,
+    "max_drawdown_pct": -69.8,
+    "trades": 32,
+    "final_equity": 665.48
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 32.8,
+    "max_drawdown_pct": -38.6,
+    "trades": 32,
+    "final_equity": 2594.48
+   },
+   "fixed_iv1.0": {
+    "n": 32,
+    "pnl_total": -431.52,
+    "pnl_ex_best_trade": -879.16,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -97.36,
+    "win_rate": 0.281,
+    "calls": 11,
+    "puts": 21,
+    "avg_entry_px": 2.38,
+    "mean_return_on_premium": -0.02
+   },
+   "fixed_iv0.7": {
+    "n": 32,
+    "pnl_total": 1094.48,
+    "pnl_ex_best_trade": 537.84,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -86.36,
+    "win_rate": 0.375,
+    "calls": 11,
+    "puts": 21,
+    "avg_entry_px": 1.89,
+    "mean_return_on_premium": 0.202
+   }
+  },
+  {
+   "tag": "gap=fill|rng2.0|z0.25|hold",
+   "n": 32,
+   "score": -224.16,
+   "plateau": -485.04,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": 147.2,
+    "max_drawdown_pct": -76.2,
+    "trades": 32,
+    "final_equity": 3018.48
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 150.3,
+    "max_drawdown_pct": -59.3,
+    "trades": 32,
+    "final_equity": 5725.12
+   },
+   "fixed_iv1.0": {
+    "n": 32,
+    "pnl_total": 2306.48,
+    "pnl_ex_best_trade": -1167.16,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -130.86,
+    "win_rate": 0.312,
+    "calls": 15,
+    "puts": 17,
+    "avg_entry_px": 2.38,
+    "mean_return_on_premium": 0.224
+   },
+   "fixed_iv0.7": {
+    "n": 32,
+    "pnl_total": 4468.48,
+    "pnl_ex_best_trade": 718.84,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -82.86,
+    "win_rate": 0.406,
+    "calls": 15,
+    "puts": 17,
+    "avg_entry_px": 1.92,
+    "mean_return_on_premium": 0.54
+   }
+  },
+  {
+   "tag": "gap=fill|rng1.75|z0.25|hold",
+   "n": 45,
+   "score": -651.34,
+   "plateau": -583.7,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -42.6,
+    "max_drawdown_pct": -85.2,
+    "trades": 24,
+    "final_equity": 222.36
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 278.5,
+    "max_drawdown_pct": -66.9,
+    "trades": 45,
+    "final_equity": 5544.8
+   },
+   "fixed_iv1.0": {
+    "n": 45,
+    "pnl_total": 1486.8,
+    "pnl_ex_best_trade": -1986.84,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -145.36,
+    "win_rate": 0.311,
+    "calls": 18,
+    "puts": 27,
+    "avg_entry_px": 2.34,
+    "mean_return_on_premium": 0.097
+   },
+   "fixed_iv0.7": {
+    "n": 45,
+    "pnl_total": 4433.8,
+    "pnl_ex_best_trade": 684.16,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -96.36,
+    "win_rate": 0.378,
+    "calls": 18,
+    "puts": 27,
+    "avg_entry_px": 1.87,
+    "mean_return_on_premium": 0.4
+   }
+  },
+  {
+   "tag": "gap=go|rng1.75|z0.25|sl50",
+   "n": 49,
+   "score": -414.78,
+   "plateau": -673.15,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -36.5,
+    "max_drawdown_pct": -78.6,
+    "trades": 49,
+    "final_equity": 463.36
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 43.7,
+    "max_drawdown_pct": -28.7,
+    "trades": 49,
+    "final_equity": 2698.36
+   },
+   "fixed_iv1.0": {
+    "n": 49,
+    "pnl_total": -1046.64,
+    "pnl_ex_best_trade": -1494.28,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -97.36,
+    "win_rate": 0.306,
+    "calls": 19,
+    "puts": 30,
+    "avg_entry_px": 2.34,
+    "mean_return_on_premium": -0.047
+   },
+   "fixed_iv0.7": {
+    "n": 49,
+    "pnl_total": 1221.36,
+    "pnl_ex_best_trade": 664.72,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -84.36,
+    "win_rate": 0.367,
+    "calls": 19,
+    "puts": 30,
+    "avg_entry_px": 1.89,
+    "mean_return_on_premium": 0.162
+   }
+  },
+  {
+   "tag": "gap=fill|rng1.5|z0.25|hold",
+   "n": 59,
+   "score": -350.38,
+   "plateau": -738.23,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -41.9,
+    "max_drawdown_pct": -84.8,
+    "trades": 36,
+    "final_equity": 245.04
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 130.0,
+    "max_drawdown_pct": -77.0,
+    "trades": 59,
+    "final_equity": 6622.76
+   },
+   "fixed_iv1.0": {
+    "n": 59,
+    "pnl_total": 1390.76,
+    "pnl_ex_best_trade": -2082.88,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -142.36,
+    "win_rate": 0.322,
+    "calls": 24,
+    "puts": 35,
+    "avg_entry_px": 2.3,
+    "mean_return_on_premium": 0.061
+   },
+   "fixed_iv0.7": {
+    "n": 59,
+    "pnl_total": 5131.76,
+    "pnl_ex_best_trade": 1382.12,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -96.36,
+    "win_rate": 0.373,
+    "calls": 24,
+    "puts": 35,
+    "avg_entry_px": 1.84,
+    "mean_return_on_premium": 0.374
+   }
+  },
+  {
+   "tag": "gap=fill|rng1.5|z0.25|sl50",
+   "n": 59,
+   "score": -517.88,
+   "plateau": -757.23,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -55.5,
+    "max_drawdown_pct": -88.5,
+    "trades": 57,
+    "final_equity": 254.48
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 42.0,
+    "max_drawdown_pct": -54.1,
+    "trades": 59,
+    "final_equity": 3012.04
+   },
+   "fixed_iv1.0": {
+    "n": 59,
+    "pnl_total": -554.24,
+    "pnl_ex_best_trade": -1428.88,
+    "best_trade_pnl": 874.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -98.36,
+    "win_rate": 0.254,
+    "calls": 24,
+    "puts": 35,
+    "avg_entry_px": 2.3,
+    "mean_return_on_premium": -0.053
+   },
+   "fixed_iv0.7": {
+    "n": 59,
+    "pnl_total": 1341.76,
+    "pnl_ex_best_trade": 393.12,
+    "best_trade_pnl": 948.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -85.36,
+    "win_rate": 0.271,
+    "calls": 24,
+    "puts": 35,
+    "avg_entry_px": 1.84,
+    "mean_return_on_premium": 0.141
+   }
+  },
+  {
+   "tag": "gap=fill|rng2.0|z0.25|sl50",
+   "n": 32,
+   "score": -509.66,
+   "plateau": -765.04,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -20.0,
+    "max_drawdown_pct": -51.6,
+    "trades": 32,
+    "final_equity": 903.48
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 27.7,
+    "max_drawdown_pct": -44.0,
+    "trades": 32,
+    "final_equity": 2409.48
+   },
+   "fixed_iv1.0": {
+    "n": 32,
+    "pnl_total": -206.52,
+    "pnl_ex_best_trade": -1081.16,
+    "best_trade_pnl": 874.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -96.86,
+    "win_rate": 0.25,
+    "calls": 15,
+    "puts": 17,
+    "avg_entry_px": 2.38,
+    "mean_return_on_premium": -0.039
+   },
+   "fixed_iv0.7": {
+    "n": 32,
+    "pnl_total": 1010.48,
+    "pnl_ex_best_trade": 61.84,
+    "best_trade_pnl": 948.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -89.36,
+    "win_rate": 0.312,
+    "calls": 15,
+    "puts": 17,
+    "avg_entry_px": 1.92,
+    "mean_return_on_premium": 0.196
+   }
+  },
+  {
+   "tag": "gap=fill|rng1.75|z0.25|sl50",
+   "n": 45,
+   "score": -866.34,
+   "plateau": -768.95,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -59.8,
+    "max_drawdown_pct": -84.8,
+    "trades": 35,
+    "final_equity": 242.4
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 30.5,
+    "max_drawdown_pct": -59.0,
+    "trades": 45,
+    "final_equity": 2416.44
+   },
+   "fixed_iv1.0": {
+    "n": 45,
+    "pnl_total": -780.2,
+    "pnl_ex_best_trade": -1654.84,
+    "best_trade_pnl": 874.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -98.36,
+    "win_rate": 0.244,
+    "calls": 18,
+    "puts": 27,
+    "avg_entry_px": 2.34,
+    "mean_return_on_premium": -0.088
+   },
+   "fixed_iv0.7": {
+    "n": 45,
+    "pnl_total": 870.8,
+    "pnl_ex_best_trade": -77.84,
+    "best_trade_pnl": 948.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -88.36,
+    "win_rate": 0.289,
+    "calls": 18,
+    "puts": 27,
+    "avg_entry_px": 1.87,
+    "mean_return_on_premium": 0.131
+   }
+  },
+  {
+   "tag": "gap=any|rng1.75|z0.5|sl50",
+   "n": 65,
+   "score": -571.04,
+   "plateau": -829.84,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -57.0,
+    "max_drawdown_pct": -86.1,
+    "trades": 41,
+    "final_equity": 231.24
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 45.6,
+    "max_drawdown_pct": -45.9,
+    "trades": 65,
+    "final_equity": 3126.6
+   },
+   "fixed_iv1.0": {
+    "n": 65,
+    "pnl_total": -1148.4,
+    "pnl_ex_best_trade": -1919.04,
+    "best_trade_pnl": 770.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -98.36,
+    "win_rate": 0.277,
+    "calls": 25,
+    "puts": 40,
+    "avg_entry_px": 2.37,
+    "mean_return_on_premium": -0.059
+   },
+   "fixed_iv0.7": {
+    "n": 65,
+    "pnl_total": 1626.6,
+    "pnl_ex_best_trade": 776.96,
+    "best_trade_pnl": 849.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -88.36,
+    "win_rate": 0.338,
+    "calls": 25,
+    "puts": 40,
+    "avg_entry_px": 1.89,
+    "mean_return_on_premium": 0.161
+   }
+  },
+  {
+   "tag": "gap=any|rng2.0|z0.25|sl50",
+   "n": 61,
+   "score": -765.6,
+   "plateau": -851.95,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -54.0,
+    "max_drawdown_pct": -87.1,
+    "trades": 48,
+    "final_equity": 244.72
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 45.0,
+    "max_drawdown_pct": -35.3,
+    "trades": 61,
+    "final_equity": 2875.04
+   },
+   "fixed_iv1.0": {
+    "n": 61,
+    "pnl_total": -1082.96,
+    "pnl_ex_best_trade": -1957.6,
+    "best_trade_pnl": 874.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -99.36,
+    "win_rate": 0.262,
+    "calls": 23,
+    "puts": 38,
+    "avg_entry_px": 2.38,
+    "mean_return_on_premium": -0.059
+   },
+   "fixed_iv0.7": {
+    "n": 61,
+    "pnl_total": 1375.04,
+    "pnl_ex_best_trade": 426.4,
+    "best_trade_pnl": 948.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -89.36,
+    "win_rate": 0.328,
+    "calls": 23,
+    "puts": 38,
+    "avg_entry_px": 1.89,
+    "mean_return_on_premium": 0.153
+   }
+  },
+  {
+   "tag": "gap=any|rng1.75|z0.25|sl50",
+   "n": 95,
+   "score": -694.34,
+   "plateau": -871.3,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -56.7,
+    "max_drawdown_pct": -88.2,
+    "trades": 61,
+    "final_equity": 229.04
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 61.5,
+    "max_drawdown_pct": -35.9,
+    "trades": 95,
+    "final_equity": 3688.8
+   },
+   "fixed_iv1.0": {
+    "n": 95,
+    "pnl_total": -1777.2,
+    "pnl_ex_best_trade": -2651.84,
+    "best_trade_pnl": 874.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -97.36,
+    "win_rate": 0.284,
+    "calls": 37,
+    "puts": 58,
+    "avg_entry_px": 2.34,
+    "mean_return_on_premium": -0.063
+   },
+   "fixed_iv0.7": {
+    "n": 95,
+    "pnl_total": 2211.8,
+    "pnl_ex_best_trade": 1263.16,
+    "best_trade_pnl": 948.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -87.36,
+    "win_rate": 0.337,
+    "calls": 37,
+    "puts": 58,
+    "avg_entry_px": 1.88,
+    "mean_return_on_premium": 0.154
+   }
+  },
+  {
+   "tag": "gap=go|rng1.5|z0.5|sl50",
+   "n": 39,
+   "score": -822.18,
+   "plateau": -873.43,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -55.5,
+    "max_drawdown_pct": -86.5,
+    "trades": 38,
+    "final_equity": 264.32
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 16.4,
+    "max_drawdown_pct": -53.1,
+    "trades": 39,
+    "final_equity": 2020.96
+   },
+   "fixed_iv1.0": {
+    "n": 39,
+    "pnl_total": -1161.04,
+    "pnl_ex_best_trade": -1608.68,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -99.36,
+    "win_rate": 0.231,
+    "calls": 17,
+    "puts": 22,
+    "avg_entry_px": 2.35,
+    "mean_return_on_premium": -0.1
+   },
+   "fixed_iv0.7": {
+    "n": 39,
+    "pnl_total": 520.96,
+    "pnl_ex_best_trade": -35.68,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -88.36,
+    "win_rate": 0.308,
+    "calls": 17,
+    "puts": 22,
+    "avg_entry_px": 1.88,
+    "mean_return_on_premium": 0.088
+   }
+  },
+  {
+   "tag": "gap=any|rng2.0|z0.5|sl50",
+   "n": 49,
+   "score": -1182.28,
+   "plateau": -925.3,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -58.9,
+    "max_drawdown_pct": -83.1,
+    "trades": 35,
+    "final_equity": 253.4
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 14.8,
+    "max_drawdown_pct": -43.0,
+    "trades": 49,
+    "final_equity": 1977.0
+   },
+   "fixed_iv1.0": {
+    "n": 49,
+    "pnl_total": -1316.64,
+    "pnl_ex_best_trade": -2087.28,
+    "best_trade_pnl": 770.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -98.36,
+    "win_rate": 0.265,
+    "calls": 18,
+    "puts": 31,
+    "avg_entry_px": 2.38,
+    "mean_return_on_premium": -0.101
+   },
+   "fixed_iv0.7": {
+    "n": 49,
+    "pnl_total": 572.36,
+    "pnl_ex_best_trade": -277.28,
+    "best_trade_pnl": 849.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -90.36,
+    "win_rate": 0.327,
+    "calls": 18,
+    "puts": 31,
+    "avg_entry_px": 1.91,
+    "mean_return_on_premium": 0.091
+   }
+  },
+  {
+   "tag": "gap=fill|rng1.75|z0.5|hold",
+   "n": 32,
+   "score": -973.66,
+   "plateau": -945.78,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -41.6,
+    "max_drawdown_pct": -83.3,
+    "trades": 14,
+    "final_equity": 250.96
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": -45.1,
+    "max_drawdown_pct": -83.2,
+    "trades": 17,
+    "final_equity": 251.52
+   },
+   "fixed_iv1.0": {
+    "n": 32,
+    "pnl_total": 1568.48,
+    "pnl_ex_best_trade": -1905.16,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -147.36,
+    "win_rate": 0.312,
+    "calls": 14,
+    "puts": 18,
+    "avg_entry_px": 2.35,
+    "mean_return_on_premium": 0.134
+   },
+   "fixed_iv0.7": {
+    "n": 32,
+    "pnl_total": 3707.48,
+    "pnl_ex_best_trade": -42.16,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -105.86,
+    "win_rate": 0.375,
+    "calls": 14,
+    "puts": 18,
+    "avg_entry_px": 1.9,
+    "mean_return_on_premium": 0.415
+   }
+  },
+  {
+   "tag": "gap=fill|rng1.25|z0.25|sl50",
+   "n": 83,
+   "score": -969.52,
+   "plateau": -959.75,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -59.8,
+    "max_drawdown_pct": -89.6,
+    "trades": 63,
+    "final_equity": 240.32
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 43.9,
+    "max_drawdown_pct": -61.2,
+    "trades": 83,
+    "final_equity": 2802.76
+   },
+   "fixed_iv1.0": {
+    "n": 83,
+    "pnl_total": -1399.88,
+    "pnl_ex_best_trade": -2274.52,
+    "best_trade_pnl": 874.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -103.36,
+    "win_rate": 0.229,
+    "calls": 36,
+    "puts": 47,
+    "avg_entry_px": 2.32,
+    "mean_return_on_premium": -0.083
+   },
+   "fixed_iv0.7": {
+    "n": 83,
+    "pnl_total": 1284.12,
+    "pnl_ex_best_trade": 335.48,
+    "best_trade_pnl": 948.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -87.36,
+    "win_rate": 0.241,
+    "calls": 36,
+    "puts": 47,
+    "avg_entry_px": 1.85,
+    "mean_return_on_premium": 0.101
+   }
+  },
+  {
+   "tag": "gap=fill|rng1.75|z0.5|sl50",
+   "n": 32,
+   "score": -987.16,
+   "plateau": -1026.03,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -57.5,
+    "max_drawdown_pct": -82.9,
+    "trades": 24,
+    "final_equity": 256.36
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 30.8,
+    "max_drawdown_pct": -50.5,
+    "trades": 32,
+    "final_equity": 1736.48
+   },
+   "fixed_iv1.0": {
+    "n": 32,
+    "pnl_total": -766.52,
+    "pnl_ex_best_trade": -1537.16,
+    "best_trade_pnl": 770.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -102.86,
+    "win_rate": 0.25,
+    "calls": 14,
+    "puts": 18,
+    "avg_entry_px": 2.35,
+    "mean_return_on_premium": -0.105
+   },
+   "fixed_iv0.7": {
+    "n": 32,
+    "pnl_total": 412.48,
+    "pnl_ex_best_trade": -437.16,
+    "best_trade_pnl": 849.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -88.86,
+    "win_rate": 0.281,
+    "calls": 14,
+    "puts": 18,
+    "avg_entry_px": 1.9,
+    "mean_return_on_premium": 0.101
+   }
+  },
+  {
+   "tag": "gap=fill|rng1.5|z0.5|sl50",
+   "n": 34,
+   "score": -1153.88,
+   "plateau": -1058.13,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -55.6,
+    "max_drawdown_pct": -82.8,
+    "trades": 24,
+    "final_equity": 257.36
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 35.8,
+    "max_drawdown_pct": -58.8,
+    "trades": 34,
+    "final_equity": 1611.76
+   },
+   "fixed_iv1.0": {
+    "n": 34,
+    "pnl_total": -934.24,
+    "pnl_ex_best_trade": -1704.88,
+    "best_trade_pnl": 770.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -98.86,
+    "win_rate": 0.235,
+    "calls": 15,
+    "puts": 19,
+    "avg_entry_px": 2.31,
+    "mean_return_on_premium": -0.128
+   },
+   "fixed_iv0.7": {
+    "n": 34,
+    "pnl_total": 246.76,
+    "pnl_ex_best_trade": -602.88,
+    "best_trade_pnl": 849.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -88.36,
+    "win_rate": 0.265,
+    "calls": 15,
+    "puts": 19,
+    "avg_entry_px": 1.89,
+    "mean_return_on_premium": 0.066
+   }
+  },
+  {
+   "tag": "gap=go|rng1.75|z0.5|hold",
+   "n": 32,
+   "score": -771.66,
+   "plateau": -1131.0,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -60.2,
+    "max_drawdown_pct": -87.7,
+    "trades": 25,
+    "final_equity": 237.0
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 24.3,
+    "max_drawdown_pct": -54.0,
+    "trades": 32,
+    "final_equity": 2280.48
+   },
+   "fixed_iv1.0": {
+    "n": 32,
+    "pnl_total": -1319.52,
+    "pnl_ex_best_trade": -1767.16,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -113.86,
+    "win_rate": 0.312,
+    "calls": 11,
+    "puts": 21,
+    "avg_entry_px": 2.37,
+    "mean_return_on_premium": -0.153
+   },
+   "fixed_iv0.7": {
+    "n": 32,
+    "pnl_total": 780.48,
+    "pnl_ex_best_trade": 223.84,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -39.36,
+    "win_rate": 0.438,
+    "calls": 11,
+    "puts": 21,
+    "avg_entry_px": 1.89,
+    "mean_return_on_premium": 0.145
+   }
+  },
+  {
+   "tag": "gap=fill|rng1.5|z0.5|hold",
+   "n": 34,
+   "score": -1261.88,
+   "plateau": -1132.05,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -42.1,
+    "max_drawdown_pct": -84.3,
+    "trades": 14,
+    "final_equity": 235.96
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": -45.7,
+    "max_drawdown_pct": -84.1,
+    "trades": 17,
+    "final_equity": 238.52
+   },
+   "fixed_iv1.0": {
+    "n": 34,
+    "pnl_total": 1261.76,
+    "pnl_ex_best_trade": -2211.88,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -147.36,
+    "win_rate": 0.294,
+    "calls": 15,
+    "puts": 19,
+    "avg_entry_px": 2.31,
+    "mean_return_on_premium": 0.072
+   },
+   "fixed_iv0.7": {
+    "n": 34,
+    "pnl_total": 3437.76,
+    "pnl_ex_best_trade": -311.88,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -112.36,
+    "win_rate": 0.353,
+    "calls": 15,
+    "puts": 19,
+    "avg_entry_px": 1.89,
+    "mean_return_on_premium": 0.342
+   }
+  },
+  {
+   "tag": "gap=go|rng1.25|z0.5|sl50",
+   "n": 39,
+   "score": -822.18,
+   "plateau": -1185.82,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -55.5,
+    "max_drawdown_pct": -86.5,
+    "trades": 38,
+    "final_equity": 264.32
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 16.4,
+    "max_drawdown_pct": -53.1,
+    "trades": 39,
+    "final_equity": 2020.96
+   },
+   "fixed_iv1.0": {
+    "n": 39,
+    "pnl_total": -1161.04,
+    "pnl_ex_best_trade": -1608.68,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -99.36,
+    "win_rate": 0.231,
+    "calls": 17,
+    "puts": 22,
+    "avg_entry_px": 2.35,
+    "mean_return_on_premium": -0.1
+   },
+   "fixed_iv0.7": {
+    "n": 39,
+    "pnl_total": 520.96,
+    "pnl_ex_best_trade": -35.68,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -88.36,
+    "win_rate": 0.308,
+    "calls": 17,
+    "puts": 22,
+    "avg_entry_px": 1.88,
+    "mean_return_on_premium": 0.088
+   }
+  },
+  {
+   "tag": "gap=fill|rng1.25|z0.5|sl50",
+   "n": 36,
+   "score": -1382.1,
+   "plateau": -1221.9,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -58.1,
+    "max_drawdown_pct": -84.3,
+    "trades": 25,
+    "final_equity": 236.0
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 24.8,
+    "max_drawdown_pct": -58.8,
+    "trades": 36,
+    "final_equity": 1454.04
+   },
+   "fixed_iv1.0": {
+    "n": 36,
+    "pnl_total": -1189.96,
+    "pnl_ex_best_trade": -1960.6,
+    "best_trade_pnl": 770.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -102.86,
+    "win_rate": 0.222,
+    "calls": 16,
+    "puts": 20,
+    "avg_entry_px": 2.32,
+    "mean_return_on_premium": -0.149
+   },
+   "fixed_iv0.7": {
+    "n": 36,
+    "pnl_total": 46.04,
+    "pnl_ex_best_trade": -803.6,
+    "best_trade_pnl": 849.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -88.36,
+    "win_rate": 0.25,
+    "calls": 16,
+    "puts": 20,
+    "avg_entry_px": 1.89,
+    "mean_return_on_premium": 0.034
+   }
+  },
+  {
+   "tag": "gap=fill|rng1.25|z0.25|hold",
+   "n": 83,
+   "score": -1465.02,
+   "plateau": -1240.76,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -42.0,
+    "max_drawdown_pct": -83.9,
+    "trades": 43,
+    "final_equity": 241.52
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 107.0,
+    "max_drawdown_pct": -79.1,
+    "trades": 82,
+    "final_equity": 6338.48
+   },
+   "fixed_iv1.0": {
+    "n": 83,
+    "pnl_total": -448.88,
+    "pnl_ex_best_trade": -3922.52,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -142.36,
+    "win_rate": 0.277,
+    "calls": 36,
+    "puts": 47,
+    "avg_entry_px": 2.32,
+    "mean_return_on_premium": -0.052
+   },
+   "fixed_iv0.7": {
+    "n": 83,
+    "pnl_total": 4742.12,
+    "pnl_ex_best_trade": 992.48,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -96.36,
+    "win_rate": 0.337,
+    "calls": 36,
+    "puts": 47,
+    "avg_entry_px": 1.85,
+    "mean_return_on_premium": 0.247
+   }
+  },
+  {
+   "tag": "gap=any|rng2.0|z0.5|hold",
+   "n": 49,
+   "score": -1331.78,
+   "plateau": -1283.55,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -41.8,
+    "max_drawdown_pct": -83.6,
+    "trades": 15,
+    "final_equity": 246.6
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 307.9,
+    "max_drawdown_pct": -60.4,
+    "trades": 49,
+    "final_equity": 5067.0
+   },
+   "fixed_iv1.0": {
+    "n": 49,
+    "pnl_total": 690.36,
+    "pnl_ex_best_trade": -2783.28,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -140.36,
+    "win_rate": 0.327,
+    "calls": 18,
+    "puts": 31,
+    "avg_entry_px": 2.37,
+    "mean_return_on_premium": 0.02
+   },
+   "fixed_iv0.7": {
+    "n": 49,
+    "pnl_total": 3869.36,
+    "pnl_ex_best_trade": 119.72,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -86.36,
+    "win_rate": 0.429,
+    "calls": 18,
+    "puts": 31,
+    "avg_entry_px": 1.91,
+    "mean_return_on_premium": 0.297
+   }
+  },
+  {
+   "tag": "gap=any|rng1.5|z0.5|sl50",
+   "n": 74,
+   "score": -1389.28,
+   "plateau": -1360.75,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -46.3,
+    "max_drawdown_pct": -85.9,
+    "trades": 40,
+    "final_equity": 235.6
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 32.1,
+    "max_drawdown_pct": -65.9,
+    "trades": 74,
+    "final_equity": 2342.36
+   },
+   "fixed_iv1.0": {
+    "n": 74,
+    "pnl_total": -2045.64,
+    "pnl_ex_best_trade": -2816.28,
+    "best_trade_pnl": 770.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -98.86,
+    "win_rate": 0.243,
+    "calls": 32,
+    "puts": 42,
+    "avg_entry_px": 2.33,
+    "mean_return_on_premium": -0.109
+   },
+   "fixed_iv0.7": {
+    "n": 74,
+    "pnl_total": 887.36,
+    "pnl_ex_best_trade": 37.72,
+    "best_trade_pnl": 849.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -88.36,
+    "win_rate": 0.297,
+    "calls": 32,
+    "puts": 42,
+    "avg_entry_px": 1.88,
+    "mean_return_on_premium": 0.087
+   }
+  },
+  {
+   "tag": "gap=any|rng2.0|z0.25|hold",
+   "n": 61,
+   "score": -1312.1,
+   "plateau": -1369.2,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -41.9,
+    "max_drawdown_pct": -83.7,
+    "trades": 28,
+    "final_equity": 243.92
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 141.8,
+    "max_drawdown_pct": -59.1,
+    "trades": 61,
+    "final_equity": 5520.68
+   },
+   "fixed_iv1.0": {
+    "n": 61,
+    "pnl_total": 356.04,
+    "pnl_ex_best_trade": -3117.6,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -140.36,
+    "win_rate": 0.311,
+    "calls": 23,
+    "puts": 38,
+    "avg_entry_px": 2.37,
+    "mean_return_on_premium": -0.001
+   },
+   "fixed_iv0.7": {
+    "n": 61,
+    "pnl_total": 4243.04,
+    "pnl_ex_best_trade": 493.4,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -86.36,
+    "win_rate": 0.41,
+    "calls": 23,
+    "puts": 38,
+    "avg_entry_px": 1.89,
+    "mean_return_on_premium": 0.28
+   }
+  },
+  {
+   "tag": "gap=go|rng1.5|z0.25|sl50",
+   "n": 64,
+   "score": -1781.18,
+   "plateau": -1476.21,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -60.6,
+    "max_drawdown_pct": -86.7,
+    "trades": 50,
+    "final_equity": 231.0
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 6.9,
+    "max_drawdown_pct": -53.4,
+    "trades": 64,
+    "final_equity": 1495.96
+   },
+   "fixed_iv1.0": {
+    "n": 64,
+    "pnl_total": -2602.04,
+    "pnl_ex_best_trade": -3049.68,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -101.36,
+    "win_rate": 0.25,
+    "calls": 32,
+    "puts": 32,
+    "avg_entry_px": 2.33,
+    "mean_return_on_premium": -0.141
+   },
+   "fixed_iv0.7": {
+    "n": 64,
+    "pnl_total": 43.96,
+    "pnl_ex_best_trade": -512.68,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -85.86,
+    "win_rate": 0.297,
+    "calls": 32,
+    "puts": 32,
+    "avg_entry_px": 1.88,
+    "mean_return_on_premium": 0.028
+   }
+  },
+  {
+   "tag": "gap=any|rng1.75|z0.5|hold",
+   "n": 65,
+   "score": -1158.54,
+   "plateau": -1490.0,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -42.8,
+    "max_drawdown_pct": -87.1,
+    "trades": 24,
+    "final_equity": 215.36
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": -50.2,
+    "max_drawdown_pct": -87.1,
+    "trades": 37,
+    "final_equity": 234.68
+   },
+   "fixed_iv1.0": {
+    "n": 65,
+    "pnl_total": 298.6,
+    "pnl_ex_best_trade": -3175.04,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -123.36,
+    "win_rate": 0.323,
+    "calls": 25,
+    "puts": 40,
+    "avg_entry_px": 2.36,
+    "mean_return_on_premium": -0.006
+   },
+   "fixed_iv0.7": {
+    "n": 65,
+    "pnl_total": 4607.6,
+    "pnl_ex_best_trade": 857.96,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -69.36,
+    "win_rate": 0.415,
+    "calls": 25,
+    "puts": 40,
+    "avg_entry_px": 1.89,
+    "mean_return_on_premium": 0.288
+   }
+  },
+  {
+   "tag": "gap=fill|rng1.25|z0.5|hold",
+   "n": 36,
+   "score": -1682.6,
+   "plateau": -1523.03,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -42.1,
+    "max_drawdown_pct": -84.3,
+    "trades": 14,
+    "final_equity": 235.96
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": -45.7,
+    "max_drawdown_pct": -84.1,
+    "trades": 17,
+    "final_equity": 238.52
+   },
+   "fixed_iv1.0": {
+    "n": 36,
+    "pnl_total": 796.04,
+    "pnl_ex_best_trade": -2677.6,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -149.36,
+    "win_rate": 0.278,
+    "calls": 16,
+    "puts": 20,
+    "avg_entry_px": 2.32,
+    "mean_return_on_premium": 0.017
+   },
+   "fixed_iv0.7": {
+    "n": 36,
+    "pnl_total": 3062.04,
+    "pnl_ex_best_trade": -687.6,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -119.36,
+    "win_rate": 0.333,
+    "calls": 16,
+    "puts": 20,
+    "avg_entry_px": 1.89,
+    "mean_return_on_premium": 0.271
+   }
+  },
+  {
+   "tag": "gap=any|rng1.5|z0.25|sl50",
+   "n": 125,
+   "score": -1808.14,
+   "plateau": -1710.56,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -50.1,
+    "max_drawdown_pct": -91.1,
+    "trades": 81,
+    "final_equity": 230.84
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 44.9,
+    "max_drawdown_pct": -50.3,
+    "trades": 125,
+    "final_equity": 2880.0
+   },
+   "fixed_iv1.0": {
+    "n": 125,
+    "pnl_total": -3221.0,
+    "pnl_ex_best_trade": -4095.64,
+    "best_trade_pnl": 874.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -101.36,
+    "win_rate": 0.256,
+    "calls": 57,
+    "puts": 68,
+    "avg_entry_px": 2.31,
+    "mean_return_on_premium": -0.1
+   },
+   "fixed_iv0.7": {
+    "n": 125,
+    "pnl_total": 1428.0,
+    "pnl_ex_best_trade": 479.36,
+    "best_trade_pnl": 948.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -85.36,
+    "win_rate": 0.288,
+    "calls": 57,
+    "puts": 68,
+    "avg_entry_px": 1.85,
+    "mean_return_on_premium": 0.083
+   }
+  },
+  {
+   "tag": "gap=any|rng1.75|z0.25|hold",
+   "n": 95,
+   "score": -1520.84,
+   "plateau": -1723.8,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -42.4,
+    "max_drawdown_pct": -86.2,
+    "trades": 22,
+    "final_equity": 229.08
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 172.2,
+    "max_drawdown_pct": -62.0,
+    "trades": 95,
+    "final_equity": 6490.8
+   },
+   "fixed_iv1.0": {
+    "n": 95,
+    "pnl_total": -1031.2,
+    "pnl_ex_best_trade": -4504.84,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -132.36,
+    "win_rate": 0.337,
+    "calls": 37,
+    "puts": 58,
+    "avg_entry_px": 2.33,
+    "mean_return_on_premium": -0.051
+   },
+   "fixed_iv0.7": {
+    "n": 95,
+    "pnl_total": 5212.8,
+    "pnl_ex_best_trade": 1463.16,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -70.36,
+    "win_rate": 0.411,
+    "calls": 37,
+    "puts": 58,
+    "avg_entry_px": 1.88,
+    "mean_return_on_premium": 0.242
+   }
+  },
+  {
+   "tag": "gap=go|rng1.75|z0.25|hold",
+   "n": 49,
+   "score": -1456.28,
+   "plateau": -1730.9,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -49.9,
+    "max_drawdown_pct": -86.0,
+    "trades": 30,
+    "final_equity": 240.2
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 19.1,
+    "max_drawdown_pct": -49.5,
+    "trades": 49,
+    "final_equity": 2112.36
+   },
+   "fixed_iv1.0": {
+    "n": 49,
+    "pnl_total": -2567.64,
+    "pnl_ex_best_trade": -3015.28,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -123.36,
+    "win_rate": 0.347,
+    "calls": 19,
+    "puts": 30,
+    "avg_entry_px": 2.33,
+    "mean_return_on_premium": -0.192
+   },
+   "fixed_iv0.7": {
+    "n": 49,
+    "pnl_total": 659.36,
+    "pnl_ex_best_trade": 102.72,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -62.36,
+    "win_rate": 0.429,
+    "calls": 19,
+    "puts": 30,
+    "avg_entry_px": 1.89,
+    "mean_return_on_premium": 0.086
+   }
+  },
+  {
+   "tag": "gap=go|rng1.25|z0.25|sl50",
+   "n": 85,
+   "score": -2276.74,
+   "plateau": -1789.21,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -45.7,
+    "max_drawdown_pct": -84.2,
+    "trades": 56,
+    "final_equity": 252.84
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 14.8,
+    "max_drawdown_pct": -51.9,
+    "trades": 85,
+    "final_equity": 1471.4
+   },
+   "fixed_iv1.0": {
+    "n": 85,
+    "pnl_total": -3568.6,
+    "pnl_ex_best_trade": -4016.24,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -99.36,
+    "win_rate": 0.271,
+    "calls": 49,
+    "puts": 36,
+    "avg_entry_px": 2.29,
+    "mean_return_on_premium": -0.15
+   },
+   "fixed_iv0.7": {
+    "n": 85,
+    "pnl_total": 19.4,
+    "pnl_ex_best_trade": -537.24,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -84.36,
+    "win_rate": 0.318,
+    "calls": 49,
+    "puts": 36,
+    "avg_entry_px": 1.87,
+    "mean_return_on_premium": 0.024
+   }
+  },
+  {
+   "tag": "gap=any|rng1.25|z0.5|sl50",
+   "n": 76,
+   "score": -1617.5,
+   "plateau": -1844.9,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -46.3,
+    "max_drawdown_pct": -85.9,
+    "trades": 40,
+    "final_equity": 235.6
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 24.6,
+    "max_drawdown_pct": -65.9,
+    "trades": 76,
+    "final_equity": 2141.64
+   },
+   "fixed_iv1.0": {
+    "n": 76,
+    "pnl_total": -2301.36,
+    "pnl_ex_best_trade": -3072.0,
+    "best_trade_pnl": 770.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -99.36,
+    "win_rate": 0.237,
+    "calls": 33,
+    "puts": 43,
+    "avg_entry_px": 2.34,
+    "mean_return_on_premium": -0.119
+   },
+   "fixed_iv0.7": {
+    "n": 76,
+    "pnl_total": 686.64,
+    "pnl_ex_best_trade": -163.0,
+    "best_trade_pnl": 849.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -88.36,
+    "win_rate": 0.289,
+    "calls": 33,
+    "puts": 43,
+    "avg_entry_px": 1.88,
+    "mean_return_on_premium": 0.071
+   }
+  },
+  {
+   "tag": "gap=go|rng1.5|z0.5|hold",
+   "n": 39,
+   "score": -1936.68,
+   "plateau": -2014.76,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -49.7,
+    "max_drawdown_pct": -85.8,
+    "trades": 22,
+    "final_equity": 237.08
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": -19.3,
+    "max_drawdown_pct": -82.2,
+    "trades": 39,
+    "final_equity": 949.96
+   },
+   "fixed_iv1.0": {
+    "n": 39,
+    "pnl_total": -2660.04,
+    "pnl_ex_best_trade": -3107.68,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -123.36,
+    "win_rate": 0.256,
+    "calls": 17,
+    "puts": 22,
+    "avg_entry_px": 2.35,
+    "mean_return_on_premium": -0.272
+   },
+   "fixed_iv0.7": {
+    "n": 39,
+    "pnl_total": -209.04,
+    "pnl_ex_best_trade": -765.68,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -67.36,
+    "win_rate": 0.359,
+    "calls": 17,
+    "puts": 22,
+    "avg_entry_px": 1.88,
+    "mean_return_on_premium": -0.012
+   }
+  },
+  {
+   "tag": "gap=any|rng1.25|z0.25|sl50",
+   "n": 170,
+   "score": -2755.34,
+   "plateau": -2234.08,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -42.2,
+    "max_drawdown_pct": -85.4,
+    "trades": 45,
+    "final_equity": 232.8
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 63.9,
+    "max_drawdown_pct": -50.7,
+    "trades": 170,
+    "final_equity": 2713.44
+   },
+   "fixed_iv1.0": {
+    "n": 170,
+    "pnl_total": -5033.2,
+    "pnl_ex_best_trade": -5907.84,
+    "best_trade_pnl": 874.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -101.36,
+    "win_rate": 0.253,
+    "calls": 86,
+    "puts": 84,
+    "avg_entry_px": 2.3,
+    "mean_return_on_premium": -0.117
+   },
+   "fixed_iv0.7": {
+    "n": 170,
+    "pnl_total": 1345.8,
+    "pnl_ex_best_trade": 397.16,
+    "best_trade_pnl": 948.64,
+    "best_trade_date": "2024-08-01",
+    "median_trade_pnl": -85.36,
+    "win_rate": 0.282,
+    "calls": 86,
+    "puts": 84,
+    "avg_entry_px": 1.86,
+    "mean_return_on_premium": 0.063
+   }
+  },
+  {
+   "tag": "gap=go|rng1.25|z0.5|hold",
+   "n": 39,
+   "score": -1936.68,
+   "plateau": -2549.32,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -49.7,
+    "max_drawdown_pct": -85.8,
+    "trades": 22,
+    "final_equity": 237.08
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": -19.3,
+    "max_drawdown_pct": -82.2,
+    "trades": 39,
+    "final_equity": 949.96
+   },
+   "fixed_iv1.0": {
+    "n": 39,
+    "pnl_total": -2660.04,
+    "pnl_ex_best_trade": -3107.68,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -123.36,
+    "win_rate": 0.256,
+    "calls": 17,
+    "puts": 22,
+    "avg_entry_px": 2.35,
+    "mean_return_on_premium": -0.272
+   },
+   "fixed_iv0.7": {
+    "n": 39,
+    "pnl_total": -209.04,
+    "pnl_ex_best_trade": -765.68,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -67.36,
+    "win_rate": 0.359,
+    "calls": 17,
+    "puts": 22,
+    "avg_entry_px": 1.88,
+    "mean_return_on_premium": -0.012
+   }
+  },
+  {
+   "tag": "gap=any|rng1.5|z0.5|hold",
+   "n": 74,
+   "score": -2611.78,
+   "plateau": -2556.0,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -42.2,
+    "max_drawdown_pct": -86.0,
+    "trades": 17,
+    "final_equity": 233.88
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": -41.7,
+    "max_drawdown_pct": -85.8,
+    "trades": 17,
+    "final_equity": 249.52
+   },
+   "fixed_iv1.0": {
+    "n": 74,
+    "pnl_total": -1348.64,
+    "pnl_ex_best_trade": -4822.28,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -141.36,
+    "win_rate": 0.284,
+    "calls": 32,
+    "puts": 42,
+    "avg_entry_px": 2.33,
+    "mean_return_on_premium": -0.107
+   },
+   "fixed_iv0.7": {
+    "n": 74,
+    "pnl_total": 3348.36,
+    "pnl_ex_best_trade": -401.28,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -91.36,
+    "win_rate": 0.365,
+    "calls": 32,
+    "puts": 42,
+    "avg_entry_px": 1.88,
+    "mean_return_on_premium": 0.161
+   }
+  },
+  {
+   "tag": "gap=go|rng1.5|z0.25|hold",
+   "n": 64,
+   "score": -3570.18,
+   "plateau": -3081.79,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -42.1,
+    "max_drawdown_pct": -85.0,
+    "trades": 24,
+    "final_equity": 235.36
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": -59.5,
+    "max_drawdown_pct": -89.8,
+    "trades": 53,
+    "final_equity": 218.56
+   },
+   "fixed_iv1.0": {
+    "n": 64,
+    "pnl_total": -5065.04,
+    "pnl_ex_best_trade": -5512.68,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -134.86,
+    "win_rate": 0.297,
+    "calls": 32,
+    "puts": 32,
+    "avg_entry_px": 2.33,
+    "mean_return_on_premium": -0.311
+   },
+   "fixed_iv0.7": {
+    "n": 64,
+    "pnl_total": -1071.04,
+    "pnl_ex_best_trade": -1627.68,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -78.36,
+    "win_rate": 0.359,
+    "calls": 32,
+    "puts": 32,
+    "avg_entry_px": 1.88,
+    "mean_return_on_premium": -0.073
+   }
+  },
+  {
+   "tag": "gap=any|rng1.5|z0.25|hold",
+   "n": 125,
+   "score": -3309.64,
+   "plateau": -3217.15,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -41.6,
+    "max_drawdown_pct": -83.4,
+    "trades": 16,
+    "final_equity": 251.24
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": -42.9,
+    "max_drawdown_pct": -86.6,
+    "trades": 21,
+    "final_equity": 213.44
+   },
+   "fixed_iv1.0": {
+    "n": 125,
+    "pnl_total": -3633.0,
+    "pnl_ex_best_trade": -7106.64,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -137.36,
+    "win_rate": 0.312,
+    "calls": 57,
+    "puts": 68,
+    "avg_entry_px": 2.31,
+    "mean_return_on_premium": -0.129
+   },
+   "fixed_iv0.7": {
+    "n": 125,
+    "pnl_total": 4237.0,
+    "pnl_ex_best_trade": 487.36,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -91.36,
+    "win_rate": 0.376,
+    "calls": 57,
+    "puts": 68,
+    "avg_entry_px": 1.85,
+    "mean_return_on_premium": 0.149
+   }
+  },
+  {
+   "tag": "gap=any|rng1.25|z0.5|hold",
+   "n": 76,
+   "score": -3032.5,
+   "plateau": -3479.53,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -42.2,
+    "max_drawdown_pct": -86.0,
+    "trades": 17,
+    "final_equity": 233.88
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": -41.7,
+    "max_drawdown_pct": -85.8,
+    "trades": 17,
+    "final_equity": 249.52
+   },
+   "fixed_iv1.0": {
+    "n": 76,
+    "pnl_total": -1814.36,
+    "pnl_ex_best_trade": -5288.0,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -142.36,
+    "win_rate": 0.276,
+    "calls": 33,
+    "puts": 43,
+    "avg_entry_px": 2.34,
+    "mean_return_on_premium": -0.128
+   },
+   "fixed_iv0.7": {
+    "n": 76,
+    "pnl_total": 2972.64,
+    "pnl_ex_best_trade": -777.0,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -100.36,
+    "win_rate": 0.355,
+    "calls": 33,
+    "puts": 43,
+    "avg_entry_px": 1.88,
+    "mean_return_on_premium": 0.132
+   }
+  },
+  {
+   "tag": "gap=go|rng1.25|z0.25|hold",
+   "n": 85,
+   "score": -4387.24,
+   "plateau": -3570.34,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -42.0,
+    "max_drawdown_pct": -84.1,
+    "trades": 29,
+    "final_equity": 240.56
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": -41.6,
+    "max_drawdown_pct": -87.8,
+    "trades": 84,
+    "final_equity": 321.76
+   },
+   "fixed_iv1.0": {
+    "n": 85,
+    "pnl_total": -6599.6,
+    "pnl_ex_best_trade": -7047.24,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -123.36,
+    "win_rate": 0.318,
+    "calls": 49,
+    "puts": 36,
+    "avg_entry_px": 2.29,
+    "mean_return_on_premium": -0.306
+   },
+   "fixed_iv0.7": {
+    "n": 85,
+    "pnl_total": -1170.6,
+    "pnl_ex_best_trade": -1727.24,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -57.36,
+    "win_rate": 0.388,
+    "calls": 49,
+    "puts": 36,
+    "avg_entry_px": 1.87,
+    "mean_return_on_premium": -0.06
+   }
+  },
+  {
+   "tag": "gap=any|rng1.25|z0.25|hold",
+   "n": 170,
+   "score": -5241.34,
+   "plateau": -4206.2,
+   "eligible": true,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -42.8,
+    "max_drawdown_pct": -85.6,
+    "trades": 17,
+    "final_equity": 217.88
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": -41.6,
+    "max_drawdown_pct": -84.2,
+    "trades": 27,
+    "final_equity": 251.92
+   },
+   "fixed_iv1.0": {
+    "n": 170,
+    "pnl_total": -7007.2,
+    "pnl_ex_best_trade": -10480.84,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -133.86,
+    "win_rate": 0.3,
+    "calls": 86,
+    "puts": 84,
+    "avg_entry_px": 2.3,
+    "mean_return_on_premium": -0.177
+   },
+   "fixed_iv0.7": {
+    "n": 170,
+    "pnl_total": 3747.8,
+    "pnl_ex_best_trade": -1.84,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -75.36,
+    "win_rate": 0.371,
+    "calls": 86,
+    "puts": 84,
+    "avg_entry_px": 1.86,
+    "mean_return_on_premium": 0.097
+   }
+  },
+  {
+   "tag": "gap=go|rng2.0|z0.5|sl50",
+   "n": 22,
+   "score": -594.56,
+   "plateau": -550.62,
+   "eligible": false,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -28.1,
+    "max_drawdown_pct": -59.1,
+    "trades": 22,
+    "final_equity": 758.08
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 11.7,
+    "max_drawdown_pct": -38.0,
+    "trades": 22,
+    "final_equity": 1848.08
+   },
+   "fixed_iv1.0": {
+    "n": 22,
+    "pnl_total": -532.92,
+    "pnl_ex_best_trade": -980.56,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -98.36,
+    "win_rate": 0.273,
+    "calls": 6,
+    "puts": 16,
+    "avg_entry_px": 2.39,
+    "mean_return_on_premium": -0.071
+   },
+   "fixed_iv0.7": {
+    "n": 22,
+    "pnl_total": 348.08,
+    "pnl_ex_best_trade": -208.56,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -91.36,
+    "win_rate": 0.364,
+    "calls": 6,
+    "puts": 16,
+    "avg_entry_px": 1.87,
+    "mean_return_on_premium": 0.115
+   }
+  },
+  {
+   "tag": "gap=go|rng2.0|z0.25|sl50",
+   "n": 28,
+   "score": -842.72,
+   "plateau": -673.69,
+   "eligible": false,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -39.8,
+    "max_drawdown_pct": -68.7,
+    "trades": 28,
+    "final_equity": 517.92
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 9.8,
+    "max_drawdown_pct": -45.7,
+    "trades": 28,
+    "final_equity": 1744.92
+   },
+   "fixed_iv1.0": {
+    "n": 28,
+    "pnl_total": -926.08,
+    "pnl_ex_best_trade": -1373.72,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -101.36,
+    "win_rate": 0.25,
+    "calls": 8,
+    "puts": 20,
+    "avg_entry_px": 2.39,
+    "mean_return_on_premium": -0.091
+   },
+   "fixed_iv0.7": {
+    "n": 28,
+    "pnl_total": 244.92,
+    "pnl_ex_best_trade": -311.72,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -89.86,
+    "win_rate": 0.321,
+    "calls": 8,
+    "puts": 20,
+    "avg_entry_px": 1.86,
+    "mean_return_on_premium": 0.081
+   }
+  },
+  {
+   "tag": "gap=fill|rng2.0|z0.5|hold",
+   "n": 26,
+   "score": -840.5,
+   "plateau": -719.7,
+   "eligible": false,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -49.1,
+    "max_drawdown_pct": -82.8,
+    "trades": 15,
+    "final_equity": 257.6
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 235.5,
+    "max_drawdown_pct": -54.9,
+    "trades": 26,
+    "final_equity": 4675.64
+   },
+   "fixed_iv1.0": {
+    "n": 26,
+    "pnl_total": 1861.64,
+    "pnl_ex_best_trade": -1612.0,
+    "best_trade_pnl": 3473.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -143.36,
+    "win_rate": 0.308,
+    "calls": 12,
+    "puts": 14,
+    "avg_entry_px": 2.37,
+    "mean_return_on_premium": 0.218
+   },
+   "fixed_iv0.7": {
+    "n": 26,
+    "pnl_total": 3680.64,
+    "pnl_ex_best_trade": -69.0,
+    "best_trade_pnl": 3749.64,
+    "best_trade_date": "2025-04-09",
+    "median_trade_pnl": -101.86,
+    "win_rate": 0.385,
+    "calls": 12,
+    "puts": 14,
+    "avg_entry_px": 1.95,
+    "mean_return_on_premium": 0.492
+   }
+  },
+  {
+   "tag": "gap=fill|rng2.0|z0.5|sl50",
+   "n": 26,
+   "score": -1174.5,
+   "plateau": -961.45,
+   "eligible": false,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -59.4,
+    "max_drawdown_pct": -83.6,
+    "trades": 24,
+    "final_equity": 245.36
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": 3.1,
+    "max_drawdown_pct": -37.8,
+    "trades": 26,
+    "final_equity": 1557.64
+   },
+   "fixed_iv1.0": {
+    "n": 26,
+    "pnl_total": -833.36,
+    "pnl_ex_best_trade": -1604.0,
+    "best_trade_pnl": 770.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -102.36,
+    "win_rate": 0.231,
+    "calls": 12,
+    "puts": 14,
+    "avg_entry_px": 2.37,
+    "mean_return_on_premium": -0.139
+   },
+   "fixed_iv0.7": {
+    "n": 26,
+    "pnl_total": 104.64,
+    "pnl_ex_best_trade": -745.0,
+    "best_trade_pnl": 849.64,
+    "best_trade_date": "2025-02-27",
+    "median_trade_pnl": -91.86,
+    "win_rate": 0.269,
+    "calls": 12,
+    "puts": 14,
+    "avg_entry_px": 1.95,
+    "mean_return_on_premium": 0.044
+   }
+  },
+  {
+   "tag": "gap=go|rng2.0|z0.5|hold",
+   "n": 22,
+   "score": -1078.06,
+   "plateau": -1150.62,
+   "eligible": false,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -60.0,
+    "max_drawdown_pct": -84.8,
+    "trades": 20,
+    "final_equity": 227.8
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": -0.3,
+    "max_drawdown_pct": -59.0,
+    "trades": 22,
+    "final_equity": 1470.08
+   },
+   "fixed_iv1.0": {
+    "n": 22,
+    "pnl_total": -1220.92,
+    "pnl_ex_best_trade": -1668.56,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -119.86,
+    "win_rate": 0.318,
+    "calls": 6,
+    "puts": 16,
+    "avg_entry_px": 2.37,
+    "mean_return_on_premium": -0.223
+   },
+   "fixed_iv0.7": {
+    "n": 22,
+    "pnl_total": 69.08,
+    "pnl_ex_best_trade": -487.56,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -59.86,
+    "win_rate": 0.455,
+    "calls": 6,
+    "puts": 16,
+    "avg_entry_px": 1.87,
+    "mean_return_on_premium": 0.044
+   }
+  },
+  {
+   "tag": "gap=go|rng2.0|z0.25|hold",
+   "n": 28,
+   "score": -1674.72,
+   "plateau": -1470.95,
+   "eligible": false,
+   "train_cash_iv1.0": {
+    "avg_yearly_return_pct": -58.2,
+    "max_drawdown_pct": -84.6,
+    "trades": 19,
+    "final_equity": 239.16
+   },
+   "train_cash_iv0.7": {
+    "avg_yearly_return_pct": -12.6,
+    "max_drawdown_pct": -70.6,
+    "trades": 28,
+    "final_equity": 1142.92
+   },
+   "fixed_iv1.0": {
+    "n": 28,
+    "pnl_total": -2000.08,
+    "pnl_ex_best_trade": -2447.72,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -160.86,
+    "win_rate": 0.286,
+    "calls": 8,
+    "puts": 20,
+    "avg_entry_px": 2.37,
+    "mean_return_on_premium": -0.266
+   },
+   "fixed_iv0.7": {
+    "n": 28,
+    "pnl_total": -345.08,
+    "pnl_ex_best_trade": -901.72,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -108.36,
+    "win_rate": 0.393,
+    "calls": 8,
+    "puts": 20,
+    "avg_entry_px": 1.86,
+    "mean_return_on_premium": -0.035
+   }
+  }
+ ],
+ "chosen": {
+  "params": {
+   "early_start": 60,
+   "early_end": 60,
+   "ref": "open",
+   "early_min_z": 0.5,
+   "min_rng_z": 1.75,
+   "vwap_filter": true,
+   "gap_mode": "go",
+   "gap_min_z": 0.0,
+   "daily_filter": false,
+   "vix_min": 0.0,
+   "vix_max": 9.0,
+   "sides": 0,
+   "late_start": 300,
+   "late_end": 300,
+   "late_min_z": null,
+   "max_signals_per_day": 1,
+   "stop": "none",
+   "stop_atr": 1.0,
+   "vwap_exit": false
+  },
+  "exits": {
+   "tp_pct": null,
+   "sl_pct": 0.5,
+   "max_hold_min": null,
+   "use_underlying_levels": true,
+   "exit_on_opposite": true,
+   "trail_activate_pct": null,
+   "trail_giveback_pct": null,
+   "ratchet_step_usd": null
+  },
+  "tier_order": [
+   "atm",
+   "mid",
+   "low",
+   "cheap"
+  ]
+ },
+ "chosen_tag": "gap=go|rng1.75|z0.5|sl50",
+ "chosen_equals_class_defaults": true,
+ "causality_check": {
+  "1h": {
+   "cuts": 12,
+   "mismatches": 0,
+   "passed": true
+  },
+  "5m": {
+   "cuts": 12,
+   "mismatches": 0,
+   "passed": true
+  }
+ },
+ "results": {
+  "train_cash_iv10": {
+   "avg_yearly_return_pct": -30.0,
+   "yearly_return_pct": {
+    "2024": -8.5,
+    "2025 (partial)": -51.5
+   },
+   "cagr_pct": -42.1,
+   "total_return_pct": -55.6,
+   "max_drawdown_pct": -69.8,
+   "sharpe": -0.92,
+   "trades": 32,
+   "win_rate_pct": 25.0,
+   "profit_factor": 0.63,
+   "avg_win": 181.26,
+   "avg_loss": -95.19,
+   "final_equity": 665.48,
+   "exit_reasons": {
+    "stop": 22,
+    "flatten": 10
+   },
+   "tiers_used": {
+    "atm": 27,
+    "mid": 5
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 372,
+   "per_trade": {
+    "n": 32,
+    "pnl_total": -834.52,
+    "pnl_ex_best_trade": -1282.16,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -88.86,
+    "win_rate": 0.25,
+    "calls": 11,
+    "puts": 21,
+    "avg_entry_px": 1.9,
+    "mean_return_on_premium": -0.105
+   }
+  },
+  "train_cash_iv07": {
+   "avg_yearly_return_pct": 32.8,
+   "yearly_return_pct": {
+    "2024": 50.8,
+    "2025 (partial)": 14.7
+   },
+   "cagr_pct": 44.5,
+   "total_return_pct": 73.0,
+   "max_drawdown_pct": -38.6,
+   "sharpe": 0.99,
+   "trades": 32,
+   "win_rate_pct": 37.5,
+   "profit_factor": 1.62,
+   "avg_win": 238.47,
+   "avg_loss": -88.36,
+   "final_equity": 2594.48,
+   "exit_reasons": {
+    "stop": 18,
+    "flatten": 14
+   },
+   "tiers_used": {
+    "atm": 32
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 372,
+   "per_trade": {
+    "n": 32,
+    "pnl_total": 1094.48,
+    "pnl_ex_best_trade": 537.84,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -86.36,
+    "win_rate": 0.375,
+    "calls": 11,
+    "puts": 21,
+    "avg_entry_px": 1.89,
+    "mean_return_on_premium": 0.202
+   }
+  },
+  "train_none_iv10": {
+   "avg_yearly_return_pct": -30.0,
+   "yearly_return_pct": {
+    "2024": -8.5,
+    "2025 (partial)": -51.5
+   },
+   "cagr_pct": -42.1,
+   "total_return_pct": -55.6,
+   "max_drawdown_pct": -69.8,
+   "sharpe": -0.92,
+   "trades": 32,
+   "win_rate_pct": 25.0,
+   "profit_factor": 0.63,
+   "avg_win": 181.26,
+   "avg_loss": -95.19,
+   "final_equity": 665.48,
+   "exit_reasons": {
+    "stop": 22,
+    "flatten": 10
+   },
+   "tiers_used": {
+    "atm": 27,
+    "mid": 5
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 372,
+   "per_trade": {
+    "n": 32,
+    "pnl_total": -834.52,
+    "pnl_ex_best_trade": -1282.16,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -88.86,
+    "win_rate": 0.25,
+    "calls": 11,
+    "puts": 21,
+    "avg_entry_px": 1.9,
+    "mean_return_on_premium": -0.105
+   }
+  },
+  "train_none_iv07": {
+   "avg_yearly_return_pct": 32.8,
+   "yearly_return_pct": {
+    "2024": 50.8,
+    "2025 (partial)": 14.7
+   },
+   "cagr_pct": 44.5,
+   "total_return_pct": 73.0,
+   "max_drawdown_pct": -38.6,
+   "sharpe": 0.99,
+   "trades": 32,
+   "win_rate_pct": 37.5,
+   "profit_factor": 1.62,
+   "avg_win": 238.47,
+   "avg_loss": -88.36,
+   "final_equity": 2594.48,
+   "exit_reasons": {
+    "stop": 18,
+    "flatten": 14
+   },
+   "tiers_used": {
+    "atm": 32
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 372,
+   "per_trade": {
+    "n": 32,
+    "pnl_total": 1094.48,
+    "pnl_ex_best_trade": 537.84,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -86.36,
+    "win_rate": 0.375,
+    "calls": 11,
+    "puts": 21,
+    "avg_entry_px": 1.89,
+    "mean_return_on_premium": 0.202
+   }
+  },
+  "test_cash_iv10": {
+   "avg_yearly_return_pct": -56.8,
+   "yearly_return_pct": {
+    "2025 (partial)": -41.6,
+    "2026 (partial)": -72.0
+   },
+   "cagr_pct": -72.0,
+   "total_return_pct": -83.7,
+   "max_drawdown_pct": -83.7,
+   "sharpe": -3.75,
+   "trades": 19,
+   "win_rate_pct": 0.0,
+   "profit_factor": 0.0,
+   "avg_win": 0.0,
+   "avg_loss": -66.04,
+   "final_equity": 245.16,
+   "exit_reasons": {
+    "stop": 19
+   },
+   "tiers_used": {
+    "atm": 7,
+    "mid": 5,
+    "cheap": 5,
+    "low": 2
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 358,
+   "per_trade": {
+    "n": 19,
+    "pnl_total": -1254.84,
+    "pnl_ex_best_trade": -1226.48,
+    "best_trade_pnl": -28.36,
+    "best_trade_date": "2026-08-13",
+    "median_trade_pnl": -57.36,
+    "win_rate": 0.0,
+    "calls": 11,
+    "puts": 8,
+    "avg_entry_px": 1.29,
+    "mean_return_on_premium": -0.503
+   }
+  },
+  "test_cash_iv07": {
+   "avg_yearly_return_pct": -54.4,
+   "yearly_return_pct": {
+    "2025 (partial)": -35.0,
+    "2026 (partial)": -73.8
+   },
+   "cagr_pct": -71.3,
+   "total_return_pct": -83.0,
+   "max_drawdown_pct": -83.0,
+   "sharpe": -3.31,
+   "trades": 22,
+   "win_rate_pct": 4.5,
+   "profit_factor": 0.04,
+   "avg_win": 45.64,
+   "avg_loss": -61.46,
+   "final_equity": 255.08,
+   "exit_reasons": {
+    "stop": 18,
+    "flatten": 4
+   },
+   "tiers_used": {
+    "atm": 9,
+    "cheap": 8,
+    "mid": 4,
+    "low": 1
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 358,
+   "per_trade": {
+    "n": 22,
+    "pnl_total": -1244.92,
+    "pnl_ex_best_trade": -1290.56,
+    "best_trade_pnl": 45.64,
+    "best_trade_date": "2026-08-04",
+    "median_trade_pnl": -61.36,
+    "win_rate": 0.045,
+    "calls": 12,
+    "puts": 10,
+    "avg_entry_px": 1.18,
+    "mean_return_on_premium": -0.437
+   }
+  },
+  "test_none_iv10": {
+   "avg_yearly_return_pct": -56.8,
+   "yearly_return_pct": {
+    "2025 (partial)": -41.6,
+    "2026 (partial)": -72.0
+   },
+   "cagr_pct": -72.0,
+   "total_return_pct": -83.7,
+   "max_drawdown_pct": -83.7,
+   "sharpe": -3.75,
+   "trades": 19,
+   "win_rate_pct": 0.0,
+   "profit_factor": 0.0,
+   "avg_win": 0.0,
+   "avg_loss": -66.04,
+   "final_equity": 245.16,
+   "exit_reasons": {
+    "stop": 19
+   },
+   "tiers_used": {
+    "atm": 7,
+    "mid": 5,
+    "cheap": 5,
+    "low": 2
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 358,
+   "per_trade": {
+    "n": 19,
+    "pnl_total": -1254.84,
+    "pnl_ex_best_trade": -1226.48,
+    "best_trade_pnl": -28.36,
+    "best_trade_date": "2026-08-13",
+    "median_trade_pnl": -57.36,
+    "win_rate": 0.0,
+    "calls": 11,
+    "puts": 8,
+    "avg_entry_px": 1.29,
+    "mean_return_on_premium": -0.503
+   }
+  },
+  "test_none_iv07": {
+   "avg_yearly_return_pct": -54.4,
+   "yearly_return_pct": {
+    "2025 (partial)": -35.0,
+    "2026 (partial)": -73.8
+   },
+   "cagr_pct": -71.3,
+   "total_return_pct": -83.0,
+   "max_drawdown_pct": -83.0,
+   "sharpe": -3.31,
+   "trades": 22,
+   "win_rate_pct": 4.5,
+   "profit_factor": 0.04,
+   "avg_win": 45.64,
+   "avg_loss": -61.46,
+   "final_equity": 255.08,
+   "exit_reasons": {
+    "stop": 18,
+    "flatten": 4
+   },
+   "tiers_used": {
+    "atm": 9,
+    "cheap": 8,
+    "mid": 4,
+    "low": 1
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 358,
+   "per_trade": {
+    "n": 22,
+    "pnl_total": -1244.92,
+    "pnl_ex_best_trade": -1290.56,
+    "best_trade_pnl": 45.64,
+    "best_trade_date": "2026-08-04",
+    "median_trade_pnl": -61.36,
+    "win_rate": 0.045,
+    "calls": 12,
+    "puts": 10,
+    "avg_entry_px": 1.18,
+    "mean_return_on_premium": -0.437
+   }
+  },
+  "full_cash_iv10": {
+   "avg_yearly_return_pct": -40.0,
+   "yearly_return_pct": {
+    "2024": -8.5,
+    "2025": -72.9,
+    "2026 (partial)": -38.7
+   },
+   "cagr_pct": -47.7,
+   "total_return_pct": -84.8,
+   "max_drawdown_pct": -89.7,
+   "sharpe": -1.5,
+   "trades": 43,
+   "win_rate_pct": 18.6,
+   "profit_factor": 0.53,
+   "avg_win": 181.26,
+   "avg_loss": -77.79,
+   "final_equity": 227.52,
+   "exit_reasons": {
+    "stop": 33,
+    "flatten": 10
+   },
+   "tiers_used": {
+    "atm": 27,
+    "mid": 7,
+    "cheap": 5,
+    "low": 4
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 730,
+   "per_trade": {
+    "n": 43,
+    "pnl_total": -1272.48,
+    "pnl_ex_best_trade": -1720.12,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -61.36,
+    "win_rate": 0.186,
+    "calls": 16,
+    "puts": 27,
+    "avg_entry_px": 1.62,
+    "mean_return_on_premium": -0.205
+   }
+  },
+  "full_cash_iv07": {
+   "avg_yearly_return_pct": -4.6,
+   "yearly_return_pct": {
+    "2024": 50.8,
+    "2025": -10.6,
+    "2026 (partial)": -53.9
+   },
+   "cagr_pct": -15.1,
+   "total_return_pct": -37.8,
+   "max_drawdown_pct": -67.2,
+   "sharpe": -0.1,
+   "trades": 59,
+   "win_rate_pct": 27.1,
+   "profit_factor": 0.87,
+   "avg_win": 233.45,
+   "avg_loss": -100.06,
+   "final_equity": 932.76,
+   "exit_reasons": {
+    "stop": 40,
+    "flatten": 19
+   },
+   "tiers_used": {
+    "atm": 59
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 730,
+   "per_trade": {
+    "n": 59,
+    "pnl_total": -567.24,
+    "pnl_ex_best_trade": -1123.88,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -93.36,
+    "win_rate": 0.271,
+    "calls": 26,
+    "puts": 33,
+    "avg_entry_px": 2.01,
+    "mean_return_on_premium": -0.001
+   }
+  },
+  "full_none_iv10": {
+   "avg_yearly_return_pct": -40.0,
+   "yearly_return_pct": {
+    "2024": -8.5,
+    "2025": -72.9,
+    "2026 (partial)": -38.7
+   },
+   "cagr_pct": -47.7,
+   "total_return_pct": -84.8,
+   "max_drawdown_pct": -89.7,
+   "sharpe": -1.5,
+   "trades": 43,
+   "win_rate_pct": 18.6,
+   "profit_factor": 0.53,
+   "avg_win": 181.26,
+   "avg_loss": -77.79,
+   "final_equity": 227.52,
+   "exit_reasons": {
+    "stop": 33,
+    "flatten": 10
+   },
+   "tiers_used": {
+    "atm": 27,
+    "mid": 7,
+    "cheap": 5,
+    "low": 4
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 730,
+   "per_trade": {
+    "n": 43,
+    "pnl_total": -1272.48,
+    "pnl_ex_best_trade": -1720.12,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -61.36,
+    "win_rate": 0.186,
+    "calls": 16,
+    "puts": 27,
+    "avg_entry_px": 1.62,
+    "mean_return_on_premium": -0.205
+   }
+  },
+  "full_none_iv07": {
+   "avg_yearly_return_pct": -4.6,
+   "yearly_return_pct": {
+    "2024": 50.8,
+    "2025": -10.6,
+    "2026 (partial)": -53.9
+   },
+   "cagr_pct": -15.1,
+   "total_return_pct": -37.8,
+   "max_drawdown_pct": -67.2,
+   "sharpe": -0.1,
+   "trades": 59,
+   "win_rate_pct": 27.1,
+   "profit_factor": 0.87,
+   "avg_win": 233.45,
+   "avg_loss": -100.06,
+   "final_equity": 932.76,
+   "exit_reasons": {
+    "stop": 40,
+    "flatten": 19
+   },
+   "tiers_used": {
+    "atm": 59
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 730,
+   "per_trade": {
+    "n": 59,
+    "pnl_total": -567.24,
+    "pnl_ex_best_trade": -1123.88,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -93.36,
+    "win_rate": 0.271,
+    "calls": 26,
+    "puts": 33,
+    "avg_entry_px": 2.01,
+    "mean_return_on_premium": -0.001
+   }
+  },
+  "check_5m_cash_iv10": {
+   "avg_yearly_return_pct": -24.3,
+   "yearly_return_pct": {
+    "2026 (partial)": -24.3
+   },
+   "cagr_pct": -69.7,
+   "total_return_pct": -24.3,
+   "max_drawdown_pct": -38.7,
+   "sharpe": -1.51,
+   "trades": 6,
+   "win_rate_pct": 16.7,
+   "profit_factor": 0.49,
+   "avg_win": 353.64,
+   "avg_loss": -143.56,
+   "final_equity": 1135.84,
+   "exit_reasons": {
+    "stop": 5,
+    "flatten": 1
+   },
+   "tiers_used": {
+    "atm": 6
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 60,
+   "per_trade": {
+    "n": 6,
+    "pnl_total": -364.16,
+    "pnl_ex_best_trade": -717.8,
+    "best_trade_pnl": 353.64,
+    "best_trade_date": "2026-09-21",
+    "median_trade_pnl": -132.36,
+    "win_rate": 0.167,
+    "calls": 3,
+    "puts": 3,
+    "avg_entry_px": 2.85,
+    "mean_return_on_premium": -0.211
+   }
+  },
+  "check_5m_cash_iv07": {
+   "avg_yearly_return_pct": 2.5,
+   "yearly_return_pct": {
+    "2026 (partial)": 2.5
+   },
+   "cagr_pct": 11.3,
+   "total_return_pct": 2.5,
+   "max_drawdown_pct": -23.2,
+   "sharpe": 0.47,
+   "trades": 6,
+   "win_rate_pct": 33.3,
+   "profit_factor": 1.07,
+   "avg_win": 306.64,
+   "avg_loss": -143.86,
+   "final_equity": 1537.84,
+   "exit_reasons": {
+    "stop": 4,
+    "flatten": 2
+   },
+   "tiers_used": {
+    "atm": 6
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 60,
+   "per_trade": {
+    "n": 6,
+    "pnl_total": 37.84,
+    "pnl_ex_best_trade": -465.8,
+    "best_trade_pnl": 503.64,
+    "best_trade_date": "2026-09-21",
+    "median_trade_pnl": -123.86,
+    "win_rate": 0.333,
+    "calls": 3,
+    "puts": 3,
+    "avg_entry_px": 2.81,
+    "mean_return_on_premium": 0.082
+   }
+  },
+  "check_5m_none_iv10": {
+   "avg_yearly_return_pct": -24.3,
+   "yearly_return_pct": {
+    "2026 (partial)": -24.3
+   },
+   "cagr_pct": -69.7,
+   "total_return_pct": -24.3,
+   "max_drawdown_pct": -38.7,
+   "sharpe": -1.51,
+   "trades": 6,
+   "win_rate_pct": 16.7,
+   "profit_factor": 0.49,
+   "avg_win": 353.64,
+   "avg_loss": -143.56,
+   "final_equity": 1135.84,
+   "exit_reasons": {
+    "stop": 5,
+    "flatten": 1
+   },
+   "tiers_used": {
+    "atm": 6
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 60,
+   "per_trade": {
+    "n": 6,
+    "pnl_total": -364.16,
+    "pnl_ex_best_trade": -717.8,
+    "best_trade_pnl": 353.64,
+    "best_trade_date": "2026-09-21",
+    "median_trade_pnl": -132.36,
+    "win_rate": 0.167,
+    "calls": 3,
+    "puts": 3,
+    "avg_entry_px": 2.85,
+    "mean_return_on_premium": -0.211
+   }
+  },
+  "check_5m_none_iv07": {
+   "avg_yearly_return_pct": 2.5,
+   "yearly_return_pct": {
+    "2026 (partial)": 2.5
+   },
+   "cagr_pct": 11.3,
+   "total_return_pct": 2.5,
+   "max_drawdown_pct": -23.2,
+   "sharpe": 0.47,
+   "trades": 6,
+   "win_rate_pct": 33.3,
+   "profit_factor": 1.07,
+   "avg_win": 306.64,
+   "avg_loss": -143.86,
+   "final_equity": 1537.84,
+   "exit_reasons": {
+    "stop": 4,
+    "flatten": 2
+   },
+   "tiers_used": {
+    "atm": 6
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 60,
+   "per_trade": {
+    "n": 6,
+    "pnl_total": 37.84,
+    "pnl_ex_best_trade": -465.8,
+    "best_trade_pnl": 503.64,
+    "best_trade_date": "2026-09-21",
+    "median_trade_pnl": -123.86,
+    "win_rate": 0.333,
+    "calls": 3,
+    "puts": 3,
+    "avg_entry_px": 2.81,
+    "mean_return_on_premium": 0.082
+   }
+  },
+  "same_window_1h_cash_iv10": {
+   "avg_yearly_return_pct": -28.3,
+   "yearly_return_pct": {
+    "2026 (partial)": -28.3
+   },
+   "cagr_pct": -76.0,
+   "total_return_pct": -28.3,
+   "max_drawdown_pct": -39.5,
+   "sharpe": -2.14,
+   "trades": 6,
+   "win_rate_pct": 16.7,
+   "profit_factor": 0.4,
+   "avg_win": 277.64,
+   "avg_loss": -140.36,
+   "final_equity": 1075.84,
+   "exit_reasons": {
+    "stop": 5,
+    "flatten": 1
+   },
+   "tiers_used": {
+    "atm": 6
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 60,
+   "per_trade": {
+    "n": 6,
+    "pnl_total": -424.16,
+    "pnl_ex_best_trade": -701.8,
+    "best_trade_pnl": 277.64,
+    "best_trade_date": "2026-09-21",
+    "median_trade_pnl": -132.36,
+    "win_rate": 0.167,
+    "calls": 3,
+    "puts": 3,
+    "avg_entry_px": 2.8,
+    "mean_return_on_premium": -0.255
+   }
+  },
+  "same_window_1h_cash_iv07": {
+   "avg_yearly_return_pct": 1.7,
+   "yearly_return_pct": {
+    "2026 (partial)": 1.7
+   },
+   "cagr_pct": 7.3,
+   "total_return_pct": 1.7,
+   "max_drawdown_pct": -21.7,
+   "sharpe": 0.42,
+   "trades": 6,
+   "win_rate_pct": 33.3,
+   "profit_factor": 1.04,
+   "avg_win": 300.14,
+   "avg_loss": -143.86,
+   "final_equity": 1524.84,
+   "exit_reasons": {
+    "stop": 4,
+    "flatten": 2
+   },
+   "tiers_used": {
+    "atm": 6
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 60,
+   "per_trade": {
+    "n": 6,
+    "pnl_total": 24.84,
+    "pnl_ex_best_trade": -402.8,
+    "best_trade_pnl": 427.64,
+    "best_trade_date": "2026-09-21",
+    "median_trade_pnl": -123.86,
+    "win_rate": 0.333,
+    "calls": 3,
+    "puts": 3,
+    "avg_entry_px": 2.74,
+    "mean_return_on_premium": 0.077
+   }
+  },
+  "same_window_1h_none_iv10": {
+   "avg_yearly_return_pct": -28.3,
+   "yearly_return_pct": {
+    "2026 (partial)": -28.3
+   },
+   "cagr_pct": -76.0,
+   "total_return_pct": -28.3,
+   "max_drawdown_pct": -39.5,
+   "sharpe": -2.14,
+   "trades": 6,
+   "win_rate_pct": 16.7,
+   "profit_factor": 0.4,
+   "avg_win": 277.64,
+   "avg_loss": -140.36,
+   "final_equity": 1075.84,
+   "exit_reasons": {
+    "stop": 5,
+    "flatten": 1
+   },
+   "tiers_used": {
+    "atm": 6
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 60,
+   "per_trade": {
+    "n": 6,
+    "pnl_total": -424.16,
+    "pnl_ex_best_trade": -701.8,
+    "best_trade_pnl": 277.64,
+    "best_trade_date": "2026-09-21",
+    "median_trade_pnl": -132.36,
+    "win_rate": 0.167,
+    "calls": 3,
+    "puts": 3,
+    "avg_entry_px": 2.8,
+    "mean_return_on_premium": -0.255
+   }
+  },
+  "same_window_1h_none_iv07": {
+   "avg_yearly_return_pct": 1.7,
+   "yearly_return_pct": {
+    "2026 (partial)": 1.7
+   },
+   "cagr_pct": 7.3,
+   "total_return_pct": 1.7,
+   "max_drawdown_pct": -21.7,
+   "sharpe": 0.42,
+   "trades": 6,
+   "win_rate_pct": 33.3,
+   "profit_factor": 1.04,
+   "avg_win": 300.14,
+   "avg_loss": -143.86,
+   "final_equity": 1524.84,
+   "exit_reasons": {
+    "stop": 4,
+    "flatten": 2
+   },
+   "tiers_used": {
+    "atm": 6
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 60,
+   "per_trade": {
+    "n": 6,
+    "pnl_total": 24.84,
+    "pnl_ex_best_trade": -402.8,
+    "best_trade_pnl": 427.64,
+    "best_trade_date": "2026-09-21",
+    "median_trade_pnl": -123.86,
+    "win_rate": 0.333,
+    "calls": 3,
+    "puts": 3,
+    "avg_entry_px": 2.74,
+    "mean_return_on_premium": 0.077
+   }
+  }
+ },
+ "meets_66pct_on_test_cash_iv10": false,
+ "meets_66pct_on_test_cash_iv07": false,
+ "test_fixed_ticket": {
+  "iv1.0": {
+   "n": 27,
+   "pnl_total": -2796.72,
+   "pnl_ex_best_trade": -3074.36,
+   "best_trade_pnl": 277.64,
+   "best_trade_date": "2026-09-21",
+   "median_trade_pnl": -137.36,
+   "win_rate": 0.074,
+   "calls": 15,
+   "puts": 12,
+   "avg_entry_px": 2.75,
+   "mean_return_on_premium": -0.377
+  },
+  "iv0.7": {
+   "n": 27,
+   "pnl_total": -1194.72,
+   "pnl_ex_best_trade": -1657.36,
+   "best_trade_pnl": 462.64,
+   "best_trade_date": "2026-08-04",
+   "median_trade_pnl": -121.36,
+   "win_rate": 0.185,
+   "calls": 15,
+   "puts": 12,
+   "avg_entry_px": 2.45,
+   "mean_return_on_premium": -0.188
+  }
+ },
+ "full_cash_monthly_pnl": {
+  "iv1.0": {
+   "2024-01": 165.64,
+   "2024-02": -96.36,
+   "2024-03": 118.64,
+   "2024-06": -191.72,
+   "2024-07": 379.28,
+   "2024-08": -120.36,
+   "2024-09": 447.64,
+   "2024-10": -357.08,
+   "2024-11": -165.08,
+   "2024-12": -308.08,
+   "2025-01": -344.08,
+   "2025-02": -187.72,
+   "2025-03": 114.2,
+   "2025-04": -228.08,
+   "2025-05": -61.36,
+   "2025-07": -61.36,
+   "2025-08": -151.08,
+   "2025-11": -41.36,
+   "2025-12": -40.36,
+   "2026-01": -33.36,
+   "2026-02": -55.72,
+   "2026-05": -28.36,
+   "2026-07": -26.36
+  },
+  "iv0.7": {
+   "2024-01": 252.64,
+   "2024-02": -98.36,
+   "2024-03": 211.64,
+   "2024-06": -196.72,
+   "2024-07": 587.28,
+   "2024-08": -84.36,
+   "2024-09": 556.64,
+   "2024-10": -220.08,
+   "2024-11": -66.08,
+   "2024-12": -181.08,
+   "2025-01": -300.08,
+   "2025-02": -177.72,
+   "2025-03": 745.2,
+   "2025-04": -8.08,
+   "2025-05": 73.64,
+   "2025-07": -85.36,
+   "2025-08": -236.08,
+   "2025-11": -164.36,
+   "2025-12": -86.36,
+   "2026-01": -100.36,
+   "2026-02": -404.08,
+   "2026-03": -141.36,
+   "2026-05": -57.72,
+   "2026-06": -115.36,
+   "2026-07": -309.08,
+   "2026-08": 204.56,
+   "2026-09": 256.28,
+   "2026-11": -422.44
+  }
+ },
+ "diagnostic_test_fixed_ticket_top5_train_picks": [
+  {
+   "tag": "gap=go|rng1.75|z0.5|sl50",
+   "train_plateau": -390.58,
+   "test_iv1.0": {
+    "n": 27,
+    "pnl_total": -2796.72,
+    "pnl_ex_best_trade": -3074.36,
+    "best_trade_pnl": 277.64,
+    "best_trade_date": "2026-09-21",
+    "median_trade_pnl": -137.36,
+    "win_rate": 0.074,
+    "calls": 15,
+    "puts": 12,
+    "avg_entry_px": 2.75,
+    "mean_return_on_premium": -0.377
+   },
+   "test_iv0.7": {
+    "n": 27,
+    "pnl_total": -1194.72,
+    "pnl_ex_best_trade": -1657.36,
+    "best_trade_pnl": 462.64,
+    "best_trade_date": "2026-08-04",
+    "median_trade_pnl": -121.36,
+    "win_rate": 0.185,
+    "calls": 15,
+    "puts": 12,
+    "avg_entry_px": 2.45,
+    "mean_return_on_premium": -0.188
+   }
+  },
+  {
+   "tag": "gap=fill|rng2.0|z0.25|hold",
+   "train_plateau": -485.04,
+   "test_iv1.0": {
+    "n": 23,
+    "pnl_total": -3320.28,
+    "pnl_ex_best_trade": -4259.92,
+    "best_trade_pnl": 939.64,
+    "best_trade_date": "2026-11-19",
+    "median_trade_pnl": -269.36,
+    "win_rate": 0.13,
+    "calls": 11,
+    "puts": 12,
+    "avg_entry_px": 2.77,
+    "mean_return_on_premium": -0.514
+   },
+   "test_iv0.7": {
+    "n": 23,
+    "pnl_total": -1714.28,
+    "pnl_ex_best_trade": -3040.92,
+    "best_trade_pnl": 1326.64,
+    "best_trade_date": "2026-11-19",
+    "median_trade_pnl": -240.36,
+    "win_rate": 0.174,
+    "calls": 11,
+    "puts": 12,
+    "avg_entry_px": 2.51,
+    "mean_return_on_premium": -0.314
+   }
+  },
+  {
+   "tag": "gap=fill|rng1.75|z0.25|hold",
+   "train_plateau": -583.7,
+   "test_iv1.0": {
+    "n": 35,
+    "pnl_total": -4849.6,
+    "pnl_ex_best_trade": -5789.24,
+    "best_trade_pnl": 939.64,
+    "best_trade_date": "2026-11-19",
+    "median_trade_pnl": -266.36,
+    "win_rate": 0.171,
+    "calls": 17,
+    "puts": 18,
+    "avg_entry_px": 2.78,
+    "mean_return_on_premium": -0.497
+   },
+   "test_iv0.7": {
+    "n": 35,
+    "pnl_total": -2208.6,
+    "pnl_ex_best_trade": -3535.24,
+    "best_trade_pnl": 1326.64,
+    "best_trade_date": "2026-11-19",
+    "median_trade_pnl": -213.36,
+    "win_rate": 0.229,
+    "calls": 17,
+    "puts": 18,
+    "avg_entry_px": 2.5,
+    "mean_return_on_premium": -0.268
+   }
+  },
+  {
+   "tag": "gap=go|rng1.75|z0.25|sl50",
+   "train_plateau": -673.15,
+   "test_iv1.0": {
+    "n": 40,
+    "pnl_total": -1852.4,
+    "pnl_ex_best_trade": -3120.04,
+    "best_trade_pnl": 1267.64,
+    "best_trade_date": "2026-11-20",
+    "median_trade_pnl": -137.36,
+    "win_rate": 0.125,
+    "calls": 16,
+    "puts": 24,
+    "avg_entry_px": 2.76,
+    "mean_return_on_premium": -0.163
+   },
+   "test_iv0.7": {
+    "n": 40,
+    "pnl_total": 797.6,
+    "pnl_ex_best_trade": -869.04,
+    "best_trade_pnl": 1666.64,
+    "best_trade_date": "2026-11-20",
+    "median_trade_pnl": -121.86,
+    "win_rate": 0.2,
+    "calls": 16,
+    "puts": 24,
+    "avg_entry_px": 2.48,
+    "mean_return_on_premium": 0.05
+   }
+  },
+  {
+   "tag": "gap=fill|rng1.5|z0.25|hold",
+   "train_plateau": -738.23,
+   "test_iv1.0": {
+    "n": 49,
+    "pnl_total": -6165.64,
+    "pnl_ex_best_trade": -7105.28,
+    "best_trade_pnl": 939.64,
+    "best_trade_date": "2026-11-19",
+    "median_trade_pnl": -246.36,
+    "win_rate": 0.163,
+    "calls": 23,
+    "puts": 26,
+    "avg_entry_px": 2.77,
+    "mean_return_on_premium": -0.448
+   },
+   "test_iv0.7": {
+    "n": 49,
+    "pnl_total": -2245.64,
+    "pnl_ex_best_trade": -3572.28,
+    "best_trade_pnl": 1326.64,
+    "best_trade_date": "2026-11-19",
+    "median_trade_pnl": -185.36,
+    "win_rate": 0.245,
+    "calls": 23,
+    "puts": 26,
+    "avg_entry_px": 2.45,
+    "mean_return_on_premium": -0.191
+   }
+  }
+ ],
+ "variant_cap_037_one_5_50_contract": {
+  "train_cash_iv10": {
+   "avg_yearly_return_pct": -12.9,
+   "yearly_return_pct": {
+    "2024": -8.5,
+    "2025 (partial)": -17.3
+   },
+   "cagr_pct": -17.1,
+   "total_return_pct": -24.4,
+   "max_drawdown_pct": -64.3,
+   "sharpe": -0.02,
+   "trades": 32,
+   "win_rate_pct": 31.2,
+   "profit_factor": 0.85,
+   "avg_win": 202.54,
+   "avg_loss": -108.68,
+   "final_equity": 1134.48,
+   "exit_reasons": {
+    "stop": 18,
+    "flatten": 14
+   },
+   "tiers_used": {
+    "atm": 32
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 372,
+   "per_trade": {
+    "n": 32,
+    "pnl_total": -365.52,
+    "pnl_ex_best_trade": -813.16,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -96.86,
+    "win_rate": 0.312,
+    "calls": 11,
+    "puts": 21,
+    "avg_entry_px": 2.41,
+    "mean_return_on_premium": -0.012
+   }
+  },
+  "train_cash_iv07": {
+   "avg_yearly_return_pct": 32.8,
+   "yearly_return_pct": {
+    "2024": 50.8,
+    "2025 (partial)": 14.7
+   },
+   "cagr_pct": 44.5,
+   "total_return_pct": 73.0,
+   "max_drawdown_pct": -38.6,
+   "sharpe": 0.99,
+   "trades": 32,
+   "win_rate_pct": 37.5,
+   "profit_factor": 1.62,
+   "avg_win": 238.47,
+   "avg_loss": -88.36,
+   "final_equity": 2594.48,
+   "exit_reasons": {
+    "stop": 18,
+    "flatten": 14
+   },
+   "tiers_used": {
+    "atm": 32
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 372,
+   "per_trade": {
+    "n": 32,
+    "pnl_total": 1094.48,
+    "pnl_ex_best_trade": 537.84,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -86.36,
+    "win_rate": 0.375,
+    "calls": 11,
+    "puts": 21,
+    "avg_entry_px": 1.89,
+    "mean_return_on_premium": 0.202
+   }
+  },
+  "test_cash_iv10": {
+   "avg_yearly_return_pct": -67.5,
+   "yearly_return_pct": {
+    "2025 (partial)": -53.5,
+    "2026 (partial)": -81.5
+   },
+   "cagr_pct": -82.3,
+   "total_return_pct": -91.4,
+   "max_drawdown_pct": -91.4,
+   "sharpe": -3.23,
+   "trades": 15,
+   "win_rate_pct": 0.0,
+   "profit_factor": 0.0,
+   "avg_win": 0.0,
+   "avg_loss": -91.43,
+   "final_equity": 128.6,
+   "exit_reasons": {
+    "stop": 15
+   },
+   "tiers_used": {
+    "atm": 9,
+    "cheap": 3,
+    "mid": 2,
+    "low": 1
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 358,
+   "per_trade": {
+    "n": 15,
+    "pnl_total": -1371.4,
+    "pnl_ex_best_trade": -1345.04,
+    "best_trade_pnl": -26.36,
+    "best_trade_date": "2026-07-07",
+    "median_trade_pnl": -109.36,
+    "win_rate": 0.0,
+    "calls": 8,
+    "puts": 7,
+    "avg_entry_px": 1.8,
+    "mean_return_on_premium": -0.499
+   }
+  },
+  "test_cash_iv07": {
+   "avg_yearly_return_pct": -61.9,
+   "yearly_return_pct": {
+    "2025 (partial)": -38.1,
+    "2026 (partial)": -85.7
+   },
+   "cagr_pct": -81.8,
+   "total_return_pct": -91.1,
+   "max_drawdown_pct": -91.1,
+   "sharpe": -3.33,
+   "trades": 17,
+   "win_rate_pct": 0.0,
+   "profit_factor": 0.0,
+   "avg_win": 0.0,
+   "avg_loss": -80.42,
+   "final_equity": 132.88,
+   "exit_reasons": {
+    "stop": 15,
+    "flatten": 2
+   },
+   "tiers_used": {
+    "atm": 11,
+    "cheap": 3,
+    "mid": 2,
+    "low": 1
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 358,
+   "per_trade": {
+    "n": 17,
+    "pnl_total": -1367.12,
+    "pnl_ex_best_trade": -1337.76,
+    "best_trade_pnl": -29.36,
+    "best_trade_date": "2026-07-29",
+    "median_trade_pnl": -81.36,
+    "win_rate": 0.0,
+    "calls": 9,
+    "puts": 8,
+    "avg_entry_px": 1.6,
+    "mean_return_on_premium": -0.495
+   }
+  },
+  "full_cash_iv10": {
+   "avg_yearly_return_pct": -49.7,
+   "yearly_return_pct": {
+    "2024": -8.5,
+    "2025": -67.3,
+    "2026 (partial)": -73.3
+   },
+   "cagr_pct": -58.0,
+   "total_return_pct": -92.0,
+   "max_drawdown_pct": -94.6,
+   "sharpe": -1.29,
+   "trades": 45,
+   "win_rate_pct": 22.2,
+   "profit_factor": 0.59,
+   "avg_win": 202.54,
+   "avg_loss": -97.3,
+   "final_equity": 119.8,
+   "exit_reasons": {
+    "stop": 31,
+    "flatten": 14
+   },
+   "tiers_used": {
+    "atm": 39,
+    "cheap": 3,
+    "low": 2,
+    "mid": 1
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 730,
+   "per_trade": {
+    "n": 45,
+    "pnl_total": -1380.2,
+    "pnl_ex_best_trade": -1827.84,
+    "best_trade_pnl": 447.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -92.36,
+    "win_rate": 0.222,
+    "calls": 17,
+    "puts": 28,
+    "avg_entry_px": 2.16,
+    "mean_return_on_premium": -0.152
+   }
+  },
+  "full_cash_iv07": {
+   "avg_yearly_return_pct": 6.5,
+   "yearly_return_pct": {
+    "2024": 50.8,
+    "2025": -10.6,
+    "2026 (partial)": -20.7
+   },
+   "cagr_pct": 2.3,
+   "total_return_pct": 6.9,
+   "max_drawdown_pct": -66.1,
+   "sharpe": 0.29,
+   "trades": 59,
+   "win_rate_pct": 30.5,
+   "profit_factor": 1.02,
+   "avg_win": 251.14,
+   "avg_loss": -107.73,
+   "final_equity": 1603.76,
+   "exit_reasons": {
+    "stop": 38,
+    "flatten": 21
+   },
+   "tiers_used": {
+    "atm": 59
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 730,
+   "per_trade": {
+    "n": 59,
+    "pnl_total": 103.76,
+    "pnl_ex_best_trade": -452.88,
+    "best_trade_pnl": 556.64,
+    "best_trade_date": "2024-09-03",
+    "median_trade_pnl": -92.36,
+    "win_rate": 0.305,
+    "calls": 26,
+    "puts": 33,
+    "avg_entry_px": 2.24,
+    "mean_return_on_premium": 0.03
+   }
+  },
+  "check_5m_cash_iv10": {
+   "avg_yearly_return_pct": -31.3,
+   "yearly_return_pct": {
+    "2026 (partial)": -31.3
+   },
+   "cagr_pct": -80.1,
+   "total_return_pct": -31.3,
+   "max_drawdown_pct": -45.9,
+   "sharpe": -1.61,
+   "trades": 6,
+   "win_rate_pct": 16.7,
+   "profit_factor": 0.46,
+   "avg_win": 403.64,
+   "avg_loss": -174.76,
+   "final_equity": 1029.84,
+   "exit_reasons": {
+    "stop": 4,
+    "flatten": 2
+   },
+   "tiers_used": {
+    "atm": 6
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 60,
+   "per_trade": {
+    "n": 6,
+    "pnl_total": -470.16,
+    "pnl_ex_best_trade": -873.8,
+    "best_trade_pnl": 403.64,
+    "best_trade_date": "2026-09-21",
+    "median_trade_pnl": -179.36,
+    "win_rate": 0.167,
+    "calls": 3,
+    "puts": 3,
+    "avg_entry_px": 4.09,
+    "mean_return_on_premium": -0.148
+   }
+  },
+  "check_5m_cash_iv07": {
+   "avg_yearly_return_pct": 9.1,
+   "yearly_return_pct": {
+    "2026 (partial)": 9.1
+   },
+   "cagr_pct": 45.5,
+   "total_return_pct": 9.1,
+   "max_drawdown_pct": -20.9,
+   "sharpe": 0.81,
+   "trades": 6,
+   "win_rate_pct": 33.3,
+   "profit_factor": 1.24,
+   "avg_win": 356.14,
+   "avg_loss": -143.86,
+   "final_equity": 1636.84,
+   "exit_reasons": {
+    "stop": 4,
+    "flatten": 2
+   },
+   "tiers_used": {
+    "atm": 6
+   },
+   "avg_trades_per_active_day": 1.0,
+   "max_trades_in_a_day": 1,
+   "trading_days": 60,
+   "per_trade": {
+    "n": 6,
+    "pnl_total": 136.84,
+    "pnl_ex_best_trade": -366.8,
+    "best_trade_pnl": 503.64,
+    "best_trade_date": "2026-09-21",
+    "median_trade_pnl": -123.86,
+    "win_rate": 0.333,
+    "calls": 3,
+    "puts": 3,
+    "avg_entry_px": 2.97,
+    "mean_return_on_premium": 0.108
+   }
+  }
+ },
+ "dec_1_2026": {
+  "5m_cash_iv10": [],
+  "5m_cash_cap037_iv10": [],
+  "5m_cash_iv07": [],
+  "5m_cash_cap037_iv07": [],
+  "1h_cash_iv10": [],
+  "1h_cash_cap037_iv10": [],
+  "1h_cash_iv07": [],
+  "1h_cash_cap037_iv07": [],
+  "readings_1h": {
+   "bar closing 10:30": {
+    "bar_start": "09:30",
+    "close": 661.91,
+    "vwap": 662.69,
+    "gap_z": 0.25,
+    "z_open": 0.04,
+    "rng_z": 1.44,
+    "signal": 0
+   },
+   "bar closing 11:30": {
+    "bar_start": "10:30",
+    "close": 667.3,
+    "vwap": 662.69,
+    "gap_z": 0.25,
+    "z_open": 0.47,
+    "rng_z": 1.21,
+    "signal": 0
+   },
+   "bar closing 12:30": {
+    "bar_start": "11:30",
+    "close": 667.25,
+    "vwap": 665.55,
+    "gap_z": 0.25,
+    "z_open": 0.46,
+    "rng_z": 1.04,
+    "signal": 0
+   },
+   "bar closing 13:30": {
+    "bar_start": "12:30",
+    "close": 667.55,
+    "vwap": 665.77,
+    "gap_z": 0.25,
+    "z_open": 0.49,
+    "rng_z": 0.91,
+    "signal": 0
+   },
+   "bar closing 14:30": {
+    "bar_start": "13:30",
+    "close": 669.08,
+    "vwap": 666.05,
+    "gap_z": 0.25,
+    "z_open": 0.61,
+    "rng_z": 0.92,
+    "signal": 0
+   },
+   "bar closing 15:30": {
+    "bar_start": "14:30",
+    "close": 669.97,
+    "vwap": 666.42,
+    "gap_z": 0.25,
+    "z_open": 0.68,
+    "rng_z": 0.9,
+    "signal": 0
+   },
+   "bar closing 16:30": {
+    "bar_start": "15:30",
+    "close": 670.01,
+    "vwap": 666.89,
+    "gap_z": 0.25,
+    "z_open": 0.68,
+    "rng_z": 0.87,
+    "signal": 0
+   }
+  },
+  "readings_5m": {
+   "bar closing 10:25": {
+    "bar_start": "10:20",
+    "close": 661.3,
+    "vwap": 662.31,
+    "gap_z": 0.25,
+    "z_open": -0.01,
+    "rng_z": 1.5,
+    "signal": 0
+   },
+   "bar closing 10:30": {
+    "bar_start": "10:25",
+    "close": 661.91,
+    "vwap": 662.28,
+    "gap_z": 0.25,
+    "z_open": 0.04,
+    "rng_z": 1.44,
+    "signal": 0
+   },
+   "bar closing 10:35": {
+    "bar_start": "10:30",
+    "close": 663.44,
+    "vwap": 662.33,
+    "gap_z": 0.25,
+    "z_open": 0.16,
+    "rng_z": 1.38,
+    "signal": 0
+   },
+   "bar closing 11:30": {
+    "bar_start": "11:25",
+    "close": 667.3,
+    "vwap": 663.43,
+    "gap_z": 0.25,
+    "z_open": 0.47,
+    "rng_z": 1.21,
+    "signal": 0
+   },
+   "bar closing 12:30": {
+    "bar_start": "12:25",
+    "close": 667.25,
+    "vwap": 666.02,
+    "gap_z": 0.25,
+    "z_open": 0.46,
+    "rng_z": 1.04,
+    "signal": 0
+   },
+   "bar closing 13:30": {
+    "bar_start": "13:25",
+    "close": 667.55,
+    "vwap": 666.13,
+    "gap_z": 0.25,
+    "z_open": 0.49,
+    "rng_z": 0.91,
+    "signal": 0
+   },
+   "bar closing 14:30": {
+    "bar_start": "14:25",
+    "close": 669.08,
+    "vwap": 666.27,
+    "gap_z": 0.25,
+    "z_open": 0.61,
+    "rng_z": 0.92,
+    "signal": 0
+   },
+   "bar closing 15:30": {
+    "bar_start": "15:25",
+    "close": 669.97,
+    "vwap": 666.49,
+    "gap_z": 0.25,
+    "z_open": 0.68,
+    "rng_z": 0.9,
+    "signal": 0
+   }
+  },
+  "model_663C_at_10_30": {
+   "QQQ_open": 661.93,
+   "vxn_prev": 0.3046,
+   "ask_iv1.0": 4.26,
+   "ask_iv0.7": 2.85
+  }
+ },
+ "short_sessions_in_data": {
+  "1h": {
+   "2024-07-03": 3,
+   "2024-11-29": 3,
+   "2024-12-24": 3,
+   "2025-07-03": 3,
+   "2025-11-28": 3,
+   "2025-12-24": 3,
+   "2026-01-30": 2,
+   "2026-02-02": 3,
+   "2026-11-27": 3
+  },
+  "5m": {
+   "2026-11-27": 42
+  }
+ },
+ "bot_config_used": {
+  "symbol": "QQQ",
+  "tiers": [
+   {
+    "name": "cheap",
+    "min_premium": 0.5,
+    "max_premium": 0.75,
+    "contracts": 4
+   },
+   {
+    "name": "low",
+    "min_premium": 0.76,
+    "max_premium": 1.0,
+    "contracts": 3
+   },
+   {
+    "name": "mid",
+    "min_premium": 1.01,
+    "max_premium": 1.25,
+    "contracts": 2
+   },
+   {
+    "name": "atm",
+    "min_premium": 1.5,
+    "max_premium": 5.5,
+    "contracts": 1
+   }
+  ],
+  "risk": {
+   "starting_equity": 1500.0,
+   "max_capital_pct": 0.2,
+   "on_cap_exceeded": "reduce",
+   "max_trades_per_day": 50,
+   "max_open_positions": 1,
+   "scale_with_equity": false,
+   "scale_base_equity": 1500.0,
+   "sizing_mode": "tiers",
+   "risk_fraction": 0.2,
+   "fraction_min_premium": 0.3,
+   "fraction_max_premium": 8.0,
+   "daily_max_loss_pct": 0.1,
+   "account_type": "cash",
+   "pdt_equity_threshold": 25000.0,
+   "pdt_max_day_trades": 3,
+   "pdt_window_days": 5,
+   "first_entry_time": "09:45:00",
+   "last_entry_time": "15:15:00",
+   "flatten_time": "15:45:00"
+  },
+  "execution": {
+   "commission_per_contract": 0.65,
+   "fees_per_contract": 0.03,
+   "min_spread": 0.02,
+   "spread_pct": 0.03,
+   "slippage": 0.01,
+   "risk_free_rate": 0.04,
+   "strike_increment": 1.0,
+   "iv_multiplier": 1.0,
+   "put_skew": 0.0,
+   "call_skew": 0.0
+  },
+  "dte": 0,
+  "dry_run": true
+ },
+ "defaults_in_file": {
+  "params": {
+   "early_start": 60,
+   "early_end": 60,
+   "ref": "open",
+   "early_min_z": 0.5,
+   "min_rng_z": 1.75,
+   "vwap_filter": true,
+   "gap_mode": "go",
+   "gap_min_z": 0.0,
+   "daily_filter": false,
+   "vix_min": 0.0,
+   "vix_max": 9.0,
+   "sides": 0,
+   "late_start": 300,
+   "late_end": 300,
+   "late_min_z": null,
+   "max_signals_per_day": 1,
+   "stop": "none",
+   "stop_atr": 1.0,
+   "vwap_exit": false
+  },
+  "exits": {
+   "tp_pct": null,
+   "sl_pct": 0.5,
+   "max_hold_min": null,
+   "use_underlying_levels": true,
+   "exit_on_opposite": true,
+   "trail_activate_pct": null,
+   "trail_giveback_pct": null,
+   "ratchet_step_usd": null
+  },
+  "tier_order": [
+   "atm",
+   "mid",
+   "low",
+   "cheap"
+  ]
+ },
+ "runtime_s": 22.6
+}

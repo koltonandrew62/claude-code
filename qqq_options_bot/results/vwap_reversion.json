@@ -2,6 +2,15 @@
  "strategy": "vwap_reversion",
  "class": "bot.strategies.vwap_reversion:VWAPReversion",
  "protocol": "--------\n* TRAIN = 2024-01-04..2025-06-30, TEST = 2025-07-01..2026-12-01 (1h bars).\n* The diagnosis (does price revert to VWAP at all? which filters help?) uses\n  TRAIN only. Per-trade diagnostics are run with a huge account and no daily\n  loss stop, so every trade gets its tier's fixed contract count and the\n  return per trade (pnl / cost) is not distorted by account size.\n* Parameters are chosen on TRAIN only with one grid of 48 combinations\n  (stretch x level requirement x range-day filter x rejection candle x time\n  stop), each run with a cash account at iv_multiplier 1.0 and 0.7.\n  Score = mean over the two IVs of log(final / start equity). A combination\n  needs >= MIN_TRADES trades on TRAIN at iv 1.0 to be eligible (otherwise\n  \"never trade\" wins). The pick is the best plateau score (mean of the\n  combination and its eligible one-step neighbours), not the best point.\n* TEST is then run once with the chosen parameters and reported as-is,\n  together with the full period and the 5-minute check\n  (2026-09-08..2026-12-01), at iv_multiplier 1.0 and 0.7, account \"cash\"\n  (headline) and \"none\". The 5-minute data lies inside TEST, so nothing is\n  tuned on it; it is only used to show how results depend on bar size.\n* Features are built on the full data set and start/end are passed to\n  run_backtest so indicators are warmed up.",
+ "engine_provenance": {
+  "git_head": "429a675",
+  "sha256_backtest.py": "9282e0c4fcde24cc",
+  "sha256_config.py": "262fadfe7994becc",
+  "sha256_sizing.py": "7c3332eaa5102380",
+  "sha256_risk.py": "32e18ce74676ea0f",
+  "sha256_indicators.py": "1925cec953a2372e",
+  "sha256_options_math.py": "4d5aa6157d7c8c49"
+ },
  "causality_truncation_check_passed": {
   "1h": true,
   "5m": true
@@ -38,6 +47,8 @@
      "win_rate": 0.251,
      "mean_qqq_move_in_trade_direction_usd": -0.445,
      "trades_per_active_day": 2.55,
+     "mean_usd_out_of_the_money": -0.4,
+     "mean_entry_premium": 1.98,
      "exit_reasons": {
       "stop": 378,
       "time": 271,
@@ -54,6 +65,8 @@
      "win_rate": 0.299,
      "mean_qqq_move_in_trade_direction_usd": -0.491,
      "trades_per_active_day": 2.55,
+     "mean_usd_out_of_the_money": -0.99,
+     "mean_entry_premium": 1.85,
      "exit_reasons": {
       "stop": 403,
       "time": 248,
@@ -72,6 +85,8 @@
      "win_rate": 0.229,
      "mean_qqq_move_in_trade_direction_usd": -0.643,
      "trades_per_active_day": 2.1,
+     "mean_usd_out_of_the_money": -0.48,
+     "mean_entry_premium": 1.93,
      "exit_reasons": {
       "stop": 210,
       "time": 149,
@@ -88,6 +103,8 @@
      "win_rate": 0.275,
      "mean_qqq_move_in_trade_direction_usd": -0.694,
      "trades_per_active_day": 2.1,
+     "mean_usd_out_of_the_money": -1.07,
+     "mean_entry_premium": 1.84,
      "exit_reasons": {
       "stop": 223,
       "time": 137,
@@ -106,6 +123,8 @@
      "win_rate": 0.266,
      "mean_qqq_move_in_trade_direction_usd": -0.858,
      "trades_per_active_day": 1.61,
+     "mean_usd_out_of_the_money": -0.58,
+     "mean_entry_premium": 1.93,
      "exit_reasons": {
       "stop": 71,
       "time": 47,
@@ -122,6 +141,8 @@
      "win_rate": 0.306,
      "mean_qqq_move_in_trade_direction_usd": -0.859,
      "trades_per_active_day": 1.61,
+     "mean_usd_out_of_the_money": -1.14,
+     "mean_entry_premium": 1.84,
      "exit_reasons": {
       "stop": 72,
       "time": 46,
@@ -140,6 +161,8 @@
      "win_rate": 0.275,
      "mean_qqq_move_in_trade_direction_usd": -0.577,
      "trades_per_active_day": 1.5,
+     "mean_usd_out_of_the_money": -0.42,
+     "mean_entry_premium": 1.96,
      "exit_reasons": {
       "stop": 111,
       "time": 73,
@@ -156,6 +179,8 @@
      "win_rate": 0.29,
      "mean_qqq_move_in_trade_direction_usd": -0.659,
      "trades_per_active_day": 1.5,
+     "mean_usd_out_of_the_money": -1.02,
+     "mean_entry_premium": 1.85,
      "exit_reasons": {
       "stop": 121,
       "time": 64,
@@ -174,6 +199,8 @@
      "win_rate": 0.209,
      "mean_qqq_move_in_trade_direction_usd": -0.854,
      "trades_per_active_day": 1.1,
+     "mean_usd_out_of_the_money": -0.5,
+     "mean_entry_premium": 1.83,
      "exit_reasons": {
       "stop": 23,
       "time": 16,
@@ -190,6 +217,8 @@
      "win_rate": 0.256,
      "mean_qqq_move_in_trade_direction_usd": -0.888,
      "trades_per_active_day": 1.1,
+     "mean_usd_out_of_the_money": -1.2,
+     "mean_entry_premium": 1.84,
      "exit_reasons": {
       "stop": 25,
       "time": 14,
@@ -208,6 +237,8 @@
      "win_rate": 0.224,
      "mean_qqq_move_in_trade_direction_usd": -0.631,
      "trades_per_active_day": 2.0,
+     "mean_usd_out_of_the_money": -0.51,
+     "mean_entry_premium": 1.91,
      "exit_reasons": {
       "stop": 194,
       "time": 148,
@@ -224,6 +255,8 @@
      "win_rate": 0.276,
      "mean_qqq_move_in_trade_direction_usd": -0.675,
      "trades_per_active_day": 2.0,
+     "mean_usd_out_of_the_money": -1.12,
+     "mean_entry_premium": 1.84,
      "exit_reasons": {
       "stop": 206,
       "time": 136,
@@ -242,6 +275,8 @@
      "win_rate": 0.22,
      "mean_qqq_move_in_trade_direction_usd": -0.58,
      "trades_per_active_day": 2.04,
+     "mean_usd_out_of_the_money": -0.5,
+     "mean_entry_premium": 1.91,
      "exit_reasons": {
       "stop": 135,
       "time": 98,
@@ -258,6 +293,8 @@
      "win_rate": 0.275,
      "mean_qqq_move_in_trade_direction_usd": -0.631,
      "trades_per_active_day": 2.04,
+     "mean_usd_out_of_the_money": -1.1,
+     "mean_entry_premium": 1.83,
      "exit_reasons": {
       "stop": 143,
       "time": 91,
@@ -276,6 +313,8 @@
      "win_rate": 0.254,
      "mean_qqq_move_in_trade_direction_usd": -0.5,
      "trades_per_active_day": 1.59,
+     "mean_usd_out_of_the_money": -0.51,
+     "mean_entry_premium": 1.9,
      "exit_reasons": {
       "stop": 86,
       "time": 70,
@@ -292,6 +331,8 @@
      "win_rate": 0.301,
      "mean_qqq_move_in_trade_direction_usd": -0.547,
      "trades_per_active_day": 1.59,
+     "mean_usd_out_of_the_money": -1.13,
+     "mean_entry_premium": 1.84,
      "exit_reasons": {
       "stop": 90,
       "time": 66,
@@ -310,6 +351,8 @@
      "win_rate": 0.219,
      "mean_qqq_move_in_trade_direction_usd": -1.047,
      "trades_per_active_day": 1.68,
+     "mean_usd_out_of_the_money": -0.49,
+     "mean_entry_premium": 1.91,
      "exit_reasons": {
       "stop": 89,
       "time": 52,
@@ -326,6 +369,8 @@
      "win_rate": 0.291,
      "mean_qqq_move_in_trade_direction_usd": -1.076,
      "trades_per_active_day": 1.68,
+     "mean_usd_out_of_the_money": -1.12,
+     "mean_entry_premium": 1.86,
      "exit_reasons": {
       "stop": 92,
       "time": 49,
@@ -344,6 +389,8 @@
      "win_rate": 0.265,
      "mean_qqq_move_in_trade_direction_usd": -0.725,
      "trades_per_active_day": 1.94,
+     "mean_usd_out_of_the_money": -0.43,
+     "mean_entry_premium": 1.93,
      "exit_reasons": {
       "stop": 119,
       "time": 59,
@@ -360,6 +407,8 @@
      "win_rate": 0.27,
      "mean_qqq_move_in_trade_direction_usd": -0.808,
      "trades_per_active_day": 1.94,
+     "mean_usd_out_of_the_money": -1.05,
+     "mean_entry_premium": 1.85,
      "exit_reasons": {
       "stop": 128,
       "time": 51,
@@ -378,6 +427,8 @@
      "win_rate": 0.192,
      "mean_qqq_move_in_trade_direction_usd": -0.558,
      "trades_per_active_day": 2.08,
+     "mean_usd_out_of_the_money": -0.53,
+     "mean_entry_premium": 1.93,
      "exit_reasons": {
       "stop": 91,
       "time": 90,
@@ -394,6 +445,8 @@
      "win_rate": 0.28,
      "mean_qqq_move_in_trade_direction_usd": -0.576,
      "trades_per_active_day": 2.08,
+     "mean_usd_out_of_the_money": -1.1,
+     "mean_entry_premium": 1.83,
      "exit_reasons": {
       "stop": 95,
       "time": 86,
@@ -412,6 +465,8 @@
      "win_rate": 0.109,
      "mean_qqq_move_in_trade_direction_usd": -0.971,
      "trades_per_active_day": 2.1,
+     "mean_usd_out_of_the_money": 2.76,
+     "mean_entry_premium": 0.64,
      "exit_reasons": {
       "stop": 310,
       "time": 57,
@@ -429,6 +484,8 @@
      "win_rate": 0.132,
      "mean_qqq_move_in_trade_direction_usd": -0.95,
      "trades_per_active_day": 2.1,
+     "mean_usd_out_of_the_money": 1.23,
+     "mean_entry_premium": 0.67,
      "exit_reasons": {
       "stop": 309,
       "time": 55,
@@ -1921,6 +1978,8 @@
     "win_rate": 0.32,
     "mean_qqq_move_in_trade_direction_usd": -0.003,
     "trades_per_active_day": 1.04,
+    "mean_usd_out_of_the_money": -0.42,
+    "mean_entry_premium": 1.91,
     "exit_reasons": {
      "stop": 12,
      "time": 9,
@@ -1937,6 +1996,8 @@
     "win_rate": 0.28,
     "mean_qqq_move_in_trade_direction_usd": -0.142,
     "trades_per_active_day": 1.04,
+    "mean_usd_out_of_the_money": -1.1,
+    "mean_entry_premium": 1.86,
     "exit_reasons": {
      "stop": 13,
      "time": 8,
@@ -1955,6 +2016,8 @@
     "win_rate": 0.2,
     "mean_qqq_move_in_trade_direction_usd": 0.197,
     "trades_per_active_day": 1.11,
+    "mean_usd_out_of_the_money": -0.11,
+    "mean_entry_premium": 3.04,
     "exit_reasons": {
      "time": 15,
      "stop": 10,
@@ -1971,6 +2034,8 @@
     "win_rate": 0.233,
     "mean_qqq_move_in_trade_direction_usd": 0.116,
     "trades_per_active_day": 1.11,
+    "mean_usd_out_of_the_money": -0.18,
+    "mean_entry_premium": 2.19,
     "exit_reasons": {
      "time": 13,
      "stop": 12,
@@ -1989,6 +2054,8 @@
     "win_rate": 0.275,
     "mean_qqq_move_in_trade_direction_usd": -0.111,
     "trades_per_active_day": 2.12,
+    "mean_usd_out_of_the_money": 0.06,
+    "mean_entry_premium": 3.61,
     "exit_reasons": {
      "stop": 27,
      "time": 16,
@@ -2006,6 +2073,8 @@
     "win_rate": 0.275,
     "mean_qqq_move_in_trade_direction_usd": -0.15,
     "trades_per_active_day": 2.12,
+    "mean_usd_out_of_the_money": 0.0,
+    "mean_entry_premium": 2.56,
     "exit_reasons": {
      "stop": 29,
      "time": 14,
@@ -2025,6 +2094,8 @@
     "win_rate": 0.0,
     "mean_qqq_move_in_trade_direction_usd": -2.829,
     "trades_per_active_day": 1.0,
+    "mean_usd_out_of_the_money": 0.12,
+    "mean_entry_premium": 3.83,
     "exit_reasons": {
      "stop": 3,
      "time": 1
@@ -2040,6 +2111,8 @@
     "win_rate": 0.0,
     "mean_qqq_move_in_trade_direction_usd": -2.829,
     "trades_per_active_day": 1.0,
+    "mean_usd_out_of_the_money": 0.12,
+    "mean_entry_premium": 2.67,
     "exit_reasons": {
      "stop": 3,
      "time": 1
@@ -2146,7 +2219,179 @@
   "1h": [],
   "5m": []
  },
+ "diagnostic_cap_allows_one_5_50_contract": {
+  "max_capital_pct": 0.368,
+  "train_cash_iv10": {
+   "avg_yearly_return_pct": 2.4,
+   "yearly_return_pct": {
+    "2024": -40.4,
+    "2025 (partial)": 45.2
+   },
+   "cagr_pct": -9.2,
+   "total_return_pct": -13.4,
+   "max_drawdown_pct": -45.7,
+   "sharpe": -0.08,
+   "trades": 25,
+   "win_rate_pct": 32.0,
+   "profit_factor": 0.81,
+   "avg_win": 105.89,
+   "avg_loss": -61.65,
+   "final_equity": 1299.0,
+   "avg_trades_per_active_day": 1.04,
+   "max_trades_in_a_day": 2,
+   "exit_reasons": {
+    "stop": 12,
+    "time": 9,
+    "target": 4
+   },
+   "tiers_used": {
+    "atm": 25
+   },
+   "trading_days": 372
+  },
+  "train_cash_iv07": {
+   "avg_yearly_return_pct": 0.7,
+   "yearly_return_pct": {
+    "2024": -29.2,
+    "2025 (partial)": 30.6
+   },
+   "cagr_pct": -5.2,
+   "total_return_pct": -7.6,
+   "max_drawdown_pct": -35.1,
+   "sharpe": 0.06,
+   "trades": 25,
+   "win_rate_pct": 28.0,
+   "profit_factor": 0.9,
+   "avg_win": 141.78,
+   "avg_loss": -61.47,
+   "final_equity": 1386.0,
+   "avg_trades_per_active_day": 1.04,
+   "max_trades_in_a_day": 2,
+   "exit_reasons": {
+    "stop": 13,
+    "time": 8,
+    "target": 4
+   },
+   "tiers_used": {
+    "atm": 25
+   },
+   "trading_days": 372
+  },
+  "test_cash_iv10": {
+   "avg_yearly_return_pct": -34.6,
+   "yearly_return_pct": {
+    "2025 (partial)": -11.7,
+    "2026 (partial)": -57.5
+   },
+   "cagr_pct": -49.9,
+   "total_return_pct": -62.5,
+   "max_drawdown_pct": -62.5,
+   "sharpe": -1.26,
+   "trades": 29,
+   "win_rate_pct": 20.7,
+   "profit_factor": 0.41,
+   "avg_win": 108.14,
+   "avg_loss": -68.97,
+   "final_equity": 562.56,
+   "avg_trades_per_active_day": 1.07,
+   "max_trades_in_a_day": 2,
+   "exit_reasons": {
+    "time": 14,
+    "stop": 10,
+    "target": 5
+   },
+   "tiers_used": {
+    "atm": 29
+   },
+   "trading_days": 358
+  },
+  "test_cash_iv07": {
+   "avg_yearly_return_pct": -18.9,
+   "yearly_return_pct": {
+    "2025 (partial)": -8.9,
+    "2026 (partial)": -28.8
+   },
+   "cagr_pct": -26.2,
+   "total_return_pct": -35.1,
+   "max_drawdown_pct": -50.3,
+   "sharpe": -0.35,
+   "trades": 30,
+   "win_rate_pct": 23.3,
+   "profit_factor": 0.66,
+   "avg_win": 143.5,
+   "avg_loss": -66.58,
+   "final_equity": 973.2,
+   "avg_trades_per_active_day": 1.11,
+   "max_trades_in_a_day": 2,
+   "exit_reasons": {
+    "time": 13,
+    "stop": 12,
+    "target": 5
+   },
+   "tiers_used": {
+    "atm": 30
+   },
+   "trading_days": 358
+  },
+  "check_5m_cash_iv10": {
+   "avg_yearly_return_pct": -76.2,
+   "yearly_return_pct": {
+    "2026 (partial)": -76.2
+   },
+   "cagr_pct": -99.8,
+   "total_return_pct": -76.2,
+   "max_drawdown_pct": -75.0,
+   "sharpe": -4.74,
+   "trades": 38,
+   "win_rate_pct": 26.3,
+   "profit_factor": 0.35,
+   "avg_win": 62.34,
+   "avg_loss": -63.11,
+   "final_equity": 356.32,
+   "avg_trades_per_active_day": 1.58,
+   "max_trades_in_a_day": 3,
+   "exit_reasons": {
+    "stop": 21,
+    "time": 10,
+    "exit_signal": 4,
+    "target": 3
+   },
+   "tiers_used": {
+    "atm": 31,
+    "mid": 7
+   },
+   "trading_days": 60
+  },
+  "check_5m_cash_iv07": {
+   "avg_yearly_return_pct": -53.9,
+   "yearly_return_pct": {
+    "2026 (partial)": -53.9
+   },
+   "cagr_pct": -96.4,
+   "total_return_pct": -53.9,
+   "max_drawdown_pct": -63.3,
+   "sharpe": -1.48,
+   "trades": 38,
+   "win_rate_pct": 26.3,
+   "profit_factor": 0.59,
+   "avg_win": 114.24,
+   "avg_loss": -69.68,
+   "final_equity": 691.32,
+   "avg_trades_per_active_day": 1.58,
+   "max_trades_in_a_day": 3,
+   "exit_reasons": {
+    "stop": 22,
+    "time": 9,
+    "exit_signal": 4,
+    "target": 3
+   },
+   "tiers_used": {
+    "atm": 38
+   },
+   "trading_days": 60
+  }
+ },
  "meets_66pct_on_test": false,
  "meets_66pct_on_test_iv07": false,
- "runtime_sec": 10.8
+ "runtime_sec": 11.7
 }

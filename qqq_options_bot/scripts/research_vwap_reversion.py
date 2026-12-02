@@ -75,8 +75,10 @@ GRID = {
 }
 
 
-def make_cfg(account="cash", iv=1.0, equity=START_EQ, per_trade=False) -> BotConfig:
+def make_cfg(account="cash", iv=1.0, equity=START_EQ, per_trade=False, cap=None) -> BotConfig:
     cfg = BotConfig()
+    if cap is not None:
+        cfg.risk.max_capital_pct = cap
     cfg.risk.account_type = account
     cfg.risk.starting_equity = equity
     cfg.execution.iv_multiplier = iv
@@ -110,8 +112,8 @@ class Data:
         self.bars = {k: load_intraday("QQQ", k) for k in ("1h", "5m")}
         self.feat = {k: build_features(b, self.daily, self.vol, interval_minutes(b)) for k, b in self.bars.items()}
 
-    def run(self, strat: Strategy, interval="1h", span=TRAIN, account="cash", iv=1.0, per_trade=False):
-        cfg = make_cfg(account, iv, per_trade=per_trade)
+    def run(self, strat: Strategy, interval="1h", span=TRAIN, account="cash", iv=1.0, per_trade=False, cap=None):
+        cfg = make_cfg(account, iv, per_trade=per_trade, cap=cap)
         return run_backtest(self.bars[interval], self.daily, self.vol, strat, cfg, span[0], span[1],
                             features=self.feat[interval])
 
@@ -129,6 +131,9 @@ def per_trade(res) -> dict:
         "win_rate": round(float((ret > 0).mean()), 3),
         "mean_qqq_move_in_trade_direction_usd": round(float(((t["S_exit"] - t["S_entry"]) * t["direction"]).mean()), 3),
         "trades_per_active_day": round(len(t) / max(days, 1), 2),
+        "mean_usd_out_of_the_money": round(float(np.where(t["direction"] > 0, t["strike"] - t["S_entry"],
+                                                          t["S_entry"] - t["strike"]).mean()), 2),
+        "mean_entry_premium": round(float(t["entry_px"].mean()), 2),
         "exit_reasons": t["reason"].value_counts().to_dict(),
         "tiers": t["tier"].value_counts().to_dict(),
     }
@@ -321,6 +326,35 @@ def bar_size_study(data: Data, chosen: dict) -> dict:
     return out
 
 
+def cap_diagnostic(data: Data, chosen: dict) -> dict:
+    """NOT the owner's rules: with $1,500 and the 20% cap the 'atm' tier can
+    only buy options up to $2.99, so the $1.50-$5.50 one-contract band is cut
+    off at $2.99. This re-runs the chosen parameters with the cap raised so
+    that one $5.50 contract fits (5.50*100 + 0.68 = $550.68 = 36.7% of
+    $1,500). Diagnostic only; nothing is chosen from it."""
+    cap = math.ceil((5.50 * 100 + 0.68) / START_EQ * 1000) / 1000
+    s = combo_to_strategy(chosen)
+    out = {"max_capital_pct": cap}
+    for name, span, interval in [("train", TRAIN, "1h"), ("test", TEST, "1h"), ("check_5m", CHECK5, "5m")]:
+        for iv in IVS:
+            out[f"{name}_cash_iv{str(iv).replace('.', '')}"] = metrics(data.run(s, interval, span, "cash", iv, cap=cap))
+    return out
+
+
+def provenance() -> dict:
+    import hashlib
+    import subprocess
+    out = {}
+    try:
+        out["git_head"] = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
+                                         text=True).stdout.strip()
+    except OSError:
+        out["git_head"] = None
+    for name in ("backtest.py", "config.py", "sizing.py", "risk.py", "indicators.py", "options_math.py"):
+        out[f"sha256_{name}"] = hashlib.sha256((ROOT / "bot" / name).read_bytes()).hexdigest()[:16]
+    return out
+
+
 def day_trades(data: Data, chosen: dict, day="2026-12-01") -> dict:
     s = combo_to_strategy(chosen)
     out = {}
@@ -354,6 +388,7 @@ def main() -> None:
         "strategy": "vwap_reversion",
         "class": "bot.strategies.vwap_reversion:VWAPReversion",
         "protocol": __doc__.split("Protocol")[1].strip(),
+        "engine_provenance": provenance(),
         "causality_truncation_check_passed": causality_check(data),
     }
     print("causality", out["causality_truncation_check_passed"], flush=True)
@@ -374,6 +409,7 @@ def main() -> None:
     out.update(ev)
     out["bar_size_study"] = bar_size_study(data, chosen)
     out["day_2026_12_01_cash_iv07"] = day_trades(data, chosen)
+    out["diagnostic_cap_allows_one_5_50_contract"] = cap_diagnostic(data, chosen)
     test = ev["results"]["test_cash_iv10"]
     out["meets_66pct_on_test"] = bool((test.get("avg_yearly_return_pct") or -1e9) >= 66
                                       and (test.get("cagr_pct") or -1e9) >= 66)
