@@ -108,7 +108,8 @@ class BacktestResult:
     config: dict = field(default_factory=dict)
 
 
-def pick_contract(direction, S, minutes_left, atm_iv, pricer, cfg: BotConfig, tier_order, risk: RiskManager):
+def pick_contract(direction, S, minutes_left, atm_iv, pricer, cfg: BotConfig, tier_order, risk: RiskManager,
+                  strategy: Strategy | None = None):
     """Find a strike whose ask lands in a premium tier and that fits the caps."""
     is_call = direction > 0
     inc = cfg.execution.strike_increment
@@ -118,6 +119,9 @@ def pick_contract(direction, S, minutes_left, atm_iv, pricer, cfg: BotConfig, ti
     else:
         strikes = [base - k * inc for k in range(-3, 80)]
     by_tier: dict[str, list[tuple[float, float]]] = {}
+    preferred: list[tuple[float, float]] = []
+    pp = strategy.prefer_premium if strategy is not None else None
+    po = strategy.prefer_otm_strikes if strategy is not None else None
     for K in strikes:
         a = pricer.ask(S, K, minutes_left, atm_iv, is_call)
         if a < cfg.tiers[0].min_premium * 0.5:
@@ -125,13 +129,36 @@ def pick_contract(direction, S, minutes_left, atm_iv, pricer, cfg: BotConfig, ti
         t = tier_for_premium(a, cfg.tiers)
         if t is not None:
             by_tier.setdefault(t.name, []).append((K, a))
+            if pp is not None or po is not None:
+                # strikes out of the money: 1 = first strike past spot
+                otm = math.ceil(((K - S) if is_call else (S - K)) / inc - 1e-9)
+                ok_p = pp is None or (pp[0] <= a <= pp[1])
+                ok_o = po is None or (po[0] <= otm <= po[1])
+                if ok_p and ok_o:
+                    preferred.append((K, a))
     s = risk.s
+    if pp is not None or po is not None:
+        # nearest-to-the-money preferred strike first
+        for K, a in sorted(preferred, key=lambda x: abs(x[0] - S)):
+            d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, cfg.risk, cfg.execution, risk.buying_power())
+            if d.contracts >= 1:
+                return K, a, d
+        if strategy.prefer_strict:
+            return None
     for name in tier_order:
         for K, a in sorted(by_tier.get(name, []), key=lambda x: abs(x[0] - S)):
             d = size_order(a, s.equity, s.capital_in_use, cfg.tiers, cfg.risk, cfg.execution, risk.buying_power())
             if d.contracts >= 1:
                 return K, a, d
     return None
+
+
+def _stop_reason(pos: "Position", ex) -> str:
+    if ex.ratchet_step_usd and (pos.peak_bid - pos.entry_px) * 100 * pos.contracts >= ex.ratchet_step_usd:
+        return "ratchet"
+    if ex.trail_activate_pct is not None and pos.peak_bid >= pos.entry_px * (1 + ex.trail_activate_pct):
+        return "trail"
+    return "stop"
 
 
 def _fees(n: int, exe: ExecutionConfig) -> float:
@@ -227,7 +254,7 @@ def run_backtest(
         if pending_entry and pos is None and not flatten_bar and not math.isnan(iv):
             ok, _ = risk.can_open(ts.to_pydatetime())
             if ok:
-                pick = pick_contract(pending_entry, o[i], m_open, iv, pricer, cfg, strategy.tier_order, risk)
+                pick = pick_contract(pending_entry, o[i], m_open, iv, pricer, cfg, strategy.tier_order, risk, strategy)
                 if pick is not None:
                     K, a, dsz = pick
                     pos = Position(pending_entry, K, dsz.contracts, dsz.tier.name, ts, a, dsz.cost, o[i], pend_tgt, pend_stp)
@@ -252,12 +279,20 @@ def run_backtest(
                     lvl = round_price(pos.peak_bid * (1 - ex.trail_giveback_pct))
                     if bid_adv <= lvl:
                         stop_fills.append(min(lvl, bid_open))
+            if ex.ratchet_step_usd:
+                step = ex.ratchet_step_usd
+                peak_profit = (pos.peak_bid - pos.entry_px) * 100 * pos.contracts
+                if peak_profit >= step:
+                    locked = (math.floor(peak_profit / step + 1e-9) - 1) * step
+                    lvl = round_price(pos.entry_px + locked / (100 * pos.contracts))
+                    if bid_adv <= lvl:
+                        stop_fills.append(min(lvl, bid_open))
             if ex.use_underlying_levels and not math.isnan(pos.u_stop):
                 if (is_call and adv_S <= pos.u_stop) or (not is_call and adv_S >= pos.u_stop):
                     S_hit = min(pos.u_stop, o[i]) if is_call else max(pos.u_stop, o[i])
                     stop_fills.append(pricer.bid(S_hit, pos.strike, m_mid, iv, is_call))
             if stop_fills:
-                close(ts, max(min(stop_fills), 0.0), adv_S, "stop" if pos.peak_bid < pos.entry_px * (1 + (ex.trail_activate_pct or 9e9)) else "trail")
+                close(ts, max(min(stop_fills), 0.0), adv_S, _stop_reason(pos, ex))
             else:
                 bid_fav = pricer.bid(fav_S, pos.strike, m_mid, iv, is_call)
                 tgt_fills = []

@@ -33,6 +33,10 @@ class ExitRules:
     # from its best bid. None disables it.
     trail_activate_pct: float | None = None
     trail_giveback_pct: float | None = None
+    # Owner's dollar ratchet: when open profit first reaches +$step, the stop
+    # moves to break-even; every further +$step moves the stop up by $step
+    # (stop locks in peak_profit rounded down to a step, minus one step).
+    ratchet_step_usd: float | None = None
 
 
 @dataclass
@@ -42,6 +46,13 @@ class Strategy:
     exits: ExitRules = field(default_factory=ExitRules)
     # Order in which premium tiers are tried when picking a contract.
     tier_order: tuple[str, ...] = ("cheap", "low", "mid", "atm")
+    # Optional contract preference tried before tier_order, e.g. the owner's
+    # "1-3 strikes out of the money, $1.50-$2.50": prefer_premium=(1.50, 2.50),
+    # prefer_otm_strikes=(1, 3). If nothing matches and prefer_strict is True,
+    # no trade; otherwise fall back to tier_order.
+    prefer_premium: tuple[float, float] | None = None
+    prefer_otm_strikes: tuple[int, int] | None = None
+    prefer_strict: bool = False
 
     def generate(self, f: pd.DataFrame) -> pd.DataFrame:  # pragma: no cover
         raise NotImplementedError
