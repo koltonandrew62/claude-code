@@ -3,3 +3,4 @@ pandas>=2.1
 scipy>=1.11
 yfinance>=0.2.40
 schwab-py>=1.4,<2.0
+scikit-learn>=1.4

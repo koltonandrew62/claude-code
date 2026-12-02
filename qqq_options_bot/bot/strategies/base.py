@@ -53,6 +53,10 @@ class Strategy:
     prefer_premium: tuple[float, float] | None = None
     prefer_otm_strikes: tuple[int, int] | None = None
     prefer_strict: bool = False
+    # RiskConfig fields this strategy wants changed (e.g. sizing_mode
+    # "fraction", risk_fraction 0.35, max_capital_pct 0.35). Only the fields
+    # in bot.config.OVERRIDABLE are honored, clamped to OVERRIDE_LIMITS.
+    risk_overrides: dict = field(default_factory=dict)
 
     def generate(self, f: pd.DataFrame) -> pd.DataFrame:  # pragma: no cover
         raise NotImplementedError

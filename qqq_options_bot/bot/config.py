@@ -61,6 +61,14 @@ class RiskConfig:
     # profit per trade at a few hundred dollars no matter how big the account.
     scale_with_equity: bool = False
     scale_base_equity: float = 1500.0
+    # Sizing mode. "tiers" = the owner's premium tiers (4/3/2/1 contracts).
+    # "fraction" = spend up to risk_fraction of equity per trade on any
+    # option whose ask is between fraction_min_premium and
+    # fraction_max_premium (still limited by max_capital_pct and cash).
+    sizing_mode: str = "tiers"
+    risk_fraction: float = 0.20
+    fraction_min_premium: float = 0.30
+    fraction_max_premium: float = 8.00
     # Stop opening new trades for the day after losing this fraction of the
     # day's starting equity (None disables it).
     daily_max_loss_pct: float | None = 0.10
@@ -80,6 +88,21 @@ class RiskConfig:
     first_entry_time: time = time(9, 45)
     last_entry_time: time = time(15, 15)
     flatten_time: time = time(15, 45)
+
+
+# Hard ceilings a strategy may not override (owner relaxed the personal
+# rules on 2026-12-02 but these stay): 0DTE, long options only, flat before
+# the close, at most 50% of equity in one trade, at most 50 entries a day.
+OVERRIDE_LIMITS = {
+    "max_capital_pct": (0.01, 0.50),
+    "risk_fraction": (0.01, 0.50),
+    "max_trades_per_day": (1, 50),
+    "max_open_positions": (1, 2),
+    "daily_max_loss_pct": (0.02, 0.60),
+    "fraction_min_premium": (0.05, 20.0),
+    "fraction_max_premium": (0.10, 20.0),
+}
+OVERRIDABLE = set(OVERRIDE_LIMITS) | {"sizing_mode", "on_cap_exceeded", "scale_with_equity", "first_entry_time", "last_entry_time"}
 
 
 @dataclass

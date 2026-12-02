@@ -31,7 +31,9 @@ from datetime import datetime, time
 import numpy as np
 import pandas as pd
 
-from .config import BotConfig, ExecutionConfig
+import copy
+
+from .config import BotConfig, ExecutionConfig, OVERRIDABLE, OVERRIDE_LIMITS, PremiumTier
 from .data import interval_minutes
 from .indicators import build_features
 from .options_math import bs_price, bs_delta, years_to_expiry, iv_for_strike
@@ -112,10 +114,32 @@ class BacktestResult:
     config: dict = field(default_factory=dict)
 
 
+def apply_overrides(cfg: BotConfig, strategy: Strategy | None) -> BotConfig:
+    """Copy of cfg with the strategy's allowed, clamped RiskConfig overrides."""
+    ov = getattr(strategy, "risk_overrides", None) or {}
+    if not ov:
+        return cfg
+    cfg = copy.deepcopy(cfg)
+    for k, v in ov.items():
+        if k not in OVERRIDABLE:
+            raise ValueError(f"risk override '{k}' is not allowed")
+        if k in OVERRIDE_LIMITS and v is not None:
+            lo, hi = OVERRIDE_LIMITS[k]
+            v = type(getattr(cfg.risk, k) if getattr(cfg.risk, k) is not None else v)(min(max(v, lo), hi))
+        if k == "last_entry_time" and v > cfg.risk.last_entry_time.__class__(15, 30):
+            v = cfg.risk.last_entry_time.__class__(15, 30)
+        setattr(cfg.risk, k, v)
+    return cfg
+
+
 def pick_contract(direction, S, minutes_left, atm_iv, pricer, cfg: BotConfig, tier_order, risk: RiskManager,
                   strategy: Strategy | None = None):
     """Find a strike whose ask lands in a premium tier and that fits the caps."""
     is_call = direction > 0
+    tiers = cfg.tiers
+    if cfg.risk.sizing_mode == "fraction":
+        tiers = (PremiumTier("fraction", cfg.risk.fraction_min_premium, cfg.risk.fraction_max_premium, 1),)
+        tier_order = ("fraction",)
     inc = cfg.execution.strike_increment
     base = math.floor(S / inc) * inc if is_call else math.ceil(S / inc) * inc
     if is_call:
@@ -128,9 +152,9 @@ def pick_contract(direction, S, minutes_left, atm_iv, pricer, cfg: BotConfig, ti
     po = strategy.prefer_otm_strikes if strategy is not None else None
     for K in strikes:
         a = pricer.ask(S, K, minutes_left, atm_iv, is_call)
-        if a < cfg.tiers[0].min_premium * 0.5:
+        if a < min(t.min_premium for t in tiers) * 0.5:
             break  # further OTM only gets cheaper
-        t = tier_for_premium(a, cfg.tiers)
+        t = tier_for_premium(a, tiers)
         if t is not None:
             by_tier.setdefault(t.name, []).append((K, a))
             if pp is not None or po is not None:
@@ -180,7 +204,7 @@ def run_backtest(
     end: str | None = None,
     features: pd.DataFrame | None = None,
 ) -> BacktestResult:
-    cfg = cfg or BotConfig()
+    cfg = apply_overrides(cfg or BotConfig(), strategy)
     interval = interval_minutes(bars)
     f = features if features is not None else build_features(bars, daily, vol, interval)
     sig = strategy.generate(f)

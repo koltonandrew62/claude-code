@@ -3179,6 +3179,70 @@
   "1h_cash_cap037_iv10": [],
   "1h_cash_iv07": [],
   "1h_cash_cap037_iv07": [],
+  "diagnostic_no_or_size_filter_5m_cash_iv10": [
+   {
+    "entry_time": "2026-12-01 11:00:00-05:00",
+    "exit_time": "2026-12-01 15:45:00-05:00",
+    "direction": 1,
+    "strike": 671.0,
+    "contracts": 1,
+    "tier": "atm",
+    "entry_px": 2.82,
+    "exit_px": 0.74,
+    "pnl": -209.36,
+    "reason": "flatten",
+    "S_entry": 666.9,
+    "S_exit": 670.46
+   }
+  ],
+  "diagnostic_no_or_size_filter_5m_cash_iv07": [
+   {
+    "entry_time": "2026-12-01 11:00:00-05:00",
+    "exit_time": "2026-12-01 15:45:00-05:00",
+    "direction": 1,
+    "strike": 668.0,
+    "contracts": 1,
+    "tier": "atm",
+    "entry_px": 2.7,
+    "exit_px": 2.48,
+    "pnl": -23.36,
+    "reason": "flatten",
+    "S_entry": 666.9,
+    "S_exit": 670.46
+   }
+  ],
+  "diagnostic_no_or_size_filter_1h_cash_iv10": [
+   {
+    "entry_time": "2026-12-01 11:30:00-05:00",
+    "exit_time": "2026-12-01 15:30:00-05:00",
+    "direction": 1,
+    "strike": 671.0,
+    "contracts": 1,
+    "tier": "atm",
+    "entry_px": 2.77,
+    "exit_px": 0.94,
+    "pnl": -184.36,
+    "reason": "flatten",
+    "S_entry": 667.37,
+    "S_exit": 669.96
+   }
+  ],
+  "diagnostic_no_or_size_filter_1h_cash_iv07": [
+   {
+    "entry_time": "2026-12-01 11:30:00-05:00",
+    "exit_time": "2026-12-01 15:30:00-05:00",
+    "direction": 1,
+    "strike": 668.0,
+    "contracts": 1,
+    "tier": "atm",
+    "entry_px": 2.76,
+    "exit_px": 2.23,
+    "pnl": -54.36,
+    "reason": "flatten",
+    "S_entry": 667.37,
+    "S_exit": 669.96
+   }
+  ],
   "readings_1h": {
    "09:30": {
     "close": 661.91,
@@ -3514,5 +3578,5 @@
   "dte": 0,
   "dry_run": true
  },
- "runtime_s": 21.2
+ "runtime_s": 22.4
 }

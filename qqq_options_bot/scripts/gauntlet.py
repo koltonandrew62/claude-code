@@ -60,6 +60,7 @@ class _Frozen(Strategy):
         self.prefer_premium = inner.prefer_premium
         self.prefer_otm_strikes = inner.prefer_otm_strikes
         self.prefer_strict = inner.prefer_strict
+        self.risk_overrides = dict(getattr(inner, "risk_overrides", {}) or {})
         self._sig = sig
 
     def generate(self, f):
@@ -83,12 +84,14 @@ def run_gauntlet(strategy: Strategy, split: str = "dev", iv_multiplier: float = 
         r = run_backtest(bars, daily, vxn, frozen, c, start, end, features=f)
         n = int(r.metrics.get("trades", 0))
         pnl = float(r.trades["pnl"].sum()) if n else 0.0
+        wins = int((r.trades["pnl"] > 0).sum()) if n else 0
         rows.append({
             "month": str(m),
             "return_pct": round(pnl / equity * 100, 2),
             "pnl": round(pnl, 2),
             "trades": n,
             "win_rate_pct": r.metrics.get("win_rate_pct"),
+            "wins": wins,
             "success": bool(n > 0 and pnl > 0),
         })
     streak = best = 0
@@ -109,6 +112,7 @@ def run_gauntlet(strategy: Strategy, split: str = "dev", iv_multiplier: float = 
         "sum_monthly_return_pct": round(sum(rets), 1),
         "worst_month_pct": min(rets),
         "total_trades": sum(r["trades"] for r in rows),
+        "win_rate_pct": round(100 * sum(r["wins"] for r in rows) / max(sum(r["trades"] for r in rows), 1), 1),
     }
 
 

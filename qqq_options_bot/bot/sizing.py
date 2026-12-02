@@ -43,16 +43,26 @@ def size_order(
     `buying_power` (optional) is cash that may be spent right now, e.g.
     settled cash in a cash account.
     """
-    tier = tier_for_premium(premium, tiers)
-    if tier is None:
-        return SizeDecision(0, None, 0.0, f"premium {premium:.2f} is outside every tier")
-
     per_contract = round_price(premium) * 100 + execution.commission_per_contract + execution.fees_per_contract
     cap = risk.max_capital_pct * equity - capital_in_use
     if buying_power is not None:
         cap = min(cap, buying_power)
     max_by_cap = math.floor(cap / per_contract) if cap > 0 else 0
 
+    if risk.sizing_mode == "fraction":
+        lo, hi = risk.fraction_min_premium, risk.fraction_max_premium
+        if not (lo <= round_price(premium) <= hi):
+            return SizeDecision(0, None, 0.0, f"premium {premium:.2f} outside {lo:.2f}-{hi:.2f}")
+        budget = min(risk.risk_fraction * equity, cap)
+        n = math.floor(budget / per_contract) if budget > 0 else 0
+        t = PremiumTier("fraction", lo, hi, max(n, 0))
+        if n < 1:
+            return SizeDecision(0, t, 0.0, f"one contract at {premium:.2f} exceeds the ${budget:.0f} budget")
+        return SizeDecision(n, t, n * per_contract, "ok")
+
+    tier = tier_for_premium(premium, tiers)
+    if tier is None:
+        return SizeDecision(0, None, 0.0, f"premium {premium:.2f} is outside every tier")
     n = tier.contracts
     if risk.scale_with_equity and equity > risk.scale_base_equity:
         n = tier.contracts * int(equity // risk.scale_base_equity)
