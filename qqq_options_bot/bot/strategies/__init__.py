@@ -22,6 +22,11 @@ _ENTRIES = {
     # volume-confirmed late-day momentum; needs 1h bars (--interval 60)
     "growth": ("growth_fixed", "GrowthFixed"),
     "growth_fixed": ("growth_fixed", "GrowthFixed"),
+    # round 5, cheap contracts and more trades (RESULTS.md): research only,
+    # no edge after April 2025; need 1h bars (--interval 60)
+    "cheap_momentum": ("cheap_momentum", "CheapMomentum"),
+    "cheap_levels": ("cheap_levels", "CheapLevels"),
+    "cheap_expected_move": ("cheap_expected_move", "CheapExpectedMove"),
 }
 
 REGISTRY: dict[str, type[Strategy]] = {"sr_trend": SRTrend}

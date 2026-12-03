@@ -234,6 +234,58 @@ What this means:
   end). Started 2025-07-01 or 2026-01-02 it made **no trades**: a 15% bet
   is $225, and the in-the-money 0DTE contracts the strategy buys cost more.
 
+## Round 5 (2026-12-03): cheap contracts, more trades
+
+The owner asked for a strategy built around cheaper contracts that makes
+125% more trades than `growth` (22 trades at scenario #10 under the owner's
+rules, so at least 50) with more than one trade on some days. Three builders
+worked in parallel, each on a different idea, and an independent judge
+re-ran and attacked each one. All three keep every owner rule (25% maximum
+drawdown floor, 15% -> 25% bet ramp, daily and loss-streak stops, settled
+cash, entries 10:30-14:30, flat by 15:45) and buy only contracts one bet can
+afford (about $2.20 or less at $1,500). Scorecard: `scripts/eval_cheap.py`.
+
+2024-01-04 to 2026-12-01, $1,500 start (`results/cheap_*.json`):
+
+| Strategy | Trades #10 | 2-trade days | Avg premium | End #1 / #10 / #20 | After 2025-08-29 | Judge |
+|---|---|---|---|---|---|---|
+| `cheap_momentum` | **56** (target met) | 6 | $1.47 | $40,196 / $15,400 / $2,161 | 0 trades | 1/10 |
+| `cheap_levels` | 44 | 3 | $1.16 | $13,315 / $3,909 / $2,056 | 3 trades, all losers (x0.88) | 2/10 |
+| `cheap_expected_move` | 16 | 3 | $1.93 | $7,712 / $5,234 / $3,940 | 0 trades at #10 | 1.5/10 |
+
+Fresh $1,500 accounts at #10:
+
+| Strategy | from 2025-01-02 | from 2025-07-01 | from 2026-01-02 |
+|---|---|---|---|
+| `cheap_momentum` | $1,839 (22 trades) | $1,207 (5) | $1,236 (4) |
+| `cheap_levels` | $2,167 (27) | $1,213 (5) | $1,361 (2) |
+| `cheap_expected_move` | $5,420 (16) | $1,861 (3) | $1,820 (2) |
+
+`cheap_momentum` (hourly impulse continuation/fade, at the money to 3
+strikes out, one-hour holds so cash recycles during the day) is the only
+one that meets the trade target, and it is registered so it can be run and
+watched in dry run. The judges' findings, which apply to all three:
+
+* **No edge after the design period.** Every `cheap_momentum` trade is
+  dated 2024-01 to 2025-04-10. The 9 signals its gate passed after
+  2025-08-29 all lost (average -54%). Fresh accounts started in the second
+  half lost 15-20%.
+* **The account freezes at the floor.** After the April 2025 swings each
+  account sat less than one contract above its 25% floor ($43-90 of room) and
+  stopped trading for the rest of the history. That is the drawdown rule
+  doing its job, but it also means the measured drawdown (-19% on daily
+  closes) was really -24.6% from the high.
+* **A few trades make all the money.** At #10 the top 5 `cheap_momentum`
+  trades are 146% of the profit; the other 51 lose $6,432. The largest
+  (+$7,835, a 2024-12-18 FOMC-afternoon put) is priced with the prior day's
+  VXN and is probably overstated.
+* **Fragile.** Changing one setting at a time (14 ways) moved the #10 end
+  from $1,146 to $10,845; 12 of 14 ended below $3,000.
+
+Bottom line: cheaper contracts and more trades are possible inside the
+owner's rules, but none of the three made money on data it was not designed
+on. Do not trade them live; `growth` remains the default.
+
 ## Open decision for the owner
 
 The $5.50 maximum premium and "one contract at $1.50-$5.50" rule is only

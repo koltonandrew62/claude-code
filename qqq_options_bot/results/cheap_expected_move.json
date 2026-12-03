@@ -1,0 +1,92 @@
+{
+  "baseline_trades": 22,
+  "target_trades": 50,
+  "full": {
+    "s1": {
+      "end": 7711.64,
+      "high": 7711.64,
+      "max_dd_pct": -4.3,
+      "trades": 25,
+      "win_rate_pct": 64.0,
+      "days_traded": 16,
+      "max_trades_one_day": 5,
+      "days_with_2plus": 4,
+      "avg_entry_premium": 1.86,
+      "max_entry_premium": 2.18,
+      "avg_cost": 386.63,
+      "multiple_after_2025_08_29": 1.099
+    },
+    "s10": {
+      "end": 5234.48,
+      "high": 5234.48,
+      "max_dd_pct": -5.4,
+      "trades": 16,
+      "win_rate_pct": 56.2,
+      "days_traded": 9,
+      "max_trades_one_day": 4,
+      "days_with_2plus": 3,
+      "avg_entry_premium": 1.93,
+      "max_entry_premium": 2.16,
+      "avg_cost": 389.17,
+      "multiple_after_2025_08_29": 1.0
+    },
+    "s20": {
+      "end": 3939.72,
+      "high": 3939.72,
+      "max_dd_pct": -3.2,
+      "trades": 14,
+      "win_rate_pct": 57.1,
+      "days_traded": 9,
+      "max_trades_one_day": 3,
+      "days_with_2plus": 3,
+      "avg_entry_premium": 2.0,
+      "max_entry_premium": 2.19,
+      "avg_cost": 329.62,
+      "multiple_after_2025_08_29": 1.0
+    }
+  },
+  "fresh": {
+    "2025-01-02": {
+      "end": 5419.56,
+      "high": 5419.56,
+      "max_dd_pct": -3.3,
+      "trades": 16,
+      "win_rate_pct": 68.8,
+      "days_traded": 8,
+      "max_trades_one_day": 5,
+      "days_with_2plus": 3,
+      "avg_entry_premium": 1.88,
+      "max_entry_premium": 2.15,
+      "avg_cost": 346.05,
+      "multiple_after_2025_08_29": 1.134
+    },
+    "2025-07-01": {
+      "end": 1860.92,
+      "high": 1860.92,
+      "max_dd_pct": 0.0,
+      "trades": 3,
+      "win_rate_pct": 100.0,
+      "days_traded": 3,
+      "max_trades_one_day": 1,
+      "days_with_2plus": 0,
+      "avg_entry_premium": 1.92,
+      "max_entry_premium": 2.15,
+      "avg_cost": 192.68,
+      "multiple_after_2025_08_29": 1.208
+    },
+    "2026-01-02": {
+      "end": 1820.28,
+      "high": 1820.28,
+      "max_dd_pct": 0.0,
+      "trades": 2,
+      "win_rate_pct": 100.0,
+      "days_traded": 2,
+      "max_trades_one_day": 1,
+      "days_with_2plus": 0,
+      "avg_entry_premium": 1.99,
+      "max_entry_premium": 2.15,
+      "avg_cost": 199.68
+    }
+  },
+  "meets_trade_target": false
+}

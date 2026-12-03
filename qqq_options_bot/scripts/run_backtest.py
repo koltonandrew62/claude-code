@@ -34,13 +34,12 @@ def main() -> None:
     cfg.risk.starting_equity = a.equity
     bars = load_intraday("QQQ", a.interval)
     cls = REGISTRY[a.strategy]
-    if isinstance(cls, type) and issubclass(cls, GrowthFixed):
-        # GrowthFixed: its rule-10 paper account must start where the engine
-        # starts, with the run's equity (signals are generated on the full
-        # history and trimmed to --start afterwards)
+    strat = cls()
+    if isinstance(cls, type) and (issubclass(cls, GrowthFixed) or "account_start" in (getattr(strat, "params", None) or {})):
+        # strategies with their own paper account (growth, cheap_*): it must
+        # start where the engine starts, with the run's equity (signals are
+        # generated on the full history and trimmed to --start afterwards)
         strat = cls({"account_start": a.start}, config=cfg)
-    else:
-        strat = cls()
     res = run_backtest(bars, load_daily("QQQ"), load_vol_index("VXN"), strat, cfg, a.start, a.end)
     print(json.dumps(res.metrics, indent=2, default=str))
     if a.trades_out:

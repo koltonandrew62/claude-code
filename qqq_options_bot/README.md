@@ -109,6 +109,13 @@ its own per-trade size and strike (`--apply-strategy-overrides`), and
 `account_start` = the first day this account trades with the bot (its
 small-account rule sizes strikes for a $1,500 account from that day).
 
+Cheap-contract, more-trades version (research only, see RESULTS.md round
+5: it met the trade target but made no money after April 2025):
+
+```bash
+python scripts/run_live.py --strategy cheap_momentum --interval 60 --apply-strategy-overrides --params '{"account_start": "YYYY-MM-DD"}'
+```
+
 Runs during market hours, logs every signal and the order it would send to
 `logs/bot.log` and `logs/trades.csv`. Nothing is sent to Schwab.
 
@@ -224,6 +231,7 @@ shrink as equity nears the floor and stop when one contract no longer fits.
 ```bash
 python scripts/run_backtest.py --strategy owner_style --interval 1h --account cash
 python scripts/research_owner_style.py        # full walk-forward report
+python scripts/eval_cheap.py --strategy bot.strategies.cheap_momentum:CheapMomentum   # round 5 scorecard
 pytest -q
 ```
 
