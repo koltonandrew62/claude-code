@@ -32,9 +32,9 @@ Common translation (decided once, before any result was looked at):
   a consistency guard, a day only trades if that prior close equals the
   feature table's own prior-day close ("pdc"); a missing or stale daily row
   gives no signal.
-* Daily signals are put on the last bar whose NEXT open is before the
-  owner's first entry time (09:45), i.e. the 09:30 bar on hourly bars, so
-  the option is bought at the 10:30 open. Each option is held to the
+* Daily signals are put on the bar whose NEXT open is the first one at or
+  after the owner's first entry time (09:45), i.e. the 09:30 bar on hourly
+  bars, so the option is bought at the 10:30 open. Each option is held to the
   15:30-open flatten (no option take-profit, stop or time stop: none of the
   rules has one). An intraday exit is used only where the rule's own exit
   can be checked intraday (the Bollinger middle band); every daily rule's
@@ -46,6 +46,16 @@ Common translation (decided once, before any result was looked at):
   intraday option per day of the published holding period.
 * Option prices are the engine's Black-Scholes model at the prior day's VXN
   x an IV multiplier (no real option quotes).
+
+RESULT (results/famous_meanrev.json, scenario #10): every rule loses about
+as much per trade as buying an at-the-money 0DTE every day at 10:30
+(control: -35.7% a trade): RSI(2) -34.1%, IBS -33.4%, Double 7's -33.4%,
+Bollinger -36.7%, big down day -29.4%. Every hindsight ceiling is below 1x
+(best x0.867, big down day at #1), so no bet size takes $1,450 anywhere near
+$10,000,000 (6,897x) with these signals; at #1 / #10 / #20 the owner's rules
+end at their 25%-drawdown floors ($1,088 .. $2,111) and the max rules at the
+$950 floor. On QQQ itself the signals moved the stock by only a
+few hundredths of a percent in the traded direction between 10:30 and 15:30.
 
 Publication facts were checked with web searches on 2026-12-04. The books
 and papers themselves could not be opened from this machine (their hosts
