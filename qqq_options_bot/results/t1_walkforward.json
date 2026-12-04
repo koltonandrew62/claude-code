@@ -1,0 +1,184 @@
+{
+  "strategy": "t1_walkforward",
+  "params": {
+    "slots": [
+      0,
+      60,
+      120,
+      180,
+      240
+    ],
+    "z_grid": [
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      2.0
+    ],
+    "vol_grid": [
+      0.0,
+      1.0,
+      1.25,
+      1.5
+    ],
+    "depth_grid": [
+      1.5,
+      1.0,
+      0.5,
+      0.0,
+      -0.5,
+      -1.0
+    ],
+    "bet_grid": [
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "kappa": 1.0,
+    "n_min": 20,
+    "vol_days": 20,
+    "exit_z": 1.0,
+    "dd_cap": 0.15,
+    "min_premium": 0.05,
+    "max_premium": 20.0,
+    "label_iv_mult": 1.0,
+    "label_slippage": 0.03,
+    "account_start": "2024-01-04"
+  },
+  "start_equity": 1450.0,
+  "target": 10000000.0,
+  "needed_multiple": 6896.6,
+  "period": [
+    "2024-01-04",
+    "2026-12-01"
+  ],
+  "years": 2.91,
+  "owner_floor_peak_fraction": 0.85,
+  "signal_rows": 0,
+  "edge": {
+    "s1": {
+      "n": 0,
+      "dev": {
+        "n": 0
+      },
+      "holdout": {
+        "n": 0
+      },
+      "ceiling": {
+        "best_fraction": null,
+        "multiple": 1.0,
+        "end": 1450.0,
+        "years_to_target": null
+      },
+      "ceiling_holdout_only": {
+        "best_fraction": null,
+        "multiple": 1.0,
+        "end": 1450.0,
+        "years_to_target": null
+      }
+    },
+    "s10": {
+      "n": 0,
+      "dev": {
+        "n": 0
+      },
+      "holdout": {
+        "n": 0
+      },
+      "ceiling": {
+        "best_fraction": null,
+        "multiple": 1.0,
+        "end": 1450.0,
+        "years_to_target": null
+      },
+      "ceiling_holdout_only": {
+        "best_fraction": null,
+        "multiple": 1.0,
+        "end": 1450.0,
+        "years_to_target": null
+      }
+    },
+    "s20": {
+      "n": 0,
+      "dev": {
+        "n": 0
+      },
+      "holdout": {
+        "n": 0
+      },
+      "ceiling": {
+        "best_fraction": null,
+        "multiple": 1.0,
+        "end": 1450.0,
+        "years_to_target": null
+      },
+      "ceiling_holdout_only": {
+        "best_fraction": null,
+        "multiple": 1.0,
+        "end": 1450.0,
+        "years_to_target": null
+      }
+    }
+  },
+  "owner": {
+    "s1": {
+      "end": 1450.0,
+      "high": 1450.0,
+      "max_dd_daily_pct": 0.0,
+      "max_dd_trades_pct": null,
+      "trades": 0,
+      "win_rate_pct": null,
+      "reached_10M": false
+    },
+    "s10": {
+      "end": 1450.0,
+      "high": 1450.0,
+      "max_dd_daily_pct": 0.0,
+      "max_dd_trades_pct": null,
+      "trades": 0,
+      "win_rate_pct": null,
+      "reached_10M": false
+    },
+    "s20": {
+      "end": 1450.0,
+      "high": 1450.0,
+      "max_dd_daily_pct": 0.0,
+      "max_dd_trades_pct": null,
+      "trades": 0,
+      "win_rate_pct": null,
+      "reached_10M": false
+    }
+  },
+  "max": {
+    "s1": {
+      "end": 1450.0,
+      "high": 1450.0,
+      "max_dd_daily_pct": 0.0,
+      "max_dd_trades_pct": null,
+      "trades": 0,
+      "win_rate_pct": null,
+      "reached_10M": false
+    },
+    "s10": {
+      "end": 1450.0,
+      "high": 1450.0,
+      "max_dd_daily_pct": 0.0,
+      "max_dd_trades_pct": null,
+      "trades": 0,
+      "win_rate_pct": null,
+      "reached_10M": false
+    },
+    "s20": {
+      "end": 1450.0,
+      "high": 1450.0,
+      "max_dd_daily_pct": 0.0,
+      "max_dd_trades_pct": null,
+      "trades": 0,
+      "win_rate_pct": null,
+      "reached_10M": false
+    }
+  },
+  "reached_10M_anywhere": false,
+  "best_ceiling_multiple": 1.0
+}
