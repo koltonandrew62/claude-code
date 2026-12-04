@@ -69,8 +69,14 @@ def _base(k: int) -> BotConfig:
     return c
 
 
+OWNER_FLOOR: float | None = None  # --owner-floor: tighter floor for the "owner" runs (e.g. 0.85 = 15% max drawdown)
+
+
 def cfg_owner(k: int) -> BotConfig:
-    return _base(k)  # floor 75% of high, bet ramp, daily stop, streak brake: defaults
+    c = _base(k)  # floor 75% of high, bet ramp, daily stop, streak brake: defaults
+    if OWNER_FLOOR is not None:
+        c.risk.floor_peak_fraction = OWNER_FLOOR
+    return c
 
 
 def cfg_max(k: int) -> BotConfig:
@@ -149,6 +155,7 @@ def evaluate(strategy, start: str = START, end: str = END, interval: str = "1h")
                                                  for k, v in (getattr(strategy, "params", None) or {}).items()},
            "start_equity": START_EQUITY, "target": TARGET, "needed_multiple": round(NEEDED_MULTIPLE, 1),
            "period": [start, end], "years": round(years, 2),
+           "owner_floor_peak_fraction": cfg_owner(10).risk.floor_peak_fraction,
            "signal_rows": int((sig["signal"].fillna(0).to_numpy()[win] != 0).sum()),
            "edge": {}, "owner": {}, "max": {}}
     for k in SCEN:
@@ -168,6 +175,9 @@ def evaluate(strategy, start: str = START, end: str = END, interval: str = "1h")
     return res
 
 
+_START_FOR_LOAD = [START]
+
+
 def _load(spec: str, params: dict | None):
     from bot.strategies import REGISTRY
 
@@ -175,7 +185,7 @@ def _load(spec: str, params: dict | None):
         s = load_strategy(spec)
         if params is None:
             if "account_start" in (getattr(s, "params", None) or {}):  # paper-account strategies
-                return type(s)({"account_start": START}, config=cfg_owner(10))
+                return type(s)({"account_start": _START_FOR_LOAD[0]}, config=cfg_owner(10))
             return s
         return type(s)(params)
     return REGISTRY[spec](params)
@@ -194,11 +204,20 @@ def main() -> None:
     ap.add_argument("--strategy", action="append", required=True)
     ap.add_argument("--params", default=None, help="JSON dict for a single --strategy")
     ap.add_argument("--json", default=None)
+    ap.add_argument("--owner-floor", type=float, default=None,
+                    help="floor as a share of the high for the owner runs (default: BotConfig, 0.75); 0.85 = 15%% max drawdown")
+    ap.add_argument("--start", default=START, help="first day (e.g. 2025-09-02 for a fresh holdout-only account)")
     a = ap.parse_args()
+    global OWNER_FLOOR
+    if a.owner_floor is not None:
+        if not 0.0 < a.owner_floor < 1.0:
+            raise SystemExit("--owner-floor must be between 0 and 1")
+        OWNER_FLOOR = a.owner_floor
+    _START_FOR_LOAD[0] = a.start
     params = json.loads(a.params) if a.params else None
     out = []
     for spec in a.strategy:
-        res = evaluate(_load(spec, params))
+        res = evaluate(_load(spec, params), start=a.start)
         out.append(res)
         print(headline(res), flush=True)
     if a.json:
