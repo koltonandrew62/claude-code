@@ -286,6 +286,121 @@ Bottom line: cheaper contracts and more trades are possible inside the
 owner's rules, but none of the three made money on data it was not designed
 on. Do not trade them live; `growth` remains the default.
 
+## Round 6 (2026-12-04): famous 0DTE strategies, $1,450 -> $10,000,000 in 3 years?
+
+The owner asked to test famous or very profitable 0DTE strategies on an
+account a little under $1,500 ($1,450 used) against a $10,000,000 target in
+3 years: a 6,897x multiple, about +1,800% a year. Four builders
+implemented 19 published or widely taught strategies as faithfully as hourly
+bars and long calls/puts allow (published parameters, no tuning, every
+translation documented in the module docstrings); independent judges re-ran
+every number, checked for look-ahead and compared the code with the
+sources; a final critic audited the scorecard and added 2 more strategies.
+Scorecard: `scripts/eval_famous.py` (2024-01-04 .. 2026-12-01, the only
+3-year intraday data). Famous premium-selling 0DTE strategies (iron condors,
+iron butterflies, credit spreads) were not tested: the owner buys calls and
+puts only.
+
+Scenario #10 (middle option prices). "Avg per trade" is the option's return
+with every signal traded and no account limits; "dev / holdout" splits it
+at 2025-08-29. "Owner rules" = 25% max drawdown and the 15% -> 25% bet ramp;
+"max rules" = $950 floor and up to 50% bets.
+
+| Strategy (source) | Trades | Win | Avg per trade | Dev / holdout | Owner rules end | Max rules end |
+|---|---|---|---|---|---|---|
+| Control: buy a call every day at 10:30 | 728 | 22.9% | -35.7% | -31.3% / -41.4% | $1,106 | $953 |
+| Control: buy a put every day at 10:30 | 728 | 22.0% | -33.6% | -31.0% / -37.1% | $1,157 | $951 |
+| Control: coin flip | 728 | 24.7% | -34.1% | -33.6% / -34.9% | $1,259 | $950 |
+| Noise-area momentum (Zarattini, Aziz & Barbon 2024, "Beat the Market") | 396 | 24.7% | -11.4% | -6.9% / -17.2% | $1,088 | $956 |
+| Market intraday momentum (Gao, Han, Li & Zhou 2018) | 721 | 18.0% | -34.1% | -31.9% / -36.9% | $1,090 | $954 |
+| Opening-range breakout, 60 min (Zarattini, Barbon & Aziz 2023) | 728 | 23.9% | -22.8% | -17.1% / -30.3% | $1,119 | $952 |
+| TTM Squeeze (John Carter) | 64 | 31.2% | -21.6% | -29.5% / -6.6% | $1,088 | $953 |
+| Supertrend (10, 3) | 161 | 25.5% | -22.4% | -6.0% / -40.3% | $1,359 | $953 |
+| EMA 9/21 cross + VWAP | 146 | 26.7% | -27.6% | -19.0% / -37.4% | $1,189 | $951 |
+| MACD + 200 EMA | 53 | 20.8% | -37.1% | -22.8% / -52.0% | $1,110 | $952 |
+| MACD + 200 EMA, swing stop, 1.5R target | 52 | 17.3% | -41.8% | -31.2% / -52.4% | $1,089 | $950 |
+| VWAP reclaim / rejection | 738 | 16.3% | -28.3% | -26.3% / -31.2% | $1,117 | $952 |
+| RSI(2) (Connors & Alvarez 2008) | 136 | 25.7% | -34.1% | -21.8% / -45.6% | $1,088 | $953 |
+| IBS (Pagonidis 2013) | 337 | 23.4% | -33.4% | -24.3% / -47.0% | $1,093 | $953 |
+| Double 7's (Connors) | 350 | 24.6% | -33.4% | -20.1% / -45.6% | $1,477 | $953 |
+| Bollinger reversion | 206 | 25.2% | -36.7% | -31.7% / -43.1% | $1,090 | $952 |
+| Buy the big down day | 80 | 26.2% | -29.4% | -5.3% / -58.8% | $1,213 | $955 |
+| Pre-FOMC drift (Lucca & Moench 2015) | 23 | 8.7% | -42.6% | -39.6% / -46.5% | $1,102 | $951 |
+| Turn of the month (Lakonishok & Smidt 1988) | 137 | 29.9% | -23.3% | -16.9% / -31.7% | $1,090 | $951 |
+| Power-hour lotto (2 strikes OTM) | 721 | 11.8% | -50.3% | -51.1% / -49.4% | $1,101 | $954 |
+| Gap and go | 151 | 27.2% | -17.6% | -13.3% / -21.9% | $1,132 | $953 |
+| Gap fill | 123 | 40.7% | -9.0% | +5.8% / -22.7% | $1,467 | $951 |
+| VWAP trend (Zarattini & Aziz 2023) | 1466 | 18.1% | -23.6% | -22.3% / -25.4% | $1,322 | $953 |
+| Pre-holiday (Ariel 1990) | 29 | 20.7% | -27.8% | -40.5% / -6.9% | $1,089 | $952 |
+
+Files: `results/famous_*.json`, `bot/strategies/famous_*.py`.
+
+What this means:
+
+* **Every famous strategy loses money as a long 0DTE option.** All 21 lose
+  9% to 50% per trade at #10, and no bet size, even one picked with
+  hindsight, grows the account. The best per-trade result, gap fill, is
+  +5.8% before 2025-08-29 and -22.7% after.
+* **Why:** an at-the-money 0DTE option held 10:30-15:30 needs QQQ to move
+  about 0.25% (cheap pricing) to 0.42% (middle) the right way just to break
+  even. The published edges are small moves in the stock (often measured
+  close to close, or traded with 4x leverage on the ETF itself), worth -0.1%
+  to +0.15% here. The option's premium eats them.
+* **$10M is out of reach for all of them.** Under the owner's rules each one
+  hits its 25% floor within weeks and stops near $1,090-$1,480; with 50% bets
+  each ends at the $950 floor.
+* The true 5-minute ORB (only 3 months of 5-minute data) loses 9.3% a trade
+  over 43 trades (`results/famous_academic_orb_5m.json`): too short to prove
+  anything either way.
+
+The in-house strategies on the same scorecard (`results/famous_references.json`):
+
+| Strategy | Avg per trade (dev / holdout) | Owner rules end | Max rules end (worst drop) |
+|---|---|---|---|
+| t1_growth | +31.2% (+37.5% / +16.6%) | $1,450 (contract too expensive) | $1,534,994 (-69%) |
+| cheap_momentum | +53.9% (+57.3% / -54.0%, 2 trades) | $14,287 | $33,717 (-38%) |
+| goldmine_trend | +24.4% (+36.4% / +4.3%) | $3,572 | $4,091 (-91%) |
+| growth | +32.5% (no holdout trades) | $3,248 | $3,248 (-14%) |
+
+`t1_growth` is the only result anywhere near $10M, and its settings were
+picked by looking at the whole history, test period included. Round 7 tests
+it without that.
+
+## Round 7 (2026-12-04): t1_growth without overfitting, max drawdown 15%
+
+The owner asked to "fix t1_growth so it isn't overfit and test it", with the
+-69% drawdown reduced to -15% "but with those returns". Two independent
+rebuilds, each checked by its own judge (numbers reproduce, no look-ahead,
+not overfit), both run with the equity floor at 85% of the high
+(`--owner-floor 0.85`):
+
+* `t1_walkforward`: T1Growth's trade, with every hand-picked setting
+  (thresholds, hours, volume cut, strike depth, bet) chosen day by day from
+  earlier data only.
+* `t1_apriori`: T1Growth's idea rebuilt with a few settings fixed in advance
+  from stated reasons, nothing chosen from the data.
+
+| Version | Raw edge at #10 (dev / holdout) | $1,450, 15% max drawdown | Fresh account from 2025-09-02 |
+|---|---|---|---|
+| t1_growth (as is) | +37.5% / +16.6% (settings seen the holdout) | 0 trades, $1,450 | – |
+| t1_growth bets cut to 8% (hindsight) | same trades | about $8,860 (-14.7%) | – |
+| t1_walkforward | no trade passes at $1,450; with $100k: +15.0% (t 1.6) / -15.1% (t -1.3) | 0 trades, $1,450 | 0 trades; $100k loses 11% |
+| t1_apriori | +7.6% / -5.5% (t 0.5 overall) | 0 trades, $1,450 | 0 trades; $25k loses 7.6% |
+
+What this means:
+
+* **T1Growth's big returns were mostly hindsight.** Chosen without looking
+  ahead, its late-day edge is small before 2025-08-29 and negative after.
+  Its holdout profit came from its 10:30 bar, which earlier data did not
+  support, and from 3 trades (+239%, +132%, +125%).
+* **A 15% drawdown with "those returns" is not possible.** Even with
+  T1Growth's own hindsight trades, keeping the worst drop near 15% means
+  bets of about 8% and an end near $8,860, not $1.5M.
+* **A $1,450 account cannot hold this trade under a 15% cap.** The room
+  above the floor is $217.50; one in-the-money contract costs $218-$923
+  (an at-the-money one needs an account of about $7,400). Both rebuilds
+  therefore wait and make no trades, which also means they lose nothing.
+
 ## Open decision for the owner
 
 The $5.50 maximum premium and "one contract at $1.50-$5.50" rule is only

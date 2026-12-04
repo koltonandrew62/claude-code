@@ -9,16 +9,21 @@ scenarios (#1 cheap, #10 middle, #20 expensive; scripts/target_gauntlet.py),
 1. "edge": every signal traded, no account limits (huge account, no floor,
    no daily or streak stop). Gives the strategy's raw per-trade return on
    the option (pnl / cost), win rate and t-statistic, split into dev
-   (<= 2025-08-29) and holdout (after). Then the CEILING: the equity
-   multiple from compounding those exact trades with the best fixed
-   fraction of equity per trade (0.01 .. 0.50, picked with hindsight,
-   whole-number contracts ignored). If the ceiling is below 6,897x, no
-   sizing rule can reach $10M with that signal on this data.
+   (entered on or before 2025-08-29) and holdout (after). Then the CEILING:
+   the equity multiple from compounding those exact trades with the best
+   fixed fraction of equity per trade (0 .. 0.50, picked with hindsight,
+   whole-number contracts ignored). A best fraction of 0 means no bet size
+   grows the account (multiple_at_1pct then shows what 1% bets do). If the
+   ceiling is below 6,897x, no fixed-fraction sizing can reach $10M with
+   that signal on this data.
 2. "owner": the owner's rules as defaults (BotConfig): floor
    max($950, 75% of the high) = 25% max drawdown, bets 15% -> 25% of equity,
-   daily loss stop, loss-streak brake, settled cash only.
+   daily loss stop, loss-streak brake, settled cash only. Whole contracts:
+   at $1,450 a 15% bet ($217) may buy one contract costing less.
 3. "max": the most aggressive the owner's hard limits allow: fixed $950
-   floor, 50% of equity per trade, no ramp, no daily or streak stop.
+   floor, up to 50% of equity per trade, no ramp, no daily or streak stop.
+   At $1,450 the floor leaves only $500 of room, so a 50% bet is only
+   possible above about $1,900.
 
 All runs use the same contract rule: fraction sizing, the nearest-to-the-
 money strike whose premium is $0.05-$20 and fits the bet (unless the
@@ -54,7 +59,7 @@ NEEDED_MULTIPLE = TARGET / START_EQUITY  # ~6,897x
 SCEN = (1, 10, 20)
 UNIFORM = {"sizing_mode": "fraction", "risk_fraction": 0.50, "max_capital_pct": 0.50,
            "fraction_min_premium": 0.05, "fraction_max_premium": 20.0}
-FRACTIONS = np.round(np.arange(0.01, 0.501, 0.01), 2)
+FRACTIONS = np.round(np.arange(0.0, 0.501, 0.01), 2)  # 0 = do not trade
 
 
 def _base(k: int) -> BotConfig:
@@ -117,9 +122,9 @@ def ceiling(r: np.ndarray, years: float) -> dict:
     g = float(logs[i])
     per_year = g / years
     out = {"best_fraction": float(FRACTIONS[i]), "multiple": round(float(math.exp(min(g, 700))), 3),
-           "end": round(START_EQUITY * math.exp(min(g, 700)), 2)}
+           "end": round(START_EQUITY * math.exp(min(g, 700)), 2), "grows_account": bool(g > 0)}
     out["years_to_target"] = round(math.log(NEEDED_MULTIPLE) / per_year, 1) if per_year > 0 else None
-    for f in (0.15, 0.25, 0.50):
+    for f in (0.01, 0.15, 0.25, 0.50):
         out[f"multiple_at_{int(f * 100)}pct"] = round(float(math.exp(min(np.log1p(f * r).sum(), 700))), 3)
     return out
 
@@ -161,7 +166,9 @@ def evaluate(strategy, start: str = START, end: str = END, interval: str = "1h")
     for k in SCEN:
         tr = run_backtest(bars, daily, vxn, frozen, cfg_edge(k), start, end, features=f).trades
         roi = (tr["pnl"] / tr["cost"]).to_numpy(float) if len(tr) else np.array([])
-        dev = (pd.DatetimeIndex(tr["entry_time"]) <= pd.Timestamp(SPLIT, tz=f.index.tz)) if len(tr) else np.array([], bool)
+        # dev = entered on or before SPLIT (by date), holdout = entered after it
+        dev = (pd.DatetimeIndex(tr["entry_time"]).normalize() <= pd.Timestamp(SPLIT, tz=f.index.tz)) \
+            if len(tr) else np.array([], bool)
         e = _stats(roi)
         e["dev"] = _stats(roi[dev])
         e["holdout"] = _stats(roi[~dev])
@@ -196,7 +203,9 @@ def headline(res: dict) -> str:
     c = e["ceiling"]
     return (f"{res['strategy']:<28} trades {e['n']:>4}  win {e.get('win_rate_pct')}%  avg/trade {e.get('mean_roi_pct')}% "
             f"(dev {e['dev'].get('mean_roi_pct')}%, holdout {e['holdout'].get('mean_roi_pct')}%)  "
-            f"owner ${o['end']:,.0f}  max ${m['end']:,.0f}  ceiling x{c['multiple']:,.2f} @ {c['best_fraction']}  [#10]")
+            f"owner ${o['end']:,.0f}  max ${m['end']:,.0f}  "
+            + (f"ceiling x{c['multiple']:,.2f} @ {c['best_fraction']}" if c.get("grows_account")
+               else f"ceiling: no bet size grows it (1% bets x{c.get('multiple_at_1pct')})") + "  [#10]")
 
 
 def main() -> None:

@@ -232,6 +232,8 @@ shrink as equity nears the floor and stop when one contract no longer fits.
 python scripts/run_backtest.py --strategy owner_style --interval 1h --account cash
 python scripts/research_owner_style.py        # full walk-forward report
 python scripts/eval_cheap.py --strategy bot.strategies.cheap_momentum:CheapMomentum   # round 5 scorecard
+python scripts/eval_famous.py --strategy bot.strategies.famous_academic:OpeningRangeBreakout   # round 6: $1,450 -> $10M?
+python scripts/eval_famous.py --owner-floor 0.85 --strategy bot.strategies.t1_walkforward:T1WalkForward   # round 7: 15% max drawdown
 pytest -q
 ```
 

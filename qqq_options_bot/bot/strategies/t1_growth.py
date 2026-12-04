@@ -2,6 +2,11 @@
 the flatten with a structural stop and an opposite-impulse exit, sized for
 compounding.
 
+WARNING (RESULTS.md rounds 6-7): its settings were chosen by looking at the
+whole history, test period included. Its $1.5M (50% bets, -69% drawdown)
+is in-sample. Rebuilt without hindsight (t1_walkforward.py, t1_apriori.py)
+the edge is small before 2025-08-29 and negative after. Research only.
+
 Round 1 of the $20M loop (lens: compounding and convexity). Starts from
 q1_quant, the best compounder so far, and keeps its trade (deep ITM, impulse
 stop, hold to the flatten). New: a volume confirmation with a walk-forward
