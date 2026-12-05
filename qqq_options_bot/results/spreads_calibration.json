@@ -1,0 +1,299 @@
+{
+ "file": "results/spreads_calibration.json",
+ "generated_utc": "2026-12-05T02:30Z",
+ "purpose": "Pricing assumptions and broker rules for SELLING 0DTE QQQ credit spreads / iron condors (owner request: 'test 0dte credit spreads and iron condors with $1450'). Calibration only; no strategy was run.",
+ "split_rule": "SPLIT = 2025-08-29. Only data before the split (dev) and published research were used to choose settings. Holdout numbers below are reported for information only and were not used to choose anything. The owner's 2026-12-01 fill is also post-split, so it is a consistency check only.",
+ "real_quotes": {
+  "status": "NOT OBTAINED - every public chain source tried was refused; no workaround attempted (no header spoofing, no alternate proxies).",
+  "attempts": [
+   {
+    "url": "https://cdn.cboe.com/api/global/delayed_quotes/options/QQQ.json",
+    "result": "refused by this session's egress proxy (CONNECT 403, host not allowed)"
+   },
+   {
+    "url": "https://www.cboe.com/delayed_quotes/qqq/quote_table",
+    "result": "refused by egress proxy (CONNECT 403)"
+   },
+   {
+    "url": "https://api.nasdaq.com/api/quote/QQQ/option-chain?assetclass=etf",
+    "result": "refused by egress proxy (CONNECT 403)"
+   },
+   {
+    "url": "https://query1.finance.yahoo.com/v7/finance/options/QQQ",
+    "result": "HTTP 429 'Edge: Too Many Requests' from Yahoo (it requires a browser cookie/crumb; not worked around)"
+   },
+   {
+    "url": "www.schwab.com and help.streetsmart.schwab.com via the web-fetch tool",
+    "result": "host not resolvable in this session (not in allowed network domains); Schwab facts below come from search-result snippets only"
+   }
+  ],
+  "what_a_snapshot_would_have_been": "Time of attempt: Sat 2026-12-05 02:21 UTC = Fri 2026-12-04 21:21 ET, market closed. A delayed snapshot would be Friday's close; the nearest expiry would be Mon 2026-12-07 (1 trading day, 3 calendar days incl. a weekend) - NOT 0DTE intraday. Its IV would include overnight+weekend variance and any event premium, and its skew per unit of log-moneyness is much flatter than an intraday 0DTE smile (a 1% OTM strike is ~1 sd for 1DTE but 1.2-2+ sd for 0DTE at 10:30-14:30). It would also be post-split, so it could not be used to choose settings anyway.",
+  "same_day_vxn": "Not available (Cboe blocked). Latest VXN in repo data/VXN_1d.csv.gz: 27.26 on 2026-12-01 (prior day 30.46).",
+  "iv_convention_warning": "The repo prices with trading time T = minutes_left/(390*252). Quoted broker/vendor IVs usually use calendar time. For 330 minutes left, calendar T = 330/525600 vs trading T = 330/98280 -> ratio 5.35, so a calendar-time IV is ~2.31x the trading-time IV for the same price. Never compare a quoted 0DTE IV to VXN directly; back out IV from the mid price with bot.options_math.bs_price and years_to_expiry instead."
+ },
+ "repo_measurements_dev": {
+  "method": "QQQ 1h bars, dev days 2024-01-04..2025-08-28 (n=410). z = ln(S_end/S_start) / (prior-day VXN * sqrt(minutes/(390*252))), i.e. the move in units of the model's 1-sd at iv_multiplier 1.0. Ratio = the iv_multiplier at which the model's sd equals realized (zero variance premium).",
+  "10:30_to_15:30": {
+   "rms_ratio": 0.655,
+   "mean_abs_ratio": 0.577,
+   "median_abs_ratio": 0.52,
+   "excess_kurtosis": 5.6,
+   "share_days_beyond_1sd_at_mult_0.65": 0.234,
+   "normal": 0.317,
+   "share_days_beyond_2sd_at_mult_0.65": 0.051,
+   "normal_2sd": 0.046,
+   "share_days_beyond_3sd_at_mult_0.65": 0.02,
+   "normal_3sd": 0.0027,
+   "worst_days_z_at_mult_1": [
+    [
+     "2025-04-09",
+     4.23
+    ],
+    [
+     "2025-04-08",
+     2.66
+    ],
+    [
+     "2024-12-18",
+     2.46
+    ],
+    [
+     "2025-03-03",
+     2.23
+    ],
+    [
+     "2024-09-11",
+     2.19
+    ]
+   ]
+  },
+  "rms_ratio_by_entry_time_to_15:30": {
+   "09:30": 0.749,
+   "10:30": 0.655,
+   "11:30": 0.646,
+   "12:30": 0.677,
+   "13:30": 0.615,
+   "14:30": 0.55
+  },
+  "10:30_to_16:00_close_rms_ratio": 0.647,
+  "tail_concentration": "Top 2% of dev days produce 30.4% of the sum of squared 10:30-15:30 moves.",
+  "vxn_shock_days": "Days whose VXN open was >10% above the prior VXN close (n=6, Yahoo index opens can be unreliable): rms_ratio 1.82 vs 0.621 on the other 404 days - the prior-day-VXN model badly underprices those days.",
+  "close_to_close_rms_over_vxn": 1.032,
+  "overnight_share_of_daily_variance": 0.371,
+  "median_prior_vxn": 0.195,
+  "reading": "At iv_multiplier ~0.65 the model's 10:30 option prices carry roughly ZERO variance premium versus dev realized moves (RMS). Body of the distribution is calmer than normal (fewer 1-sd breaches) but tails are ~7x normal at 3 sd: exactly the profile where short premium wins often and loses big."
+ },
+ "repo_measurements_holdout_report_only": {
+  "note": "Not used to choose anything.",
+  "10:30_to_15:30_rms_ratio": 0.537,
+  "mean_abs_ratio": 0.491,
+  "close_to_close_rms_over_vxn": 0.912,
+  "overnight_share_of_daily_variance": 0.462,
+  "implication": "Holdout was calmer relative to VXN than dev, so at a fixed multiplier a seller will likely look better in holdout than dev; do not read that as edge."
+ },
+ "published_evidence": [
+  {
+   "source": "Vilkov, '0DTE Trading Rules' (SSRN, Nov 2023), via Hull Tactical and CXO Advisory summaries",
+   "finding": "SPX 0DTE strategies (straddles, strangles, condors, spreads, butterflies, risk reversals) set daily and held to expiry: returns mostly indistinguishable from zero; variance risk premium tiny at this horizon; realistic transaction costs make it hardly tradable for retail.",
+   "verified": "secondary summaries only; paper tables not read"
+  },
+  {
+   "source": "Almeida, Freire, Hizmeri, '0DTE Asset Pricing' (Derivatives conference 2025 draft)",
+   "finding": "0DTE prices embed a high variance risk premium; annualized 0DTE VRP can be up to 4x longer horizons; much of it is compensation for upside states.",
+   "verified": "abstract/excerpt via search; numbers not checked in full text"
+  },
+  {
+   "source": "Bandi, Fusari, Reno, '0DTE Option Pricing' (SSRN 4503344, 2023); JHU Carey summary",
+   "finding": "Pricing model fits the 0DTE smile (jumps drive OTM wings; leverage/vol-of-vol drive ATM); estimates 0DTE return/variance risk premia.",
+   "verified": "summary only; no premium magnitude verified"
+  },
+  {
+   "source": "HKUST Business Review, 'Are 0DTE options mispriced?' (Apr 2026), SPX 2020-2024",
+   "finding": "Large risk premia in 0DTE prices, but transaction costs and estimation risk make volatility-arbitrage Sharpe ratios economically insignificant.",
+   "verified": "summary only; authorship not confirmed"
+  },
+  {
+   "source": "OptionMetrics blog on 0DTE VRP (data 2018+)",
+   "finding": "Mean and median 0DTE VRP positive across securities studied; SPX implied variance exceeds forecast realized more consistently than single stocks; realized can spike above implied after high-vol days.",
+   "verified": "search summary"
+  },
+  {
+   "source": "Russell Rhoads / Nasdaq, '1-Day Nasdaq-100 At-the-Money Straddle Performance Analysis' and updates (2022-Q3 2025; later update to Jun 2026)",
+   "finding": "MOST RELEVANT TO QQQ: 1-day ATM NDX straddle BUYERS did much better than sellers; sellers lost in 2023 and 2024; straddle price as % of NDX was below the average daily move; the seller's edge 'does not hold' for short-dated NDX straddles. Note these are close-to-close 1-day straddles (include the overnight), not 10:30-entry intraday 0DTE.",
+   "verified": "text summaries via search; tables were images and not read"
+  },
+  {
+   "source": "FlashAlpha / dev.to, 193 SPY sessions 2022-2026 (vendor study)",
+   "finding": "10:00 ET implied move contained the close 71.0% vs 68.3% fair; median realized ~13% below implied; tails are the risk.",
+   "verified": "UNVERIFIED vendor blog, small sample, Wednesdays only"
+  },
+  {
+   "source": "Journal of Futures Markets 2025 (VIX1D study)",
+   "finding": "VIX1D is generally lower than the 30-day VIX family, more volatile, with an intraday upward trend, and overestimates realized S&P 500 volatility (positive premium).",
+   "verified": "abstract via search"
+  },
+  {
+   "source": "Beckmeyer, Branger, Gayda, 'Retail Traders Love 0DTE Options... But Should They?' (2023)",
+   "finding": "Retail lost ~$358k/day in SPX 0DTE after May 2022; a large share of losses is transaction costs.",
+   "verified": "press/summary; exact cost split garbled in summaries"
+  },
+  {
+   "source": "Risk.net 'Taming of the skew' (2024); ORATS Aug-2024 note; OptionMetrics 0DTE skew note",
+   "finding": "SPX put-minus-call skew roughly halved after daily expiries (mid-2022); 0DTE skew spikes on stress days (ORATS slope ~5% normal to ~9% peak, Aug 2024) and near high-open-interest strikes late in the day.",
+   "verified": "search summaries; no QQQ-specific skew numbers found"
+  },
+  {
+   "source": "tastylive Market Measures, 'Expected move overstatement for zero DTE' (Aug 2023)",
+   "finding": "1-day options often overstate moves but show no long-term overstatement because of large outside moves.",
+   "verified": "episode summary"
+  }
+ ],
+ "evidence_summary": "SPX: 0DTE implied variance is on average above realized (positive VRP) but the premium per day is small, fat-tailed, and mostly eaten by retail transaction costs. Nasdaq-100 short-dated ATM straddles specifically did NOT pay sellers in 2022-2024. No source tested QQQ 0DTE IV against VXN directly. Combined with the dev measurement (zero-premium multiplier ~0.58-0.66), a realistic market multiplier is ~0.55-0.75 with ~0.65 central.",
+ "skew_estimate": {
+  "status": "PRIOR, not measured - no real chain obtained. Values are unverified estimates from general knowledge of 0DTE index/ETF smiles (OTM puts several vol points above ATM; near-money calls slightly below ATM, turning up far out).",
+  "put_skew": {
+   "central": 0.4,
+   "range": [
+    0.2,
+    0.8
+   ],
+   "meaning": "with VXN 20 and multiplier 0.65 (ATM 0.13): 1% OTM put IV 0.17 (+31% rel), 2% OTM 0.21, 3% OTM 0.25"
+  },
+  "call_skew": {
+   "central": 0.1,
+   "range": [
+    0.0,
+    0.2
+   ],
+   "meaning": "1% OTM call IV 0.12 (-8% rel), 2% OTM 0.11, 3% OTM 0.10"
+  },
+  "model_limits": [
+   "The repo skew is linear in log-moneyness with a FIXED absolute slope; real 0DTE skew is roughly fixed in standard-deviation units, so in log-moneyness it steepens as expiry nears and is convex (far wings richer). One slope cannot fit 0.5% and 3% OTM at once.",
+   "iv_for_strike uses the CURRENT spot (sticky-moneyness). When QQQ falls toward a short put, that strike's model IV falls toward ATM. Real markets behave closer to sticky-strike or worse (IV rises on selloffs). Example (S 500->496 at 13:30, 495/493 put spread, mult 0.65, put_skew 0.4): model buyback 0.389 vs 0.461 sticky-strike (-16%). With skew on, the model flatters sellers on losing trades.",
+   "Steep linear put_skew can LOWER a narrow put spread's credit because the further long put gets more extra IV: 495/493 at mult 0.65: skew 0 -> 0.110, 0.4 -> 0.149, 0.8 -> 0.116 mid credit."
+  ]
+ },
+ "spread_widths": {
+  "measured": "none (no chain obtained)",
+  "unverified_typical": "QQQ options trade in $0.01 increments; intraday 0DTE quotes are usually 1-2 cents wide for OTM strikes under ~$1 and ~2-5 cents near the money, wider in the first minutes, the last half hour and on fast days. A Schaeffer's example for SPY 0DTE ATM showed a one-cent $0.14/$0.15 market. Multi-leg orders often fill at or within a cent or two of the package mid. Treat all of this as unverified.",
+  "model_vs_likely_real": "Model per leg per side = max($0.02, 3% of mid)/2 + $0.01 = $0.02 for any leg under $0.67, $0.04 for a $2.00 leg. Likely real for a penny leg ~ $0.005-0.01. So the model probably overcharges cheap legs ~2x; in the example (495/493 put spread, mult 0.65) it cuts a $0.11 mid credit to a $0.07 fill at entry alone (-36%), before the exit and before commissions."
+ },
+ "illustration_495_493_put_spread_S500_VXN20_entry_1030": {
+  "mid_credit_by_multiplier_flat_vol": {
+   "0.55": 0.06,
+   "0.65": 0.11,
+   "0.75": 0.165,
+   "1.00": 0.297
+  },
+  "model_fill_credit_flat_vol": {
+   "0.55": 0.02,
+   "0.65": 0.07,
+   "0.75": 0.13,
+   "1.00": 0.26
+  },
+  "commission_round_trip_per_vertical": 2.72,
+  "note": "At the repo default multiplier 1.0 the seller gets ~2.7x the credit of the 0.65 case. Commissions alone (4 x $0.68) equal ~25% of an $11 mid credit."
+ },
+ "schwab_rules": {
+  "cash_account": "NO. Schwab's options levels: Level 0 Covered (covered calls, cash-secured puts), Level 1 Long (long calls/puts/straddles), Level 2 Spreads (credit/debit spreads, iron condors, butterflies), Level 3 Short uncovered. Schwab's options application states securities regulations require options spread positions to be held in a margin account. A true cash account can only buy calls/puts (and sell covered/cash-secured). Credit spreads and iron condors need a margin account plus Level 2. IRAs can do Level 2 only with Schwab 'limited margin' and (per Schwab's IRA form) $25,000 minimum equity.",
+  "minimum_equity": "Margin accounts carry the FINRA Rule 4210 $2,000 minimum equity; Schwab says an approved margin account must have at least $2,000 in cash or eligible securities, and FINRA's interpretation applies the $2,000 minimum to each new margin transaction. At $1,450 the owner is BELOW $2,000, so opening spreads at Schwab is very likely blocked until equity is >= $2,000; with a $950 floor the account could also drop back under $2,000 and lose the ability to open spreads. Confirm with Schwab.",
+  "pattern_day_trading": "SEC approved FINRA's replacement of the $25,000 PDT rule on 2026-04-14 (effective 2026-06-04, phase-in to 2027-10-20, FINRA RN 26-10). Schwab stopped counting day trades 2026-06-08 and added intraday margin buying power from 2026-07-13 for margin accounts with >= $2,000. Consequence for the backtest: in the whole dev period (2024-01..2025-08) a margin account under $25,000 was limited to 3 day trades per 5 business days, so opening AND closing a 0DTE spread every day was not actually possible at $1,450 then. Dev results are hypothetical in that sense.",
+  "requirement_defined_risk": "Vertical credit spread: (strike width x 100 x contracts); the credit received offsets it, so the cash tied up = max loss = (width - credit) x 100. Schwab's example: $4-wide, $0.85 credit -> $3.15 max risk per share. Iron condor: standard FINRA/Reg T treatment is the wider side's width x 100 (only one side can finish in the money) less total credit; Schwab-specific IC rule not confirmed. A Schwab margin table row shows $0/$5,000 minimum equity for some spread rows (truncated snippet, unverified).",
+  "commissions": "$0 base + $0.65 per contract per leg (multi-leg orders pay per leg), plus small pass-through regulatory/exchange fees (repo uses $0.03). Exercise/assignment: $0 per third-party reviews (not confirmed on schwab.com). Round trip: vertical 4 x ($0.65+$0.03) = $2.72, iron condor $5.44 per 1-lot.",
+  "buy_to_close_waiver": "UNVERIFIED. A 2017 Schwab-sponsored CNBC advertorial says Schwab charges no commission to close short options priced at $0.05 or less; a 2026 third-party review mentions 'certain low-priced buy-to-close trades' are free. Current Schwab pricing pages seen in search do not mention it. Default: charge it; test the waiver only as a sensitivity.",
+  "qqq_daily_expirations": "Yes: QQQ lists expirations every weekday (Mon/Wed added 2021 on Nasdaq PHLX; Tue/Thu added late 2022 under Cboe BZX SR-CboeBZX-2022-056 / ISE SR-ISE-2022-18), so every trading day in the 2024+ data has a 0DTE series. No expiry on market holidays; half days close at 13:00 ET.",
+  "assignment_and_settlement": "QQQ options are American-style and physically settled (100 shares per contract, ~$66,000 notional at QQQ ~660 vs a $1,450 account). OCC assigns exercises against positions still open at the end of the day, so closing both legs by 15:45 removes assignment risk. If a short leg is left open: options >= $0.01 ITM are auto-exercised; holders may exercise up to 5:30 pm ET (Schwab: 4:30 pm CT), so after-hours moves can get a short leg assigned even if it was slightly OTM at 4:00, while the long leg expires. That leaves a share position the account cannot carry ('Money Due'/margin call; Schwab may liquidate). Early assignment of short ITM calls is most likely the day before an ex-dividend date (QQQ quarterly; next ex-date reported as 2026-12-21, third-party). Non-expiring QQQ options trade until 4:15 pm ET; whether expiring series trade after 4:00 on expiration day is unverified. Option trades settle T+1.",
+  "verdict": "As described (a cash account with $1,450 of settled cash), the owner CANNOT trade 0DTE credit spreads or iron condors at Schwab. Needed: a margin account, Level 2 options approval, and (very likely) at least $2,000 of equity. The test can still be run as research, but any positive result is not tradable in this account as it stands."
+ },
+ "recommended_settings": {
+  "iv_multiplier": {
+   "central": 0.65,
+   "conservative": 0.55,
+   "generous": 0.75,
+   "never_use_for_sellers": 1.0,
+   "why": "Dev zero-premium point is ~0.58 (mean-abs) to 0.655 (RMS) for 10:30-15:30. SPX research says 0DTE IV sits somewhat above realized; NDX 1-day straddle research says Nasdaq sellers did not get paid in 2022-2024. 0.55 = no/negative premium (seller-conservative), 0.65 = about zero premium vs dev realized, 0.75 = ~30% variance premium (seller-generous). The owner's post-split fill (~0.65-0.7) agrees but was not used to choose."
+  },
+  "put_skew": {
+   "central": 0.4,
+   "baseline": 0.0,
+   "stress_high": 0.8
+  },
+  "call_skew": {
+   "central": 0.1,
+   "baseline": 0.0,
+   "stress_high": 0.2
+  },
+  "friction_modes": {
+   "conservative_primary": "Existing per-leg model unchanged (min_spread 0.02, spread_pct 0.03, slippage 0.01, commission 0.65 + fees 0.03 per contract per leg per side, closing commission always charged).",
+   "realistic_sensitivity": "ExecutionConfig(min_spread=0.01, spread_pct=0.02, slippage=0.005) => ~$0.01 per penny leg per side; same commissions; optionally waive commission on buy-to-close legs <= $0.05 (unverified waiver).",
+   "stress": "Conservative model plus +$0.01 per leg per side, and a sticky-strike exit (each strike's IV frozen at its entry value) or extra IV on down moves, to undo the model's sticky-moneyness flattery. Implement in a NEW file (e.g. a spread pricer wrapping OptionPricer); do not modify bot/backtest.py or bot/config.py."
+  },
+  "other": [
+   "Set all of these via ExecutionConfig(...) instances in a new script; nothing in the repo needs editing.",
+   "Fix strike placement independently of the multiplier being tested (e.g. fixed % OTM or a fixed reference sd = prior VXN x 0.65 x sqrt(T)); if strikes are chosen by model delta, changing the multiplier also moves the strikes and 'low multiplier = conservative' no longer holds cleanly.",
+   "Always close every leg by the flatten bar (15:30 open on 1h bars); never let shorts expire (pin/assignment risk, owner's flat-before-close rule).",
+   "Report dev results at multipliers 0.55 / 0.65 / 0.75 x skew {0, central} x friction {conservative, realistic}, then the holdout once with the settings fixed beforehand. A strategy should be called viable only if dev is positive at 0.55-0.65 under conservative friction.",
+   "Size by max loss ((width - credit) x 100) against the 15%-25% risk budget and the floor = max($950, 75% of high). At $1,450, 15% = ~$217 risk, i.e. one $2-3 wide spread or IC per trade."
+  ]
+ },
+ "bias_directions_for_a_seller": {
+  "iv_multiplier_too_high": "flatters (more credit for the same realized moves); repo default 1.0 is strongly flattering",
+  "prior_day_vxn_on_shock_days": "on gap-up-VXN days the model credit is too low (real IV higher) but the realized move is the same: credit understated -> conservative on entry; yet these are exactly the days with the largest losses (rms ratio 1.82), so the tail is real either way",
+  "no_intraday_iv_change": "flatters when stop-losses/marks are used (real IV rises as QQQ falls toward a short put; model IV stays at prior VXN); little effect if held to 15:30 when value is mostly intrinsic",
+  "flat_vol_put_side": "conservative for put credit (real OTM puts richer) but underprices the long put wing; net mildly conservative for narrow put spreads",
+  "flat_vol_call_side": "mildly flattering (real near-money OTM calls slightly cheaper than ATM)",
+  "skew_on_with_sticky_moneyness": "flatters losing trades (buyback ~10-25% too cheap after an adverse move)",
+  "spread_model_per_leg": "conservative for penny legs (~2x likely real), but ignores legging/partial fills, late-day widening and fast-market gaps",
+  "commission_waiver_unverified": "charging it is conservative",
+  "broker_feasibility": "dev period: PDT made daily same-day open/close impossible under $25k; today: cash account cannot hold spreads, $2,000 margin minimum exceeds $1,450 - any backtest is optimistic about feasibility",
+  "hourly_bars": "the 1h grid misses intrabar spikes through short strikes; with stop rules this flatters (stops filled at bar opens, not at the worst price)"
+ },
+ "notes_for_main_session": [
+  "Memory note user_trading_preferences.md (saved 2026-11/12) records the owner earlier said 'dont do credit spreads only do calls and puts' and listed long calls/puts only as a hard limit; the owner's current request explicitly asks to test credit spreads and iron condors, so the current request wins. The main session may want to update that note.",
+  "Memory says the Schwab account is 'effectively a cash account with all cash settled'; if it is literally a cash account, spreads are not allowed there at all. Ask the owner to check the account type (Cash vs Margin) and option level in Schwab/thinkorswim."
+ ],
+ "sources": [
+  "https://help.streetsmart.schwab.com/pro/4.36/Content/Option_Approval_Levels.htm (search snippet)",
+  "https://www.schwab.com/public/file/P-1038697 (Schwab options application; search snippet)",
+  "https://www.brokerage-review.com/online-trading/options/charles-schwab-option-levels.aspx",
+  "https://client.schwab.com/secure/file/SERVICE-ACCOUNTSETTINGS-OPTIONSAPPROVALSIRRA-PDFURLS/APP40015-final-fillable.pdf (search snippet)",
+  "https://www.schwab.com/margin/requirements (search snippet)",
+  "https://www.schwab.com/learn/story/starter-guide-to-margin-trading (search snippet)",
+  "https://www.finra.org/rules-guidance/guidance/interps-4210",
+  "https://www.schwab.com/learn/story/calculating-risk-on-vertical-options-spreads (search snippet)",
+  "https://www.schwab.com/learn/story/how-could-vertical-spreads-help-your-strategy (search snippet)",
+  "https://www.finra.org/rules-guidance/notices/26-10",
+  "https://www.schwab.com/learn/story/schwab-changes-rules-around-day-trading (search snippet)",
+  "https://advisorservices.schwab.com/story/sec-approves-scrapping-25000-day-trader-minimum",
+  "https://www.schwab.com/pricing (search snippet)",
+  "https://www.cnbc.com/amp/advertorial/2017/10/27/consider-closing-short-options-commission-free.html",
+  "https://cryptoslate.com/brokers/charles-schwab-review/",
+  "https://www.stockbrokers.com/review/charlesschwab/fees-features",
+  "https://cdn.cboe.com/resources/regulation/rule_filings/approved/2022/SR-CboeBZX-2022-056.pdf",
+  "https://listingcenter.nasdaqomx.com/assets/rulebook/ise/filings/SR-ISE-2022-18.pdf",
+  "https://www.federalregister.gov/documents/2021/04/29/2021-08900/self-regulatory-organizations-nasdaq-ise-llc-notice-of-filing-and-immediate-effectiveness-of",
+  "https://www.schwab.com/learn/story/options-expiration-definitions-checklist-more (search snippet)",
+  "https://www.schwab.com/learn/story/money-due-handling-credit-spread-assignment (search snippet)",
+  "https://www.schwab.com/learn/story/iron-condor-pin-risk-naked-short-expiration (search snippet)",
+  "https://www.schwab.com/learn/story/ex-dividend-dates-understanding-dividend-risk (search snippet)",
+  "https://stockinvest.us/dividends/QQQ",
+  "https://support.tradier.com/what-times-of-the-day-can-i-trade",
+  "https://www.cboe.com/document/tech-spec/document/technical-specifications/equity-options-extended-trading-hours-faq/",
+  "https://hulltactical.com/2026/07/08/0dte-options-tiny-edge-huge-distribution/",
+  "https://www.cxoadvisory.com/?p=45017",
+  "https://fmai.memberclicks.net/assets/docs/Derivatives2025/Almeida.pdf",
+  "https://carey.jhu.edu/news/risk-reward-insights-0dte-option-trading",
+  "https://bm.hkust.edu.hk/bizinsight/2026/04/are-0dte-options-mispriced",
+  "https://optionmetrics.com/?p=3155",
+  "https://www.nasdaq.com/articles/1-day-nasdaq-100-money-straddle-performance-analysis",
+  "https://www.nasdaq.com/articles/ndx-1-day-atm-straddle-mid-year-performance-update",
+  "https://flashalpha.com/articles/are-0dte-straddles-overpriced-193-spy-sessions-data-study",
+  "https://ideas.repec.org/a/wly/jfutmk/v45y2025i11p2092-2108.html",
+  "https://www.bloomberg.com/news/articles/2023-04-21/day-traders-lose-358-000-per-day-gambling-on-zero-day-options",
+  "https://www.risk.net/markets/7959717/flattening-skew-sparks-new-debate-over-0dtes",
+  "https://orats.com/blog/0dte-and-the-august-fifth-correction",
+  "https://www.tastylive.com/shows/market-measures/episodes/expected-move-overstatement-for-zero-dte-08-10-2023",
+  "https://www.schaeffersresearch.com/content/bgs/2023/09/22/0dte-options-are-higher-spreads-imminent",
+  "repo: data/QQQ_1h.csv.gz, data/QQQ_1d.csv.gz, data/VXN_1d.csv.gz (dev 2024-01-04..2025-08-28 measurements)"
+ ]
+}

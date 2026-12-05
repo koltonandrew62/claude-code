@@ -449,6 +449,138 @@ What this means:
   fee; but flat volatility flatters put lottos and stale volatility flatters
   the crash-day winners. None of these changes the result.
 
+## Round 9 (2026-12-05): 0DTE credit spreads and iron condors on $1,450
+
+The owner asked to test 0DTE credit spreads and iron condors with $1,450
+(earlier rounds were long calls/puts only). `bot/spreads.py` is a new
+multi-leg engine. It reuses the Black-Scholes pricer, enters at the next
+bar's open, and picks strikes by delta on the $1 grid. It charges fees on
+every leg on both sides, always buys the short legs back (no assignment),
+and closes everything by the 15:30 open. `scripts/eval_spreads.py` runs ten
+common 0DTE seller rules:
+
+* iron condors with ~16-delta shorts (`ic_16d`) or ~10-delta shorts (`ic_10d`)
+  and $1 wings;
+* `ic_16d_stop2x` (stop at 2x the credit) and the "breakeven" iron condor
+  (`breakeven_ic`);
+* iron butterflies with $3 wings, at 10:30 (`iron_fly`) and at 13:30
+  (`iron_fly_late`);
+* daily 16-delta put and call credit spreads;
+* `trend_spread` (put spread after an up first hour, call spread after a
+  down one);
+* a 14:30 "last-hour theta" condor (`ic_late`).
+
+Three agents worked on it:
+
+* a builder: the engine, 38 tests, and `results/spreads.json`;
+* a calibrator: real-price research, written to
+  `results/spreads_calibration.json`;
+* an independent verifier.
+
+The verifier wrote its own pricer from scratch. It matched 58,176 trades to
+the cent and found no look-ahead.
+
+**Prices.** Real quotes could not be fetched here (Cboe and Nasdaq are not
+allowed by this environment's network, and Yahoo needs a browser cookie).
+The calibration therefore triangulates from the dev data, published 0DTE
+studies and the owner's own fill. Its central estimate:
+
+* 0DTE IV is about 0.65 x the prior day's VXN (0.55 conservative, 0.75
+  generous). QQQ's 10:30 -> 15:30 move was 0.52x the VXN-implied move on the
+  median dev day, and 0.44x in the holdout.
+* Put skew about 0.4 and call skew about 0.1 (unmeasured priors).
+
+The engine's default of 1.0 x VXN hands a seller an edge that is not real.
+
+Realistic run, 1 lot over the whole period, IV 0.65 x VXN, skew 0.4/0.1. The
+two fill models:
+
+* **C (conservative):** per-leg fills at the model's usual spread.
+* **R (realistic):** one net price per order, 1-cent minimum spread, half
+  the slippage.
+
+The account columns use C fills. The owner account starts at $1,450 on
+2024-01-04; the fresh accounts start on 2025-09-02.
+
+The verifier's independent simulator produced this table, and the builder's
+engine matched it on 21,730 of 21,752 trades (the rest differ by $1). The
+full grid is in `results/spreads_realistic.csv`, which also has 0.55/0.75 x
+VXN, zero skew and the builder's complex fills. The C rows can be reproduced
+with `eval_spreads.py --iv 0.65 --friction legs --put-skew 0.4 --call-skew
+0.1`. The R fill model is not a command-line option.
+
+| Strategy | 1-lot dev / holdout (C) | 1-lot dev / holdout (R) | Win % (C) | Worst trade (C) | Owner rules end | $950-floor end | Fresh, owner / $950 floor |
+|---|---|---|---|---|---|---|---|
+| ic_16d | -$5,151 / -$2,322 | -$1,587 / +$347 | 66% | -$195 | $1,150 | $1,007 | $1,269 / $522 |
+| ic_10d | -$5,219 / -$2,676 | -$1,847 / -$140 | 2% | -$201 | $1,114 | $1,040 | $1,172 / $940 |
+| ic_16d_stop2x | -$5,711 / -$3,145 | -$1,372 / +$437 | 55% | -$141 | $1,139 | $1,008 | $1,210 / $883 |
+| breakeven_ic | -$5,920 / -$4,196 | -$2,165 / -$784 | 29% | -$141 | $1,164 | $1,025 | $1,114 / $981 |
+| iron_fly (10:30) | -$8,888 / -$8,688 | -$4,482 / -$4,565 | 44% | -$215 | $1,064 | $939 | $1,370 / $1,010 |
+| iron_fly_late (13:30) | -$1,125 / -$289 | +$2,689 / +$3,094 | 65% | -$192 | $1,081 | $981 | $1,685 / $978 |
+| put_spread_16d | -$3,026 / -$1,833 | -$1,422 / -$653 | 61% | -$146 | $1,094 | $985 | $1,152 / $845 |
+| call_spread_16d | -$2,124 / -$489 | -$509 / +$722 | 77% | -$196 | $1,166 | $988 | $1,392 / $918 |
+| trend_spread | -$2,165 / -$1,164 | -$584 / +$30 | 73% | -$146 | $1,169 | $963 | $1,247 / $684 |
+| ic_late (14:30) | -$4,296 / -$2,644 | -$1,546 / -$76 | 0% | -$119 | $1,182 | $1,045 | $1,181 / $1,037 |
+
+What this means:
+
+* **No credit strategy makes money at realistic prices.**
+  * With conservative fills, every one loses in dev.
+  * At 0.55 x VXN, nothing is positive in dev with either fill model.
+  * At 0.75 x VXN, or the engine's default of 1.0, many look profitable. That
+    profit is the model overpricing options, not an edge.
+* **Costs are as large as the edge.**
+  * A condor collects about $0.19-$0.27 a share, while fills and fees cost
+    $14-$18 a trade ($4.08 of that is commissions).
+  * At 0.70 x VXN, ic_16d's whole edge before costs (+$8,109 per contract over
+    3 years) is smaller than its costs ($10,153-$13,313).
+* **The one candidate is weak.**
+  * `iron_fly_late` is positive only with the realistic fills (t 3.7).
+  * It loses once the afternoon is priced with QQQ's real intraday volatility
+    pattern (`--clock ushape`, measured on dev only).
+  * It also loses at 0.55 x VXN, and it swings about $3k on the unmeasured skew.
+  * Before any money, record 20+ days of real Schwab quotes for 13:30 and
+    15:30 at-the-money QQQ 0DTE flies.
+* **The owner's rules freeze the account.**
+  * On day one the room is $217.50 (15% of $1,450) against a contract's max
+    loss of $82-$190.
+  * After 2-4 losers not even one contract fits, and the 25% trailing floor
+    never comes down.
+  * Every owner account ends at $1,063-$1,317, mostly frozen by April 2024.
+* **The max-loss formula is not a hard limit.**
+  * Buying back a deep in-the-money spread before the bell costs more than its
+    width in this model, so real losses ran past (width - credit) x 100.
+  * Owner accounts went $1-$68 below the 25% floor at these settings.
+  * Fresh $950-floor accounts (which bet up to 50%) fell to $522-$940.
+  * Live sizing would need a stressed loss, not the formula.
+* **The worst days:**
+  * 2025-04-09 (tariff pause, QQQ +9.7% intraday): -$150 to -$215 per contract
+    for anything with a short call.
+  * 2025-04-08 (-5.5%) for the put spreads.
+  * 2024-12-18 (FOMC) for short puts.
+  * The model prices these days with the prior day's VXN and never raises IV
+    in a sell-off, so the real tail is likely worse.
+  * Hourly bars also flatter stops: with a pessimistic intrabar check,
+    ic_16d_stop2x falls from -$5,711 to -$9,039 in dev.
+* **Holdout looks better because it was calmer** (realized/implied 0.44 vs
+  0.52), not because of an edge. Nothing was tuned on it.
+* **Schwab (from Schwab's public pages and search snippets; please confirm
+  with Schwab):**
+  * Spreads and iron condors need a margin account with spread approval
+    (Level 2). A cash account cannot hold them.
+  * A margin account needs $2,000 of equity (FINRA 4210), so $1,450 is below
+    the minimum. With a $950 floor the account could also drop back under
+    $2,000.
+  * Closing every leg by 15:45 avoids assignment on QQQ's American-style,
+    share-settled options.
+
+Commands:
+
+```bash
+python scripts/eval_spreads.py --sensitivities --json results/spreads.json
+python scripts/eval_spreads.py --strategy iron_fly_late --iv 0.65 --friction legs,complex --put-skew 0.4 --call-skew 0.1 --clock ushape
+```
+
 ## Open decision for the owner
 
 The $5.50 maximum premium and "one contract at $1.50-$5.50" rule is only

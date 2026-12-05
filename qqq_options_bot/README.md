@@ -235,6 +235,7 @@ python scripts/eval_cheap.py --strategy bot.strategies.cheap_momentum:CheapMomen
 python scripts/eval_famous.py --strategy bot.strategies.famous_academic:OpeningRangeBreakout   # round 6: $1,450 -> $10M?
 python scripts/eval_famous.py --owner-floor 0.85 --strategy bot.strategies.t1_walkforward:T1WalkForward   # round 7: 15% max drawdown
 python scripts/eval_lotto.py              # round 8: 30 x $0.05 lottos on trend signals
+python scripts/eval_spreads.py --iv 0.65 --friction legs --put-skew 0.4 --call-skew 0.1   # round 9: credit spreads / iron condors (research only)
 pytest -q
 ```
 
