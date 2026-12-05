@@ -107,3 +107,19 @@ Option prices are modeled (Black-Scholes on VXN), not real quotes.
 
 No strategy made money in every edge test, so none has a proven edge.
 ```
+
+## Strategy search (search.py), 2026-12-05
+
+A 10-minute run tried 82,236 random strategies at 137 a second:
+
+| Step | Trashed |
+|---|---|
+| 1. Lost money in training (2024-01 to 2025-03) | 82,061 |
+| 2. Failed confirmation on unseen data (2025-04 to 2026-09) | 175 |
+| 3-5. Final 60 days, $1,400 account, $1M in a year | 0 (none got this far) |
+| **Kept** | **0** |
+
+Almost every strategy lost money even on the data it could have been fitted
+to. Of the 175 that made money there, none held up on the later data. After
+this many tries, a strategy needs t >= 3.45 on the confirmation data to
+count as more than luck.
