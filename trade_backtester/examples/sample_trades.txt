@@ -1,0 +1,15 @@
+# MADE-UP EXAMPLE TRADES, only to show the format. Not real results.
+# One trade per line:  [date] [time] [symbol] [contract] [qty] entry exit
+# Replace these with your own trades and run:  python backtest.py examples/sample_trades.txt
+
+2026-11-30 09:45 QQQ 655C 2 1.80 2.60
+2026-11-30 11:10 QQQ 652P 2 1.40 0.85
+2026-11-30 15:05 QQQ 657C 3 0.95 1.70     # power hour
+2026-12-01 10:02 QQQ 663C 1 2.00 4.10
+2026-12-01 13:30 QQQ 660P x2 1.25 0.40
+2026-12-02 09:50 QQQ 661P 2 1.60 2.25
+2026-12-02 12:15 QQQ 664C 2 1.10 0.00     # expired worthless
+2026-12-03 10:30 QQQ 666 call 1 2.20 3.05
+2026-12-03 14:40 QQQ 662P 2 1.05 0.70
+2026-12-04 09:40 QQQ 668C 2 1.75 1.20
+2026-12-04 15:20 QQQ 670C 3 0.80 1.45
