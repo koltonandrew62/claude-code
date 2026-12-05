@@ -581,6 +581,132 @@ python scripts/eval_spreads.py --sensitivities --json results/spreads.json
 python scripts/eval_spreads.py --strategy iron_fly_late --iv 0.65 --friction legs,complex --put-skew 0.4 --call-skew 0.1 --clock ushape
 ```
 
+## Round 10 (2026-12-05): the owner's "qqq 15 min strategy 0dte"
+
+The owner's rule, in their words: "15 min candle pokes below or above
+premarket highs and lows result in puts or calls if pokes above is puts and
+below is calls. Have the bot review indicators such as vwap, 20 ema, and
+pmh/pml lines. When PMH hits above reg session creates a pocket of
+liquidity."
+
+Built as `bot/strategies/qqq_15min_0dte.py` (registry `qqq_15min_0dte`).
+`bot/premarket.py` computes the premarket high and low (PMH/PML) from
+04:00-09:30 ET bars, the same way for backtests and the live bot. Every rule
+below was fixed before any result was seen.
+
+* **The setup.**
+  * Puts: a regular-session 15-minute candle wicks above PMH and closes back
+    below it.
+  * Calls: a candle wicks below PML and closes back above it.
+  * A close beyond the level is a breakout, so no trade.
+  * The trade fills at the next candle's open, between 09:45 and 15:15.
+* **Variants.**
+  * V1: every poke.
+  * V2: the first poke of each side per day.
+  * V3 "pocket" (the default): the first sweep of the level, only if the day
+    opened inside the premarket range, so liquidity is resting beyond it.
+  * V4: V2, with the poke candle also closing on the trade's side of the
+    20 EMA or VWAP.
+* **Exits.**
+  * "levels" (the default): stop $0.05 beyond the poke wick; target at VWAP
+    or the 20 EMA, whichever is nearer.
+  * "hold": the same stop, held to 15:45.
+  * "default": the bot's +50% / -35% / 120-minute exits.
+* **Contracts and sizing.** 0DTE, the nearest affordable strike at the money
+  or 1-2 out, under the owner's rules (15% bets, 25% drawdown floor, $950
+  minimum).
+
+**Data.** Yahoo serves premarket bars, but only 60 days of 15-minute history.
+So there are two tests:
+
+* the exact rule on 60 sessions (2026-09-11 to 2026-12-04);
+* the same rule on hourly candles from 2024-01-09 (a coarser proxy, but
+  about 3 years).
+
+Prices are 0.65 x the prior day's VXN, the round-9 calibration.
+
+Two independent checks:
+
+* A verifier wrote its own signal code and Black-Scholes repricing. It
+  matched all 72 signal sets, 621 of 622 trades to the cent (the other was a
+  strike tie) and all 408 account runs. It found no look-ahead.
+* A second reviewer replayed 10 real sessions (2026-11-20 to 12-04) through
+  the live bot in dry run. Every bar's signal, stop, target and PMH/PML
+  matched the backtest.
+
+15-minute candles, 60 sessions, IV 0.65 (`results/qqq15_15m.json`):
+
+| Variant | Trades | Win % | Avg option return | $1,450 owner rules | $950 floor only |
+|---|---|---|---|---|---|
+| V1 every poke, levels | 108 | 41% | -3.1% | $1,103 (frozen 2026-09-17) | $954 |
+| V2 first poke, levels | 53 | 42% | -4.5% | $1,146 | $1,048 |
+| V3 pocket, levels (default) | 31 | 45% | -5.0% | $1,164 | $1,203 |
+| V3 pocket, default exits | 31 | 35% | -4.2% | $1,196 | $1,144 |
+| V4 VWAP/EMA confirmed, levels | 24 | 46% | -7.7% | $1,176 | $1,006 |
+| V4 confirmed, default exits | 24 | 38% | -3.6% | $1,288 | $1,489 |
+| "hold" exits (all variants) | 24-84 | 7-24% | -7% to -34% | $1,103-$1,146 | $952-$1,043 |
+
+Hourly candles, 2024-01-09 to 2026-12-04, IV 0.65
+(`results/qqq15_1h_proxy.json`):
+
+* Every variant and exit loses: -11% to -20% a trade, in both the dev period
+  (to 2025-08-29) and the holdout.
+* The owner account ends at $1,112-$1,318. It freezes at the floor between
+  January and May 2024.
+* A fresh account started 2025-09-02 ends at $1,101-$1,149.
+* With only the $950 floor, every account ends at $952-$964.
+
+What this means:
+
+* **It loses.**
+  * Every variant and exit has a negative average option return on the 60
+    real 15-minute sessions and on 3 years of hourly candles.
+  * Every $1,450 owner account ends below its start, at $1,103-$1,288 on
+    15-minute candles.
+  * The few cells that end above $1,450 come from 2-14 trades or depend on
+    the best 3 trades.
+* **A poke does not predict direction.**
+  * On hourly data, QQQ's move 60 minutes after a poke is -$0.02 (90%
+    interval -$0.15 to +$0.10).
+  * An at-the-money 0DTE option needs about +$0.50 just to break even.
+* **The "pocket" pull is small.**
+  * Price reaches VWAP or the 20 EMA before the stop a few points more often
+    than at random times. The verifier found this is about half as large as
+    first reported once random entries are matched on time of day.
+  * Even then, the target is only ~$2 away, so the spread and time decay eat
+    the gain.
+* **60 sessions cannot show an edge either way.**
+  * Each trade's return varies by 40-98%, so the 95% interval on 31-148
+    trades is about ±13 to ±35 points.
+  * About 200-1,200 sessions would be needed. The 3-year hourly test has that
+    sample, and it shows no edge.
+* **Premarket start time matters, and 07:00 is worse.**
+  * Schwab/thinkorswim may count the premarket from 07:00 instead of 04:00.
+    That changes PMH on 29 of the 60 days and PML on 25.
+  * With 07:00 levels, every 15-minute cell is worse (V3 levels -11.2% a
+    trade, owner account $1,130).
+* **Model biases, both directions.**
+  * When the stop and the target are touched in the same bar, the engine
+    assumes the stop came first. Checking exits on 5-minute bars improves V3
+    from -5.0% to -2.1% a trade, still negative.
+  * The usual long-option biases from earlier rounds also apply.
+
+**Live wiring (dry run by default).**
+
+* `run_live.py --strategy qqq_15min_0dte --apply-strategy-overrides` runs on
+  15-minute bars.
+* After 09:30 it fetches today's 04:00-09:30 extended-hours bars from Schwab
+  once and journals a LEVELS row with the first and last premarket bar times.
+* If the fetch fails, it makes no new entries (the next bar retries) and
+  keeps managing exits.
+* Without `--apply-strategy-overrides`, the live bot uses the old premium
+  tiers instead of the backtest's sizing.
+
+**Data fix.** Yahoo's extended-hours files hold zero-volume after-hours bars
+on 13:00 early-close days, which looked like regular-session bars.
+`load_intraday` now drops them. The older bar files had none, so earlier
+results do not change.
+
 ## Open decision for the owner
 
 The $5.50 maximum premium and "one contract at $1.50-$5.50" rule is only

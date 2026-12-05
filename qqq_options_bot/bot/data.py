@@ -30,6 +30,15 @@ def load_intraday(symbol: str = "QQQ", interval: str = "1h", data_dir: Path = DA
     from datetime import time
     df = df[(t >= time(9, 30)) & (t < time(16, 0))]
     df = df[df["volume"].fillna(0) >= 0]
+    # Early-close days (13:00 ET) in extended-hours files carry zero-volume
+    # after-hours bars from 13:00 that look like regular-session bars: drop
+    # bars from 13:00 on any day whose bars from 13:00 all have zero volume.
+    late = pd.Series(df.index.time >= time(13, 0), index=df.index)
+    vol0 = df["volume"].fillna(0) <= 0
+    day = pd.Series(df.index.date, index=df.index)
+    late_traded = (late & ~vol0).groupby(day).transform("any")
+    has_late = late.groupby(day).transform("any")
+    df = df[~(late & has_late & ~late_traded)]
     # Drop sessions whose first bar is not the 09:30 open (missing data).
     first = pd.Series(df.index.time, index=df.index).groupby(df.index.date).transform("first")
     df = df[first.to_numpy() == time(9, 30)]

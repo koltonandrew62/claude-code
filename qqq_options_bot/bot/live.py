@@ -16,6 +16,12 @@ What it does each trading day
   bot.indicators.build_features, runs the strategy's generate(), and acts on
   the row of the latest CLOSED bar: exit_signal / exit_call / exit_put /
   opposite signal, then a new entry.
+* Premarket levels (strategies with needs_premarket = True): once per day,
+  after 09:30 ET, today's extended-hours bars from 04:00 to 09:30 ET are
+  fetched (Schwab may start them at 07:00), turned into pmh / pml / pm_last /
+  pm_bars by bot.premarket and added to the feature table. If that fails the
+  columns stay NaN (no entries), it is retried on the next bar and journaled
+  as one ERROR for the day; exits keep being managed.
 * Entries: today's (0DTE) chain only; bot.backtest.pick_contract picks the
   strike from the REAL asks (premium tiers, strategy preferences), sized by
   bot.sizing.size_order and bot.risk.RiskManager fed with Schwab's balances
@@ -65,12 +71,15 @@ from .broker_schwab import (
 from .config import OVERRIDE_LIMITS, BotConfig
 from .indicators import build_features
 from .options_math import implied_vol, years_to_expiry
+from .premarket import PM_END, PM_START, add_premarket_levels, premarket_bars, premarket_levels
 from .risk import RiskManager
 from .sizing import round_price, size_order
 from .strategies.base import ExitRules, Strategy
 
 CONFIRM_PHRASE = "TRADE LIVE"
 HARD_FLATTEN = time(15, 45)
+INTERVALS = (1, 5, 10, 15, 30, 60)  # bar sizes the live bot supports (minutes)
+DEFAULT_INTERVAL = 5
 REGULAR_CLOSE = time(16, 0)
 NAN = float("nan")
 
@@ -111,6 +120,12 @@ class LiveConfig:
     # fetched window blocks new entries (fail closed). False: Schwab only.
     merge_history: bool = True
     data_dir: Path | None = None  # where the caches are (default bot.data.DATA_DIR)
+    # Premarket levels for strategies with needs_premarket = True: Schwab
+    # frequency of the extended-hours fetch (1 = exact PMH/PML), and the
+    # premarket start (None: the strategy's params['premarket_start'], else its
+    # premarket_start attribute, else 04:00 ET).
+    premarket_base_min: int = 1
+    premarket_start: time | None = None
     max_consecutive_errors: int = 30
     stop_file: Path = field(default_factory=lambda: BOT_DIR / "STOP")
     log_dir: Path = field(default_factory=lambda: BOT_DIR / "logs")
@@ -182,6 +197,48 @@ def resolve_strategy(name: str, params: dict | None = None) -> Strategy:
     if not hasattr(strat, "tier_order"):
         strat.tier_order = ("cheap", "low", "mid", "atm")
     return strat
+
+
+def resolve_interval(requested: int | None, strategy) -> tuple[int, str]:
+    """(bar minutes, where it came from): --interval if given, else the
+    strategy's preferred_interval if it has one, else 5."""
+    if requested is not None:
+        n, src = int(requested), "--interval"
+    elif getattr(strategy, "preferred_interval", None) is not None:
+        n, src = int(strategy.preferred_interval), "strategy preferred_interval"
+    else:
+        n, src = DEFAULT_INTERVAL, "default"
+    if n not in INTERVALS:
+        raise ValueError(f"bar interval {n} min ({src}) is not one of {', '.join(map(str, INTERVALS))}")
+    return n, src
+
+
+def _as_time(v) -> time | None:
+    """A datetime.time, or 'HH:MM' -> time; None/'' -> None."""
+    if v is None or v == "":
+        return None
+    if isinstance(v, time):
+        return v
+    try:
+        h, m = str(v).strip().split(":")[:2]
+        return time(int(h), int(m))
+    except ValueError as e:
+        raise ValueError(f"premarket_start {v!r} is not a time like '07:00'") from e
+
+
+def premarket_start_for(strategy, live: "LiveConfig") -> time:
+    """Premarket start for the live PMH/PML: LiveConfig.premarket_start, else
+    the strategy's params['premarket_start'] (e.g. --params '{"premarket_start":
+    "07:00"}'), else its premarket_start attribute, else 04:00 ET like the
+    backtest. Params come before the attribute because the attribute is a
+    class-wide default (qqq_15min_0dte sets 04:00) and would otherwise hide a
+    per-run setting."""
+    for v in (live.premarket_start, (getattr(strategy, "params", None) or {}).get("premarket_start"),
+              getattr(strategy, "premarket_start", None)):
+        t = _as_time(v)
+        if t is not None:
+            return t
+    return PM_START
 
 
 # ================================================================== logging
@@ -610,6 +667,14 @@ class LiveBot:
         self._daily_gap: str | None = None
         self._vol_gap: str | None = None
         self._history_gap: str | None = None  # set per bar; blocks new entries
+        # Premarket high / low (strategies with needs_premarket = True).
+        self.needs_premarket = bool(getattr(strategy, "needs_premarket", False))
+        self.pm_start = premarket_start_for(strategy, self.live)
+        if self.needs_premarket and self.live.premarket_base_min not in (1, 5, 10, 15, 30):
+            raise ValueError("premarket_base_min must be a Schwab minute frequency (1, 5, 10, 15, 30)")
+        self._pm_cache: tuple[date, pd.DataFrame] | None = None  # today's levels, once loaded
+        self._pm_error_day: date | None = None  # day an ERROR was journaled for missing levels
+        self._pm_missing: str | None = None  # set per bar when today's levels are not loaded; blocks entries
 
     # ------------------------------------------------------------ helpers
     def _fees(self, n: int) -> float:
@@ -694,10 +759,20 @@ class LiveBot:
                                  self.symbol, p.symbol)
         # Skip the bar that already closed before we started (its entry time has passed).
         self.last_bar_done = self.due_bar(now)
+        pref = getattr(self.strategy, "preferred_interval", None)
+        if pref is not None and int(pref) != self.live.interval_min:
+            self.log.warning("strategy %s is built for %s-minute bars but this run uses %d-minute bars",
+                             getattr(self.strategy, "name", "?"), pref, self.live.interval_min)
+        if self.needs_premarket:
+            self.log.info("premarket levels: PMH/PML from Schwab extended-hours %d-minute bars %s-%s ET, fetched "
+                          "once after %s ET; Schwab may start at 07:00 ET while the backtest uses 04:00",
+                          self.live.premarket_base_min, f"{self.pm_start:%H:%M}", f"{PM_END:%H:%M}",
+                          f"{datetime.combine(today, PM_END) + timedelta(minutes=self.live.premarket_base_min):%H:%M}")
         self.journal.write(
             "START", equity=self._equity(),
             detail=(f"strategy={getattr(self.strategy, 'name', '?')} interval={self.live.interval_min}m "
-                    f"account=...{snap.account_last3} type={snap.account_type}/{acct} "
+                    + (f"premarket={self.pm_start:%H:%M}-{PM_END:%H:%M} " if self.needs_premarket else "")
+                    + f"account=...{snap.account_last3} type={snap.account_type}/{acct} "
                     f"cap={rc.max_capital_pct:.0%} settled={self.risk.s.settled_cash:.2f} "
                     f"equity_floor={self.risk.current_floor()} peak={self.risk.s.peak_equity:.2f} "
                     f"floor_room={self.risk.floor_room()} other_holdings_at_risk={self.risk.other_value:.2f} "
@@ -887,6 +962,55 @@ class LiveBot:
         prev = today - pd.offsets.BDay()
         return pd.Series([iv, iv], index=pd.DatetimeIndex([prev, today])), "chain_iv"
 
+    def _premarket(self, now: datetime) -> pd.DataFrame:
+        """Today's premarket levels (one row: pmh, pml, pm_last, pm_bars), or
+        an empty frame, which leaves the feature columns NaN (no entries).
+
+        Fetched once per day, only after the premarket is over (09:30 ET plus
+        one base bar, so the 09:29 bar is in): levels are never computed from
+        a partial premarket. A failed or empty fetch is retried on the next
+        bar and journaled as one ERROR per day; the failure never stops the
+        bar (exits are still managed)."""
+        empty = premarket_levels(pd.DataFrame(columns=["open", "high", "low", "close", "volume"]))
+        if self._pm_cache is not None and self._pm_cache[0] == self.day:
+            self._pm_missing = None
+            return self._pm_cache[1]
+        base = int(self.live.premarket_base_min)
+        pm_over = datetime.combine(self.day, PM_END, ET) + timedelta(minutes=base)
+        if now < pm_over:
+            self._pm_missing = f"premarket not over until {pm_over:%H:%M} ET"
+            return empty
+        reason = None
+        try:
+            raw = self.broker.premarket_bars(self.symbol, now, base)
+            raw = raw[raw.index.date == self.day] if len(raw) else raw
+            used = premarket_bars(raw, bar_minutes=base, start=self.pm_start) if len(raw) else raw
+            lv = premarket_levels(raw, bar_minutes=base, start=self.pm_start) if len(used) else empty
+            lv = lv[lv.index == pd.Timestamp(self.day)].dropna(subset=["pmh", "pml"])
+            if lv.empty:
+                reason = (f"no premarket bars from Schwab for {self.day} "
+                          f"({self.pm_start:%H:%M}-{PM_END:%H:%M} ET, extended hours)")
+        except Exception as e:  # noqa: BLE001 - any failure: no levels, keep going
+            reason = f"premarket fetch failed: {type(e).__name__}: {e}"
+            self.log.debug("traceback", exc_info=True)
+        if reason is None:
+            self._pm_cache = (self.day, lv)
+            self._pm_missing = None
+            r = lv.iloc[0]
+            self.journal.write("LEVELS", symbol=self.symbol, reason="premarket high/low for today",
+                               detail=(f"pmh={r['pmh']:.2f} pml={r['pml']:.2f} pm_last={r['pm_last']:.2f} "
+                                       f"bars={int(r['pm_bars'])} first={used.index[0]:%H:%M} "
+                                       f"last={used.index[-1]:%H:%M} ET (from {self.pm_start:%H:%M}; Schwab "
+                                       f"may start at 07:00, the backtest at 04:00)"))
+            return lv
+        self._pm_missing = reason
+        if self._pm_error_day != self.day:
+            self._pm_error_day = self.day
+            self.journal.write("ERROR", symbol=self.symbol,
+                               reason=f"{reason}; PMH/PML left empty, so no new entries until they load "
+                                      f"(retried each bar); open positions are still managed")
+        return empty
+
     def build_signal(self, bar_start: datetime, now: datetime):
         """(features, signal row, iv source) for the bar starting at bar_start,
         or None if Schwab has not published that bar yet."""
@@ -915,6 +1039,9 @@ class LiveBot:
         daily = self._daily(now, today_bars)
         vol, src = self._vol_series(now)
         f = build_features(bars, daily, vol, n)
+        if self.needs_premarket:
+            # Only today's row matters; merged history days get NaN levels.
+            f = add_premarket_levels(f, self._premarket(now))
         sig = self.strategy.generate(f)
         if sig.index[-1] != bs:
             raise RuntimeError("strategy output is not aligned with the bars")
@@ -949,8 +1076,11 @@ class LiveBot:
         frac, strike_k = _num(row.get("size_frac", NAN)), _num(row.get("strike_k", NAN))
         ex_any, ex_c, ex_p = _flag(row, "exit_signal"), _flag(row, "exit_call"), _flag(row, "exit_put")
         close_px = float(f["close"].iloc[-1])
-        self.log.info("bar %s close=%.2f signal=%d exit=%s/%s/%s iv=%s(%.3f) pos=%s equity=%.2f", f"{bar_start:%H:%M}",
-                      close_px, signal, ex_any, ex_c, ex_p, src, float(f["vix_prev"].iloc[-1]),
+        lv = ""
+        if self.needs_premarket:
+            lv = f" pmh={_num(f['pmh'].iloc[-1]):.2f} pml={_num(f['pml'].iloc[-1]):.2f}"
+        self.log.info("bar %s close=%.2f signal=%d exit=%s/%s/%s iv=%s(%.3f)%s pos=%s equity=%.2f", f"{bar_start:%H:%M}",
+                      close_px, signal, ex_any, ex_c, ex_p, src, float(f["vix_prev"].iloc[-1]), lv,
                       self.pos.symbol if self.pos else "-", self._equity())
         self.sync(force=True)
         if signal != 0 or ex_any or ex_c or ex_p:
@@ -970,6 +1100,10 @@ class LiveBot:
             if self.pos is None and self._history_gap:
                 self.journal.write("SKIP", side="CALL" if signal > 0 else "PUT",
                                    reason="history incomplete (see ERROR); strategy may differ from the backtest")
+            elif self.pos is None and self.needs_premarket and self._pm_missing:
+                # The strategy should emit nothing without PMH/PML; fail closed if it does.
+                self.journal.write("SKIP", side="CALL" if signal > 0 else "PUT",
+                                   reason=f"premarket levels unavailable ({self._pm_missing})")
             elif self.pos is None:
                 bar_close = min(bar_start + timedelta(minutes=self.live.interval_min), self.session_close)
                 self.try_enter(signal, u_t, u_s, now, at=bar_close, size_frac=frac, strike_k=strike_k)

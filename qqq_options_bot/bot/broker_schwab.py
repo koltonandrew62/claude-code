@@ -630,6 +630,7 @@ class SchwabBroker:
         self.client = client
         self.account_hash = account_hash
         self.account_last3 = account_last3
+        self._pm_logged_day: date | None = None  # first premarket bar time is logged once per day
 
     @classmethod
     def from_env(cls, env_file: str | Path | None = None) -> "SchwabBroker":
@@ -695,6 +696,42 @@ class SchwabBroker:
         data = _json(method(symbol, start_datetime=start, end_datetime=end, need_extended_hours_data=False),
                      f"price history ({base_min}m)")
         return regular_session(parse_candles(data))
+
+    def premarket_bars(self, symbol: str, now: datetime, base_min: int = 1) -> pd.DataFrame:
+        """Today's extended-hours bars from 04:00 to 09:30 ET (ET index = bar
+        start), for the premarket high / low (bot.premarket.premarket_levels).
+
+        Asks with need_extended_hours_data=True and does NOT filter to the
+        regular session; only bars starting in [04:00, 09:30) ET of `now`'s
+        date are kept (bot.premarket also drops a bar that would end after
+        09:30). The window is built in ET and sent in UTC, so it is right on
+        both sides of a daylight-saving change.
+
+        NOTE: Schwab's extended-hours history (like thinkorswim's extended
+        session) may start at 07:00 ET rather than 04:00, while the backtest's
+        Yahoo data starts at 04:00. Live PMH / PML can therefore differ from
+        the backtest's on days when 04:00-07:00 traded beyond the 07:00-09:30
+        range. The first premarket bar's time is logged once per day so this
+        can be checked."""
+        if base_min not in _HISTORY_METHODS:
+            raise ValueError(f"premarket base frequency {base_min} min is not a Schwab frequency")
+        day = now.astimezone(ET).date()
+        start = datetime.combine(day, time(4, 0), tzinfo=ET)
+        end = datetime.combine(day, time(9, 30), tzinfo=ET)
+        method = getattr(self.client, _HISTORY_METHODS[base_min])
+        data = _json(method(symbol, start_datetime=start.astimezone(timezone.utc),
+                            end_datetime=end.astimezone(timezone.utc), need_extended_hours_data=True),
+                     f"premarket price history ({base_min}m)")
+        df = parse_candles(data)
+        df = df[(df.index >= pd.Timestamp(start)) & (df.index < pd.Timestamp(end))]
+        if df.empty:
+            log.debug("premarket %s %s: no extended-hours bars between 04:00 and 09:30 ET", symbol, day)
+        elif self._pm_logged_day != day:
+            self._pm_logged_day = day
+            log.info("premarket %s %s: first bar %s ET, last %s ET, %d %d-minute bars (Schwab may start at "
+                     "07:00 ET; the backtest's premarket starts at 04:00)", symbol, day,
+                     f"{df.index[0]:%H:%M}", f"{df.index[-1]:%H:%M}", len(df), base_min)
+        return df
 
     def intraday_bars(self, symbol: str, interval_min: int, now: datetime, days: int) -> tuple[pd.DataFrame, int]:
         """Regular-session bars at the Schwab base frequency for `interval_min`

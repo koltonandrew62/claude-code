@@ -116,6 +116,17 @@ Cheap-contract, more-trades version (research only, see RESULTS.md round
 python scripts/run_live.py --strategy cheap_momentum --interval 60 --apply-strategy-overrides --params '{"account_start": "YYYY-MM-DD"}'
 ```
 
+Owner's 15-minute premarket high/low poke strategy (research only, see
+RESULTS.md round 10: it lost in every test). It runs on 15-minute bars by
+default; `--interval` defaults to a strategy's preferred bar size, else 5.
+After 09:30 it fetches today's premarket high/low from Schwab once and logs
+a LEVELS row. Check the `first=` time there: if Schwab's premarket starts at
+07:00, the levels differ from the 04:00 levels used in the backtest.
+
+```bash
+python scripts/run_live.py --strategy qqq_15min_0dte --apply-strategy-overrides
+```
+
 Runs during market hours, logs every signal and the order it would send to
 `logs/bot.log` and `logs/trades.csv`. Nothing is sent to Schwab.
 
@@ -236,6 +247,7 @@ python scripts/eval_famous.py --strategy bot.strategies.famous_academic:OpeningR
 python scripts/eval_famous.py --owner-floor 0.85 --strategy bot.strategies.t1_walkforward:T1WalkForward   # round 7: 15% max drawdown
 python scripts/eval_lotto.py              # round 8: 30 x $0.05 lottos on trend signals
 python scripts/eval_spreads.py --iv 0.65 --friction legs --put-skew 0.4 --call-skew 0.1   # round 9: credit spreads / iron condors (research only)
+python scripts/eval_qqq15.py              # round 10: 15-min premarket high/low pokes (qqq_15min_0dte)
 pytest -q
 ```
 

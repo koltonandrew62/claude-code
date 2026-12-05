@@ -4,7 +4,7 @@ Enforces: daily entry cap, capital-in-use cap, open-position limit, daily
 loss stop (the smaller of a % of day-start equity and a share of the room
 above the floor), the loss-streak brake (half-size bets after 3 losses in a
 row, no new entries that day at 5), the owner's equity floor (max of $950
-and half the account's highest value), entry/flatten times, and the
+and 75% of the account's highest value by default), entry/flatten times, and the
 broker's small-account rules (settled cash for cash accounts,
 pattern-day-trader limit for margin accounts under $25k). Every rule and
 its default is described in bot/config.py (RiskConfig); explain() lists
@@ -98,8 +98,8 @@ class RiskManager:
         return t >= self.cfg.flatten_time
 
     def current_floor(self) -> float | None:
-        """The equity floor now: max($950, 50% of the highest equity), with
-        the RiskConfig values. None when there is no floor."""
+        """The equity floor now: max($950, floor_peak_fraction (0.75 by default)
+        x the highest equity), with the RiskConfig values. None when there is no floor."""
         c = self.cfg
         if c.equity_floor is None:
             return None

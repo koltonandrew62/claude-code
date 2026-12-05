@@ -27,6 +27,10 @@ _ENTRIES = {
     "cheap_momentum": ("cheap_momentum", "CheapMomentum"),
     "cheap_levels": ("cheap_levels", "CheapLevels"),
     "cheap_expected_move": ("cheap_expected_move", "CheapExpectedMove"),
+    # owner's PMH/PML poke on 15m candles; needs pmh/pml in the features
+    # (bot.premarket) and 15m bars. Research only: loses in every test
+    # (scripts/eval_qqq15.py, results/qqq15_*.json)
+    "qqq_15min_0dte": ("qqq_15min_0dte", "QQQ15Min0DTE"),
 }
 
 REGISTRY: dict[str, type[Strategy]] = {"sr_trend": SRTrend}

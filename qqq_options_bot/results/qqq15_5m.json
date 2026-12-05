@@ -1,0 +1,2764 @@
+{
+  "meta": {
+    "strategy": "qqq_15min_0dte (bot/strategies/qqq_15min_0dte.py; rules fixed before results)",
+    "variants": {
+      "literal": "V1: every poke candle (high > PMH & close < PMH -> put; low < PML & close > PML -> call)",
+      "first": "V2: first poke per side per day (counted over all regular-session candles)",
+      "pocket": "V3: 09:30 open inside the range on that side and the poke is the first sweep of the level",
+      "confirm": "V4: V2 and (put: close < EMA20 or close < VWAP; call: close > EMA20 or close > VWAP)"
+    },
+    "exits": {
+      "levels": "QQQ stop = poke wick +/- $0.05; QQQ target = nearer of VWAP/EMA20 on the profit side, else 2x stop distance",
+      "hold": "same stop, no target, held to the 15:45 flatten",
+      "default": "option exits +50% / -35% / 120 min (QQQ levels not used)"
+    },
+    "all_exits": "opposite-side poke closes and reverses; flat at 15:45 (12:45 on early closes)",
+    "contract": "0DTE; nearest of at-the-money / 1-2 strikes OTM whose one contract fits the bet, else no trade",
+    "scenarios": {
+      "s1": {
+        "k": 1,
+        "iv_multiplier": 0.7,
+        "slippage": 0.01
+      },
+      "s10": {
+        "k": 10,
+        "iv_multiplier": 0.8421,
+        "slippage": 0.0195
+      },
+      "s20": {
+        "k": 20,
+        "iv_multiplier": 1.0,
+        "slippage": 0.03
+      },
+      "iv065": {
+        "k": null,
+        "iv_multiplier": 0.65,
+        "slippage": 0.01
+      }
+    },
+    "accounts": {
+      "edge": "unlimited money ($1M, ~$10k per trade, no floor/daily/streak stops, no size impact): ROI and P&L per contract",
+      "owner": "$1,450, BotConfig defaults: floor max($950, 75% of high), bets 15%->25%, daily loss stop, streak brake, settled cash",
+      "floor950": "$1,450, fixed $950 floor only (no 75%-of-high floor, no daily stop, no streak brake), bets 15%->25%",
+      "owner_fresh": "owner rules, fresh $1,450 from 2025-09-02 (1h proxy only)"
+    },
+    "fill": "signal at the poke candle's close, fill at the next bar's open (Black-Scholes, prior-day VXN x IV multiplier)",
+    "data_cleaning": "after-hours bars (13:00-16:00) on 13:00 early-close days dropped: 2024-07-03, 2024-11-29, 2024-12-24, 2025-07-03, 2025-11-28, 2025-12-24, 2026-11-27, 2026-12-24",
+    "period": [
+      "2026-09-11",
+      "2026-12-04"
+    ],
+    "sessions": 60,
+    "note": "same rules on 5-minute candles (EMA20 = 20 x 5m)"
+  },
+  "pm0400": {
+    "literal": {
+      "levels": {
+        "signals": 242,
+        "s1": {
+          "edge": {
+            "trades": 153,
+            "calls": 67,
+            "puts": 86,
+            "win_rate_pct": 39.2,
+            "avg_roi_pct": -4.2,
+            "median_roi_pct": -10.1,
+            "t_stat": -1.21,
+            "worst_roi_pct": -97.6,
+            "best_roi_pct": 289.2,
+            "worst_trade_per_contract": -331.36,
+            "best_trade_per_contract": 837.64,
+            "pnl_per_contract_total": -1033.08,
+            "pnl_per_contract_avg": -6.75,
+            "pnl_per_contract_without_best_3": -2625.0,
+            "avg_entry_premium": 2.658,
+            "exit_reasons": {
+              "stop": 79,
+              "target": 70,
+              "flatten": 3,
+              "opposite": 1
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1117.2,
+            "high": 1450.0,
+            "max_dd_daily_pct": -23.0,
+            "max_dd_trades_pct": -23.0,
+            "trades": 5,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-09-17",
+            "avg_cost": 121.48,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 997.96,
+            "high": 1450.0,
+            "max_dd_daily_pct": -31.2,
+            "max_dd_trades_pct": -31.2,
+            "trades": 14,
+            "win_rate_pct": 7.1,
+            "last_trade": "2026-09-24",
+            "avg_cost": 133.89,
+            "avg_contracts": 1.0
+          }
+        },
+        "s10": {
+          "edge": {
+            "trades": 153,
+            "calls": 67,
+            "puts": 86,
+            "win_rate_pct": 34.0,
+            "avg_roi_pct": -6.2,
+            "median_roi_pct": -9.5,
+            "t_stat": -2.15,
+            "worst_roi_pct": -96.2,
+            "best_roi_pct": 219.4,
+            "worst_trade_per_contract": -389.36,
+            "best_trade_per_contract": 773.64,
+            "pnl_per_contract_total": -2271.08,
+            "pnl_per_contract_avg": -14.84,
+            "pnl_per_contract_without_best_3": -3750.0,
+            "avg_entry_premium": 3.203,
+            "exit_reasons": {
+              "stop": 79,
+              "target": 70,
+              "flatten": 3,
+              "opposite": 1
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1142.12,
+            "high": 1450.0,
+            "max_dd_daily_pct": -21.2,
+            "max_dd_trades_pct": -21.2,
+            "trades": 8,
+            "win_rate_pct": 12.5,
+            "last_trade": "2026-09-17",
+            "avg_cost": 161.93,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1001.52,
+            "high": 1450.0,
+            "max_dd_daily_pct": -30.9,
+            "max_dd_trades_pct": -30.9,
+            "trades": 18,
+            "win_rate_pct": 22.2,
+            "last_trade": "2026-10-21",
+            "avg_cost": 153.35,
+            "avg_contracts": 1.0
+          }
+        },
+        "s20": {
+          "edge": {
+            "trades": 153,
+            "calls": 67,
+            "puts": 86,
+            "win_rate_pct": 28.8,
+            "avg_roi_pct": -7.6,
+            "median_roi_pct": -9.6,
+            "t_stat": -3.17,
+            "worst_roi_pct": -94.5,
+            "best_roi_pct": 165.6,
+            "worst_trade_per_contract": -451.36,
+            "best_trade_per_contract": 701.64,
+            "pnl_per_contract_total": -3590.08,
+            "pnl_per_contract_avg": -23.46,
+            "pnl_per_contract_without_best_3": -4953.0,
+            "avg_entry_premium": 3.809,
+            "exit_reasons": {
+              "stop": 79,
+              "target": 70,
+              "flatten": 3,
+              "opposite": 1
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1140.84,
+            "high": 1450.0,
+            "max_dd_daily_pct": -21.3,
+            "max_dd_trades_pct": -21.3,
+            "trades": 6,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-09-24",
+            "avg_cost": 160.85,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1003.6,
+            "high": 1450.0,
+            "max_dd_daily_pct": -30.8,
+            "max_dd_trades_pct": -30.8,
+            "trades": 15,
+            "win_rate_pct": 13.3,
+            "last_trade": "2026-10-06",
+            "avg_cost": 165.28,
+            "avg_contracts": 1.0
+          }
+        },
+        "iv065": {
+          "edge": {
+            "trades": 153,
+            "calls": 67,
+            "puts": 86,
+            "win_rate_pct": 39.2,
+            "avg_roi_pct": -3.5,
+            "median_roi_pct": -10.7,
+            "t_stat": -0.93,
+            "worst_roi_pct": -98.3,
+            "best_roi_pct": 321.1,
+            "worst_trade_per_contract": -311.36,
+            "best_trade_per_contract": 859.64,
+            "pnl_per_contract_total": -677.08,
+            "pnl_per_contract_avg": -4.43,
+            "pnl_per_contract_without_best_3": -2309.0,
+            "avg_entry_premium": 2.47,
+            "exit_reasons": {
+              "stop": 79,
+              "target": 70,
+              "flatten": 3,
+              "opposite": 1
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1108.2,
+            "high": 1450.0,
+            "max_dd_daily_pct": -23.6,
+            "max_dd_trades_pct": -23.6,
+            "trades": 5,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-09-17",
+            "avg_cost": 119.48,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 989.96,
+            "high": 1450.0,
+            "max_dd_daily_pct": -31.7,
+            "max_dd_trades_pct": -31.7,
+            "trades": 14,
+            "win_rate_pct": 7.1,
+            "last_trade": "2026-09-24",
+            "avg_cost": 128.47,
+            "avg_contracts": 1.0
+          }
+        }
+      },
+      "hold": {
+        "signals": 242,
+        "s1": {
+          "edge": {
+            "trades": 114,
+            "calls": 48,
+            "puts": 66,
+            "win_rate_pct": 16.7,
+            "avg_roi_pct": -11.1,
+            "median_roi_pct": -26.3,
+            "t_stat": -1.71,
+            "worst_roi_pct": -97.6,
+            "best_roi_pct": 297.8,
+            "worst_trade_per_contract": -331.36,
+            "best_trade_per_contract": 853.64,
+            "pnl_per_contract_total": -2913.04,
+            "pnl_per_contract_avg": -25.55,
+            "pnl_per_contract_without_best_3": -5440.96,
+            "avg_entry_premium": 2.744,
+            "exit_reasons": {
+              "stop": 81,
+              "flatten": 24,
+              "opposite": 9
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1117.2,
+            "high": 1450.0,
+            "max_dd_daily_pct": -23.0,
+            "max_dd_trades_pct": -23.0,
+            "trades": 5,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-09-17",
+            "avg_cost": 121.48,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 987.4,
+            "high": 1450.0,
+            "max_dd_daily_pct": -31.9,
+            "max_dd_trades_pct": -31.9,
+            "trades": 10,
+            "win_rate_pct": 10.0,
+            "last_trade": "2026-09-17",
+            "avg_cost": 145.38,
+            "avg_contracts": 1.0
+          }
+        },
+        "s10": {
+          "edge": {
+            "trades": 114,
+            "calls": 48,
+            "puts": 66,
+            "win_rate_pct": 15.8,
+            "avg_roi_pct": -14.9,
+            "median_roi_pct": -24.7,
+            "t_stat": -2.86,
+            "worst_roi_pct": -96.2,
+            "best_roi_pct": 231.5,
+            "worst_trade_per_contract": -389.36,
+            "best_trade_per_contract": 795.64,
+            "pnl_per_contract_total": -5012.04,
+            "pnl_per_contract_avg": -43.97,
+            "pnl_per_contract_without_best_3": -7359.96,
+            "avg_entry_premium": 3.306,
+            "exit_reasons": {
+              "stop": 81,
+              "flatten": 24,
+              "opposite": 9
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1140.2,
+            "high": 1450.0,
+            "max_dd_daily_pct": -21.4,
+            "max_dd_trades_pct": -21.4,
+            "trades": 5,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-09-17",
+            "avg_cost": 179.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1009.68,
+            "high": 1450.0,
+            "max_dd_daily_pct": -30.4,
+            "max_dd_trades_pct": -30.4,
+            "trades": 12,
+            "win_rate_pct": 16.7,
+            "last_trade": "2026-09-24",
+            "avg_cost": 159.68,
+            "avg_contracts": 1.0
+          }
+        },
+        "s20": {
+          "edge": {
+            "trades": 114,
+            "calls": 48,
+            "puts": 66,
+            "win_rate_pct": 14.0,
+            "avg_roi_pct": -17.7,
+            "median_roi_pct": -22.6,
+            "t_stat": -4.15,
+            "worst_roi_pct": -94.5,
+            "best_roi_pct": 179.2,
+            "worst_trade_per_contract": -451.36,
+            "best_trade_per_contract": 730.64,
+            "pnl_per_contract_total": -7264.04,
+            "pnl_per_contract_avg": -63.72,
+            "pnl_per_contract_without_best_3": -9416.96,
+            "avg_entry_premium": 3.931,
+            "exit_reasons": {
+              "stop": 81,
+              "flatten": 24,
+              "opposite": 9
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1163.2,
+            "high": 1450.0,
+            "max_dd_daily_pct": -19.8,
+            "max_dd_trades_pct": -19.8,
+            "trades": 5,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-09-17",
+            "avg_cost": 172.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 994.76,
+            "high": 1450.0,
+            "max_dd_daily_pct": -31.4,
+            "max_dd_trades_pct": -31.4,
+            "trades": 9,
+            "win_rate_pct": 11.1,
+            "last_trade": "2026-09-24",
+            "avg_cost": 169.35,
+            "avg_contracts": 1.0
+          }
+        },
+        "iv065": {
+          "edge": {
+            "trades": 114,
+            "calls": 48,
+            "puts": 66,
+            "win_rate_pct": 17.5,
+            "avg_roi_pct": -9.5,
+            "median_roi_pct": -26.4,
+            "t_stat": -1.35,
+            "worst_roi_pct": -98.3,
+            "best_roi_pct": 327.6,
+            "worst_trade_per_contract": -311.36,
+            "best_trade_per_contract": 873.64,
+            "pnl_per_contract_total": -2227.04,
+            "pnl_per_contract_avg": -19.54,
+            "pnl_per_contract_without_best_3": -4816.96,
+            "avg_entry_premium": 2.549,
+            "exit_reasons": {
+              "stop": 81,
+              "flatten": 24,
+              "opposite": 9
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1108.2,
+            "high": 1450.0,
+            "max_dd_daily_pct": -23.6,
+            "max_dd_trades_pct": -23.6,
+            "trades": 5,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-09-17",
+            "avg_cost": 119.48,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 952.04,
+            "high": 1450.0,
+            "max_dd_daily_pct": -34.3,
+            "max_dd_trades_pct": -34.3,
+            "trades": 11,
+            "win_rate_pct": 9.1,
+            "last_trade": "2026-09-24",
+            "avg_cost": 129.5,
+            "avg_contracts": 1.0
+          }
+        }
+      },
+      "default": {
+        "signals": 242,
+        "s1": {
+          "edge": {
+            "trades": 114,
+            "calls": 50,
+            "puts": 64,
+            "win_rate_pct": 34.2,
+            "avg_roi_pct": -6.5,
+            "median_roi_pct": -35.3,
+            "t_stat": -1.76,
+            "worst_roi_pct": -36.4,
+            "best_roi_pct": 49.8,
+            "worst_trade_per_contract": -153.36,
+            "best_trade_per_contract": 250.64,
+            "pnl_per_contract_total": -1327.04,
+            "pnl_per_contract_avg": -11.64,
+            "pnl_per_contract_without_best_3": -1956.96,
+            "avg_entry_premium": 2.635,
+            "exit_reasons": {
+              "stop": 70,
+              "target": 35,
+              "time": 7,
+              "opposite": 2
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1134.32,
+            "high": 1450.64,
+            "max_dd_daily_pct": -21.8,
+            "max_dd_trades_pct": -21.8,
+            "trades": 13,
+            "win_rate_pct": 30.8,
+            "last_trade": "2026-09-24",
+            "avg_cost": 141.83,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1001.24,
+            "high": 1450.64,
+            "max_dd_daily_pct": -31.0,
+            "max_dd_trades_pct": -31.0,
+            "trades": 16,
+            "win_rate_pct": 25.0,
+            "last_trade": "2026-10-06",
+            "avg_cost": 146.24,
+            "avg_contracts": 1.0
+          }
+        },
+        "s10": {
+          "edge": {
+            "trades": 104,
+            "calls": 45,
+            "puts": 59,
+            "win_rate_pct": 33.7,
+            "avg_roi_pct": -7.7,
+            "median_roi_pct": -35.2,
+            "t_stat": -2.06,
+            "worst_roi_pct": -36.3,
+            "best_roi_pct": 49.8,
+            "worst_trade_per_contract": -183.36,
+            "best_trade_per_contract": 300.64,
+            "pnl_per_contract_total": -1830.44,
+            "pnl_per_contract_avg": -17.6,
+            "pnl_per_contract_without_best_3": -2587.36,
+            "avg_entry_premium": 3.144,
+            "exit_reasons": {
+              "stop": 64,
+              "target": 29,
+              "time": 8,
+              "opposite": 2,
+              "flatten": 1
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1217.76,
+            "high": 1486.56,
+            "max_dd_daily_pct": -18.1,
+            "max_dd_trades_pct": -20.9,
+            "trades": 9,
+            "win_rate_pct": 22.2,
+            "last_trade": "2026-10-20",
+            "avg_cost": 159.35,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1028.6,
+            "high": 1486.56,
+            "max_dd_daily_pct": -30.8,
+            "max_dd_trades_pct": -33.2,
+            "trades": 15,
+            "win_rate_pct": 20.0,
+            "last_trade": "2026-10-06",
+            "avg_cost": 160.35,
+            "avg_contracts": 1.0
+          }
+        },
+        "s20": {
+          "edge": {
+            "trades": 98,
+            "calls": 41,
+            "puts": 57,
+            "win_rate_pct": 28.6,
+            "avg_roi_pct": -10.9,
+            "median_roi_pct": -35.2,
+            "t_stat": -3.04,
+            "worst_roi_pct": -37.7,
+            "best_roi_pct": 49.8,
+            "worst_trade_per_contract": -198.36,
+            "best_trade_per_contract": 355.64,
+            "pnl_per_contract_total": -2943.28,
+            "pnl_per_contract_avg": -30.03,
+            "pnl_per_contract_without_best_3": -3820.2,
+            "avg_entry_premium": 3.723,
+            "exit_reasons": {
+              "stop": 57,
+              "target": 22,
+              "time": 15,
+              "opposite": 3,
+              "flatten": 1
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1150.12,
+            "high": 1450.0,
+            "max_dd_daily_pct": -20.7,
+            "max_dd_trades_pct": -20.7,
+            "trades": 8,
+            "win_rate_pct": 12.5,
+            "last_trade": "2026-09-24",
+            "avg_cost": 157.81,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1038.68,
+            "high": 1450.0,
+            "max_dd_daily_pct": -28.4,
+            "max_dd_trades_pct": -28.4,
+            "trades": 12,
+            "win_rate_pct": 16.7,
+            "last_trade": "2026-10-20",
+            "avg_cost": 166.1,
+            "avg_contracts": 1.0
+          }
+        },
+        "iv065": {
+          "edge": {
+            "trades": 118,
+            "calls": 53,
+            "puts": 65,
+            "win_rate_pct": 37.3,
+            "avg_roi_pct": -5.1,
+            "median_roi_pct": -35.3,
+            "t_stat": -1.4,
+            "worst_roi_pct": -36.4,
+            "best_roi_pct": 50.2,
+            "worst_trade_per_contract": -129.36,
+            "best_trade_per_contract": 232.64,
+            "pnl_per_contract_total": -1049.48,
+            "pnl_per_contract_avg": -8.89,
+            "pnl_per_contract_without_best_3": -1660.4,
+            "avg_entry_premium": 2.456,
+            "exit_reasons": {
+              "stop": 71,
+              "target": 39,
+              "time": 7,
+              "opposite": 1
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1135.68,
+            "high": 1463.64,
+            "max_dd_daily_pct": -22.4,
+            "max_dd_trades_pct": -22.5,
+            "trades": 12,
+            "win_rate_pct": 25.0,
+            "last_trade": "2026-10-21",
+            "avg_cost": 144.93,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 987.16,
+            "high": 1463.64,
+            "max_dd_daily_pct": -32.6,
+            "max_dd_trades_pct": -32.6,
+            "trades": 19,
+            "win_rate_pct": 26.3,
+            "last_trade": "2026-10-21",
+            "avg_cost": 130.94,
+            "avg_contracts": 1.0
+          }
+        }
+      }
+    },
+    "first": {
+      "levels": {
+        "signals": 43,
+        "s1": {
+          "edge": {
+            "trades": 43,
+            "calls": 19,
+            "puts": 24,
+            "win_rate_pct": 41.9,
+            "avg_roi_pct": -8.0,
+            "median_roi_pct": -14.7,
+            "t_stat": -1.47,
+            "worst_roi_pct": -87.0,
+            "best_roi_pct": 65.7,
+            "worst_trade_per_contract": -269.36,
+            "best_trade_per_contract": 285.64,
+            "pnl_per_contract_total": -692.48,
+            "pnl_per_contract_avg": -16.1,
+            "pnl_per_contract_without_best_3": -1389.4,
+            "avg_entry_premium": 2.994,
+            "exit_reasons": {
+              "stop": 23,
+              "target": 20
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1147.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -20.8,
+            "max_dd_trades_pct": -20.8,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-09-24",
+            "avg_cost": 140.35,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1033.56,
+            "high": 1450.0,
+            "max_dd_daily_pct": -28.7,
+            "max_dd_trades_pct": -28.7,
+            "trades": 4,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 154.93,
+            "avg_contracts": 1.0
+          }
+        },
+        "s10": {
+          "edge": {
+            "trades": 43,
+            "calls": 19,
+            "puts": 24,
+            "win_rate_pct": 41.9,
+            "avg_roi_pct": -9.0,
+            "median_roi_pct": -13.3,
+            "t_stat": -1.92,
+            "worst_roi_pct": -83.5,
+            "best_roi_pct": 51.7,
+            "worst_trade_per_contract": -310.36,
+            "best_trade_per_contract": 258.64,
+            "pnl_per_contract_total": -1042.48,
+            "pnl_per_contract_avg": -24.24,
+            "pnl_per_contract_without_best_3": -1687.4,
+            "avg_entry_premium": 3.6,
+            "exit_reasons": {
+              "stop": 23,
+              "target": 20
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1189.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -17.9,
+            "max_dd_trades_pct": -17.9,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 177.35,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1150.56,
+            "high": 1450.0,
+            "max_dd_daily_pct": -20.7,
+            "max_dd_trades_pct": -20.7,
+            "trades": 4,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 170.93,
+            "avg_contracts": 1.0
+          }
+        },
+        "s20": {
+          "edge": {
+            "trades": 43,
+            "calls": 19,
+            "puts": 24,
+            "win_rate_pct": 34.9,
+            "avg_roi_pct": -9.7,
+            "median_roi_pct": -12.2,
+            "t_stat": -2.36,
+            "worst_roi_pct": -80.1,
+            "best_roi_pct": 40.7,
+            "worst_trade_per_contract": -352.36,
+            "best_trade_per_contract": 232.64,
+            "pnl_per_contract_total": -1414.48,
+            "pnl_per_contract_avg": -32.89,
+            "pnl_per_contract_without_best_3": -2007.4,
+            "avg_entry_premium": 4.275,
+            "exit_reasons": {
+              "stop": 23,
+              "target": 20
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1200.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -17.2,
+            "max_dd_trades_pct": -17.2,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 180.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1200.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -17.2,
+            "max_dd_trades_pct": -17.2,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 180.68,
+            "avg_contracts": 1.0
+          }
+        },
+        "iv065": {
+          "edge": {
+            "trades": 43,
+            "calls": 19,
+            "puts": 24,
+            "win_rate_pct": 41.9,
+            "avg_roi_pct": -7.7,
+            "median_roi_pct": -15.5,
+            "t_stat": -1.32,
+            "worst_roi_pct": -88.5,
+            "best_roi_pct": 71.9,
+            "worst_trade_per_contract": -255.36,
+            "best_trade_per_contract": 295.64,
+            "pnl_per_contract_total": -588.48,
+            "pnl_per_contract_avg": -13.69,
+            "pnl_per_contract_without_best_3": -1304.4,
+            "avg_entry_premium": 2.784,
+            "exit_reasons": {
+              "stop": 23,
+              "target": 20
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1137.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -21.5,
+            "max_dd_trades_pct": -21.5,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-09-24",
+            "avg_cost": 142.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1033.2,
+            "high": 1450.0,
+            "max_dd_daily_pct": -28.7,
+            "max_dd_trades_pct": -28.7,
+            "trades": 5,
+            "win_rate_pct": 20.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 155.88,
+            "avg_contracts": 1.0
+          }
+        }
+      },
+      "hold": {
+        "signals": 43,
+        "s1": {
+          "edge": {
+            "trades": 43,
+            "calls": 19,
+            "puts": 24,
+            "win_rate_pct": 18.6,
+            "avg_roi_pct": -5.6,
+            "median_roi_pct": -27.7,
+            "t_stat": -0.4,
+            "worst_roi_pct": -94.3,
+            "best_roi_pct": 376.6,
+            "worst_trade_per_contract": -303.36,
+            "best_trade_per_contract": 1290.64,
+            "pnl_per_contract_total": -443.48,
+            "pnl_per_contract_avg": -10.31,
+            "pnl_per_contract_without_best_3": -3318.4,
+            "avg_entry_premium": 2.994,
+            "exit_reasons": {
+              "stop": 31,
+              "flatten": 9,
+              "opposite": 3
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1147.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -20.8,
+            "max_dd_trades_pct": -20.8,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-09-24",
+            "avg_cost": 140.35,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1033.56,
+            "high": 1450.0,
+            "max_dd_daily_pct": -28.7,
+            "max_dd_trades_pct": -28.7,
+            "trades": 4,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 154.93,
+            "avg_contracts": 1.0
+          }
+        },
+        "s10": {
+          "edge": {
+            "trades": 43,
+            "calls": 19,
+            "puts": 24,
+            "win_rate_pct": 16.3,
+            "avg_roi_pct": -10.5,
+            "median_roi_pct": -25.2,
+            "t_stat": -0.93,
+            "worst_roi_pct": -92.9,
+            "best_roi_pct": 299.4,
+            "worst_trade_per_contract": -358.36,
+            "best_trade_per_contract": 1223.64,
+            "pnl_per_contract_total": -1385.48,
+            "pnl_per_contract_avg": -32.22,
+            "pnl_per_contract_without_best_3": -4077.4,
+            "avg_entry_premium": 3.6,
+            "exit_reasons": {
+              "stop": 31,
+              "flatten": 9,
+              "opposite": 3
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1189.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -17.9,
+            "max_dd_trades_pct": -17.9,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 177.35,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1150.56,
+            "high": 1450.0,
+            "max_dd_daily_pct": -20.7,
+            "max_dd_trades_pct": -20.7,
+            "trades": 4,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 170.93,
+            "avg_contracts": 1.0
+          }
+        },
+        "s20": {
+          "edge": {
+            "trades": 43,
+            "calls": 19,
+            "puts": 24,
+            "win_rate_pct": 14.0,
+            "avg_roi_pct": -14.3,
+            "median_roi_pct": -22.8,
+            "t_stat": -1.54,
+            "worst_roi_pct": -91.6,
+            "best_roi_pct": 238.0,
+            "worst_trade_per_contract": -419.36,
+            "best_trade_per_contract": 1148.64,
+            "pnl_per_contract_total": -2402.48,
+            "pnl_per_contract_avg": -55.87,
+            "pnl_per_contract_without_best_3": -4897.4,
+            "avg_entry_premium": 4.275,
+            "exit_reasons": {
+              "stop": 31,
+              "flatten": 9,
+              "opposite": 3
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1200.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -17.2,
+            "max_dd_trades_pct": -17.2,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 180.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1200.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -17.2,
+            "max_dd_trades_pct": -17.2,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 180.68,
+            "avg_contracts": 1.0
+          }
+        },
+        "iv065": {
+          "edge": {
+            "trades": 43,
+            "calls": 19,
+            "puts": 24,
+            "win_rate_pct": 18.6,
+            "avg_roi_pct": -3.5,
+            "median_roi_pct": -27.8,
+            "t_stat": -0.23,
+            "worst_roi_pct": -95.2,
+            "best_roi_pct": 410.9,
+            "worst_trade_per_contract": -285.36,
+            "best_trade_per_contract": 1313.64,
+            "pnl_per_contract_total": -126.48,
+            "pnl_per_contract_avg": -2.94,
+            "pnl_per_contract_without_best_3": -3064.4,
+            "avg_entry_premium": 2.784,
+            "exit_reasons": {
+              "stop": 31,
+              "flatten": 9,
+              "opposite": 3
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1137.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -21.5,
+            "max_dd_trades_pct": -21.5,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-09-24",
+            "avg_cost": 142.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 994.2,
+            "high": 1450.0,
+            "max_dd_daily_pct": -31.4,
+            "max_dd_trades_pct": -31.4,
+            "trades": 5,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 139.28,
+            "avg_contracts": 1.0
+          }
+        }
+      },
+      "default": {
+        "signals": 43,
+        "s1": {
+          "edge": {
+            "trades": 43,
+            "calls": 19,
+            "puts": 24,
+            "win_rate_pct": 37.2,
+            "avg_roi_pct": -2.8,
+            "median_roi_pct": -35.2,
+            "t_stat": -0.47,
+            "worst_roi_pct": -36.2,
+            "best_roi_pct": 49.8,
+            "worst_trade_per_contract": -153.36,
+            "best_trade_per_contract": 250.64,
+            "pnl_per_contract_total": -90.48,
+            "pnl_per_contract_avg": -2.1,
+            "pnl_per_contract_without_best_3": -679.4,
+            "avg_entry_premium": 2.994,
+            "exit_reasons": {
+              "stop": 23,
+              "target": 15,
+              "time": 5
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1170.84,
+            "high": 1450.64,
+            "max_dd_daily_pct": -19.3,
+            "max_dd_trades_pct": -19.3,
+            "trades": 6,
+            "win_rate_pct": 16.7,
+            "last_trade": "2026-10-28",
+            "avg_cost": 160.85,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1063.4,
+            "high": 1450.64,
+            "max_dd_daily_pct": -26.7,
+            "max_dd_trades_pct": -26.7,
+            "trades": 10,
+            "win_rate_pct": 20.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 165.28,
+            "avg_contracts": 1.0
+          }
+        },
+        "s10": {
+          "edge": {
+            "trades": 43,
+            "calls": 19,
+            "puts": 24,
+            "win_rate_pct": 37.2,
+            "avg_roi_pct": -3.5,
+            "median_roi_pct": -35.1,
+            "t_stat": -0.59,
+            "worst_roi_pct": -35.9,
+            "best_roi_pct": 49.8,
+            "worst_trade_per_contract": -183.36,
+            "best_trade_per_contract": 300.64,
+            "pnl_per_contract_total": -188.48,
+            "pnl_per_contract_avg": -4.38,
+            "pnl_per_contract_without_best_3": -902.4,
+            "avg_entry_premium": 3.6,
+            "exit_reasons": {
+              "stop": 23,
+              "target": 14,
+              "time": 6
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1205.56,
+            "high": 1450.0,
+            "max_dd_daily_pct": -16.9,
+            "max_dd_trades_pct": -16.9,
+            "trades": 4,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 170.93,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1205.56,
+            "high": 1450.0,
+            "max_dd_daily_pct": -16.9,
+            "max_dd_trades_pct": -16.9,
+            "trades": 4,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 170.93,
+            "avg_contracts": 1.0
+          }
+        },
+        "s20": {
+          "edge": {
+            "trades": 43,
+            "calls": 19,
+            "puts": 24,
+            "win_rate_pct": 34.9,
+            "avg_roi_pct": -3.4,
+            "median_roi_pct": -31.9,
+            "t_stat": -0.57,
+            "worst_roi_pct": -35.6,
+            "best_roi_pct": 49.8,
+            "worst_trade_per_contract": -198.36,
+            "best_trade_per_contract": 355.64,
+            "pnl_per_contract_total": -170.48,
+            "pnl_per_contract_avg": -3.96,
+            "pnl_per_contract_without_best_3": -1019.4,
+            "avg_entry_premium": 4.275,
+            "exit_reasons": {
+              "stop": 20,
+              "target": 14,
+              "time": 9
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1256.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -13.3,
+            "max_dd_trades_pct": -13.3,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 180.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1256.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -13.3,
+            "max_dd_trades_pct": -13.3,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 180.68,
+            "avg_contracts": 1.0
+          }
+        },
+        "iv065": {
+          "edge": {
+            "trades": 43,
+            "calls": 19,
+            "puts": 24,
+            "win_rate_pct": 44.2,
+            "avg_roi_pct": -0.8,
+            "median_roi_pct": -35.2,
+            "t_stat": -0.13,
+            "worst_roi_pct": -35.8,
+            "best_roi_pct": 50.2,
+            "worst_trade_per_contract": -129.36,
+            "best_trade_per_contract": 232.64,
+            "pnl_per_contract_total": 271.52,
+            "pnl_per_contract_avg": 6.31,
+            "pnl_per_contract_without_best_3": -322.4,
+            "avg_entry_premium": 2.784,
+            "exit_reasons": {
+              "stop": 22,
+              "target": 16,
+              "time": 5
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-04"
+          },
+          "owner": {
+            "end": 1168.48,
+            "high": 1463.64,
+            "max_dd_daily_pct": -20.2,
+            "max_dd_trades_pct": -20.2,
+            "trades": 7,
+            "win_rate_pct": 14.3,
+            "last_trade": "2026-10-28",
+            "avg_cost": 148.25,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1072.6,
+            "high": 1463.64,
+            "max_dd_daily_pct": -26.7,
+            "max_dd_trades_pct": -26.7,
+            "trades": 15,
+            "win_rate_pct": 26.7,
+            "last_trade": "2026-12-03",
+            "avg_cost": 165.21,
+            "avg_contracts": 1.0
+          }
+        }
+      }
+    },
+    "pocket": {
+      "levels": {
+        "signals": 14,
+        "s1": {
+          "edge": {
+            "trades": 14,
+            "calls": 6,
+            "puts": 8,
+            "win_rate_pct": 42.9,
+            "avg_roi_pct": -8.8,
+            "median_roi_pct": -12.3,
+            "t_stat": -0.85,
+            "worst_roi_pct": -79.6,
+            "best_roi_pct": 58.5,
+            "worst_trade_per_contract": -220.36,
+            "best_trade_per_contract": 285.64,
+            "pnl_per_contract_total": -115.04,
+            "pnl_per_contract_avg": -8.22,
+            "pnl_per_contract_without_best_3": -641.96,
+            "avg_entry_premium": 2.991,
+            "exit_reasons": {
+              "stop": 8,
+              "target": 6
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-02"
+          },
+          "owner": {
+            "end": 1130.56,
+            "high": 1450.0,
+            "max_dd_daily_pct": -22.0,
+            "max_dd_trades_pct": -22.0,
+            "trades": 4,
+            "win_rate_pct": 25.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 157.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1105.56,
+            "high": 1450.0,
+            "max_dd_daily_pct": -23.8,
+            "max_dd_trades_pct": -23.8,
+            "trades": 4,
+            "win_rate_pct": 25.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 169.68,
+            "avg_contracts": 1.0
+          }
+        },
+        "s10": {
+          "edge": {
+            "trades": 14,
+            "calls": 6,
+            "puts": 8,
+            "win_rate_pct": 42.9,
+            "avg_roi_pct": -10.1,
+            "median_roi_pct": -11.4,
+            "t_stat": -1.11,
+            "worst_roi_pct": -79.1,
+            "best_roi_pct": 46.2,
+            "worst_trade_per_contract": -258.36,
+            "best_trade_per_contract": 258.64,
+            "pnl_per_contract_total": -247.04,
+            "pnl_per_contract_avg": -17.65,
+            "pnl_per_contract_without_best_3": -732.96,
+            "avg_entry_premium": 3.599,
+            "exit_reasons": {
+              "stop": 8,
+              "target": 6
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-02"
+          },
+          "owner": {
+            "end": 1259.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -13.2,
+            "max_dd_trades_pct": -13.2,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 193.18,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1259.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -13.2,
+            "max_dd_trades_pct": -13.2,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 193.18,
+            "avg_contracts": 1.0
+          }
+        },
+        "s20": {
+          "edge": {
+            "trades": 14,
+            "calls": 6,
+            "puts": 8,
+            "win_rate_pct": 35.7,
+            "avg_roi_pct": -11.1,
+            "median_roi_pct": -10.6,
+            "t_stat": -1.36,
+            "worst_roi_pct": -78.5,
+            "best_roi_pct": 36.8,
+            "worst_trade_per_contract": -301.36,
+            "best_trade_per_contract": 232.64,
+            "pnl_per_contract_total": -389.04,
+            "pnl_per_contract_avg": -27.79,
+            "pnl_per_contract_without_best_3": -833.96,
+            "avg_entry_premium": 4.276,
+            "exit_reasons": {
+              "stop": 8,
+              "target": 6
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-02"
+          },
+          "owner": {
+            "end": 1274.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -12.1,
+            "max_dd_trades_pct": -12.1,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 186.18,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1274.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -12.1,
+            "max_dd_trades_pct": -12.1,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 186.18,
+            "avg_contracts": 1.0
+          }
+        },
+        "iv065": {
+          "edge": {
+            "trades": 14,
+            "calls": 6,
+            "puts": 8,
+            "win_rate_pct": 42.9,
+            "avg_roi_pct": -8.4,
+            "median_roi_pct": -13.1,
+            "t_stat": -0.76,
+            "worst_roi_pct": -80.2,
+            "best_roi_pct": 64.1,
+            "worst_trade_per_contract": -207.36,
+            "best_trade_per_contract": 295.64,
+            "pnl_per_contract_total": -76.04,
+            "pnl_per_contract_avg": -5.43,
+            "pnl_per_contract_without_best_3": -615.96,
+            "avg_entry_premium": 2.78,
+            "exit_reasons": {
+              "stop": 8,
+              "target": 6
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-02"
+          },
+          "owner": {
+            "end": 1122.56,
+            "high": 1450.0,
+            "max_dd_daily_pct": -22.6,
+            "max_dd_trades_pct": -22.6,
+            "trades": 4,
+            "win_rate_pct": 25.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 154.18,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1052.48,
+            "high": 1450.0,
+            "max_dd_daily_pct": -27.4,
+            "max_dd_trades_pct": -27.4,
+            "trades": 7,
+            "win_rate_pct": 28.6,
+            "last_trade": "2026-10-28",
+            "avg_cost": 178.68,
+            "avg_contracts": 1.0
+          }
+        }
+      },
+      "hold": {
+        "signals": 14,
+        "s1": {
+          "edge": {
+            "trades": 14,
+            "calls": 6,
+            "puts": 8,
+            "win_rate_pct": 7.1,
+            "avg_roi_pct": -36.2,
+            "median_roi_pct": -28.7,
+            "t_stat": -4.93,
+            "worst_roi_pct": -94.3,
+            "best_roi_pct": 3.5,
+            "worst_trade_per_contract": -303.36,
+            "best_trade_per_contract": 10.64,
+            "pnl_per_contract_total": -1466.04,
+            "pnl_per_contract_avg": -104.72,
+            "pnl_per_contract_without_best_3": -1399.96,
+            "avg_entry_premium": 2.991,
+            "exit_reasons": {
+              "stop": 11,
+              "flatten": 2,
+              "opposite": 1
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-02"
+          },
+          "owner": {
+            "end": 1136.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -21.6,
+            "max_dd_trades_pct": -21.6,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 145.35,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1015.56,
+            "high": 1450.0,
+            "max_dd_daily_pct": -30.0,
+            "max_dd_trades_pct": -30.0,
+            "trades": 4,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 169.68,
+            "avg_contracts": 1.0
+          }
+        },
+        "s10": {
+          "edge": {
+            "trades": 14,
+            "calls": 6,
+            "puts": 8,
+            "win_rate_pct": 0.0,
+            "avg_roi_pct": -35.6,
+            "median_roi_pct": -26.7,
+            "t_stat": -5.09,
+            "worst_roi_pct": -92.9,
+            "best_roi_pct": -8.5,
+            "worst_trade_per_contract": -358.36,
+            "best_trade_per_contract": -31.36,
+            "pnl_per_contract_total": -1763.04,
+            "pnl_per_contract_avg": -125.93,
+            "pnl_per_contract_without_best_3": -1645.96,
+            "avg_entry_premium": 3.599,
+            "exit_reasons": {
+              "stop": 11,
+              "flatten": 2,
+              "opposite": 1
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-02"
+          },
+          "owner": {
+            "end": 1259.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -13.2,
+            "max_dd_trades_pct": -13.2,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 193.18,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1259.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -13.2,
+            "max_dd_trades_pct": -13.2,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 193.18,
+            "avg_contracts": 1.0
+          }
+        },
+        "s20": {
+          "edge": {
+            "trades": 14,
+            "calls": 6,
+            "puts": 8,
+            "win_rate_pct": 0.0,
+            "avg_roi_pct": -35.1,
+            "median_roi_pct": -25.1,
+            "t_stat": -5.11,
+            "worst_roi_pct": -91.6,
+            "best_roi_pct": -9.0,
+            "worst_trade_per_contract": -419.36,
+            "best_trade_per_contract": -36.36,
+            "pnl_per_contract_total": -2090.04,
+            "pnl_per_contract_avg": -149.29,
+            "pnl_per_contract_without_best_3": -1929.96,
+            "avg_entry_premium": 4.276,
+            "exit_reasons": {
+              "stop": 11,
+              "flatten": 2,
+              "opposite": 1
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-02"
+          },
+          "owner": {
+            "end": 1274.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -12.1,
+            "max_dd_trades_pct": -12.1,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 186.18,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1274.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -12.1,
+            "max_dd_trades_pct": -12.1,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 186.18,
+            "avg_contracts": 1.0
+          }
+        },
+        "iv065": {
+          "edge": {
+            "trades": 14,
+            "calls": 6,
+            "puts": 8,
+            "win_rate_pct": 7.1,
+            "avg_roi_pct": -36.6,
+            "median_roi_pct": -29.6,
+            "t_stat": -4.84,
+            "worst_roi_pct": -95.2,
+            "best_roi_pct": 9.0,
+            "worst_trade_per_contract": -285.36,
+            "best_trade_per_contract": 25.64,
+            "pnl_per_contract_total": -1367.04,
+            "pnl_per_contract_avg": -97.65,
+            "pnl_per_contract_without_best_3": -1316.96,
+            "avg_entry_premium": 2.78,
+            "exit_reasons": {
+              "stop": 11,
+              "flatten": 2,
+              "opposite": 1
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-02"
+          },
+          "owner": {
+            "end": 1130.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -22.0,
+            "max_dd_trades_pct": -22.0,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 145.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 982.2,
+            "high": 1450.0,
+            "max_dd_daily_pct": -32.3,
+            "max_dd_trades_pct": -32.3,
+            "trades": 5,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 153.68,
+            "avg_contracts": 1.0
+          }
+        }
+      },
+      "default": {
+        "signals": 14,
+        "s1": {
+          "edge": {
+            "trades": 14,
+            "calls": 6,
+            "puts": 8,
+            "win_rate_pct": 42.9,
+            "avg_roi_pct": 1.1,
+            "median_roi_pct": -13.5,
+            "t_stat": 0.1,
+            "worst_roi_pct": -35.7,
+            "best_roi_pct": 49.8,
+            "worst_trade_per_contract": -138.36,
+            "best_trade_per_contract": 250.64,
+            "pnl_per_contract_total": 294.96,
+            "pnl_per_contract_avg": 21.07,
+            "pnl_per_contract_without_best_3": -287.96,
+            "avg_entry_premium": 2.991,
+            "exit_reasons": {
+              "stop": 6,
+              "target": 5,
+              "time": 3
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-02"
+          },
+          "owner": {
+            "end": 1200.2,
+            "high": 1450.64,
+            "max_dd_daily_pct": -17.3,
+            "max_dd_trades_pct": -17.3,
+            "trades": 5,
+            "win_rate_pct": 20.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 176.88,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1200.2,
+            "high": 1450.64,
+            "max_dd_daily_pct": -17.3,
+            "max_dd_trades_pct": -17.3,
+            "trades": 5,
+            "win_rate_pct": 20.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 176.88,
+            "avg_contracts": 1.0
+          }
+        },
+        "s10": {
+          "edge": {
+            "trades": 14,
+            "calls": 6,
+            "puts": 8,
+            "win_rate_pct": 42.9,
+            "avg_roi_pct": 0.4,
+            "median_roi_pct": -15.5,
+            "t_stat": 0.04,
+            "worst_roi_pct": -35.7,
+            "best_roi_pct": 49.8,
+            "worst_trade_per_contract": -165.36,
+            "best_trade_per_contract": 300.64,
+            "pnl_per_contract_total": 321.96,
+            "pnl_per_contract_avg": 23.0,
+            "pnl_per_contract_without_best_3": -380.96,
+            "avg_entry_premium": 3.599,
+            "exit_reasons": {
+              "stop": 6,
+              "target": 5,
+              "time": 3
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-02"
+          },
+          "owner": {
+            "end": 1312.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -9.5,
+            "max_dd_trades_pct": -9.5,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 193.18,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1312.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -9.5,
+            "max_dd_trades_pct": -9.5,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 193.18,
+            "avg_contracts": 1.0
+          }
+        },
+        "s20": {
+          "edge": {
+            "trades": 14,
+            "calls": 6,
+            "puts": 8,
+            "win_rate_pct": 35.7,
+            "avg_roi_pct": 0.2,
+            "median_roi_pct": -16.9,
+            "t_stat": 0.02,
+            "worst_roi_pct": -35.6,
+            "best_roi_pct": 49.8,
+            "worst_trade_per_contract": -196.36,
+            "best_trade_per_contract": 355.64,
+            "pnl_per_contract_total": 371.96,
+            "pnl_per_contract_avg": 26.57,
+            "pnl_per_contract_without_best_3": -464.96,
+            "avg_entry_premium": 4.276,
+            "exit_reasons": {
+              "time": 5,
+              "target": 5,
+              "stop": 4
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-02"
+          },
+          "owner": {
+            "end": 1317.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -9.2,
+            "max_dd_trades_pct": -9.2,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 186.18,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1317.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -9.2,
+            "max_dd_trades_pct": -9.2,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 186.18,
+            "avg_contracts": 1.0
+          }
+        },
+        "iv065": {
+          "edge": {
+            "trades": 14,
+            "calls": 6,
+            "puts": 8,
+            "win_rate_pct": 50.0,
+            "avg_roi_pct": 1.3,
+            "median_roi_pct": -13.2,
+            "t_stat": 0.12,
+            "worst_roi_pct": -35.7,
+            "best_roi_pct": 49.6,
+            "worst_trade_per_contract": -129.36,
+            "best_trade_per_contract": 232.64,
+            "pnl_per_contract_total": 280.96,
+            "pnl_per_contract_avg": 20.07,
+            "pnl_per_contract_without_best_3": -258.96,
+            "avg_entry_premium": 2.78,
+            "exit_reasons": {
+              "stop": 6,
+              "target": 5,
+              "time": 3
+            },
+            "first_trade": "2026-09-15",
+            "last_trade": "2026-12-02"
+          },
+          "owner": {
+            "end": 1218.2,
+            "high": 1463.64,
+            "max_dd_daily_pct": -16.8,
+            "max_dd_trades_pct": -16.8,
+            "trades": 5,
+            "win_rate_pct": 20.0,
+            "last_trade": "2026-10-28",
+            "avg_cost": 179.88,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1092.48,
+            "high": 1463.64,
+            "max_dd_daily_pct": -25.4,
+            "max_dd_trades_pct": -25.4,
+            "trades": 7,
+            "win_rate_pct": 14.3,
+            "last_trade": "2026-10-28",
+            "avg_cost": 178.68,
+            "avg_contracts": 1.0
+          }
+        }
+      }
+    },
+    "confirm": {
+      "levels": {
+        "signals": 10,
+        "s1": {
+          "edge": {
+            "trades": 10,
+            "calls": 5,
+            "puts": 5,
+            "win_rate_pct": 40.0,
+            "avg_roi_pct": -10.8,
+            "median_roi_pct": -16.2,
+            "t_stat": -0.77,
+            "worst_roi_pct": -87.0,
+            "best_roi_pct": 65.7,
+            "worst_trade_per_contract": -269.36,
+            "best_trade_per_contract": 199.64,
+            "pnl_per_contract_total": -351.6,
+            "pnl_per_contract_avg": -35.16,
+            "pnl_per_contract_without_best_3": -703.52,
+            "avg_entry_premium": 3.081,
+            "exit_reasons": {
+              "stop": 6,
+              "target": 4
+            },
+            "first_trade": "2026-10-20",
+            "last_trade": "2026-12-03"
+          },
+          "owner": {
+            "end": 1360.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -6.2,
+            "max_dd_trades_pct": -6.2,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 209.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1360.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -6.2,
+            "max_dd_trades_pct": -6.2,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 209.68,
+            "avg_contracts": 1.0
+          }
+        },
+        "s10": {
+          "edge": {
+            "trades": 10,
+            "calls": 5,
+            "puts": 5,
+            "win_rate_pct": 40.0,
+            "avg_roi_pct": -11.7,
+            "median_roi_pct": -14.6,
+            "t_stat": -0.96,
+            "worst_roi_pct": -83.5,
+            "best_roi_pct": 51.7,
+            "worst_trade_per_contract": -310.36,
+            "best_trade_per_contract": 190.64,
+            "pnl_per_contract_total": -451.6,
+            "pnl_per_contract_avg": -45.16,
+            "pnl_per_contract_without_best_3": -781.52,
+            "avg_entry_premium": 3.715,
+            "exit_reasons": {
+              "stop": 6,
+              "target": 4
+            },
+            "first_trade": "2026-10-20",
+            "last_trade": "2026-12-03"
+          },
+          "owner": {
+            "end": 1404.64,
+            "high": 1450.0,
+            "max_dd_daily_pct": -3.1,
+            "max_dd_trades_pct": -3.1,
+            "trades": 1,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 193.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1404.64,
+            "high": 1450.0,
+            "max_dd_daily_pct": -3.1,
+            "max_dd_trades_pct": -3.1,
+            "trades": 1,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 193.68,
+            "avg_contracts": 1.0
+          }
+        },
+        "s20": {
+          "edge": {
+            "trades": 10,
+            "calls": 5,
+            "puts": 5,
+            "win_rate_pct": 30.0,
+            "avg_roi_pct": -12.4,
+            "median_roi_pct": -13.3,
+            "t_stat": -1.15,
+            "worst_roi_pct": -80.1,
+            "best_roi_pct": 40.7,
+            "worst_trade_per_contract": -352.36,
+            "best_trade_per_contract": 179.64,
+            "pnl_per_contract_total": -560.6,
+            "pnl_per_contract_avg": -56.06,
+            "pnl_per_contract_without_best_3": -864.52,
+            "avg_entry_premium": 4.421,
+            "exit_reasons": {
+              "stop": 6,
+              "target": 4
+            },
+            "first_trade": "2026-10-20",
+            "last_trade": "2026-12-03"
+          },
+          "owner": {
+            "end": 1406.64,
+            "high": 1450.0,
+            "max_dd_daily_pct": -3.0,
+            "max_dd_trades_pct": -3.0,
+            "trades": 1,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 192.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1406.64,
+            "high": 1450.0,
+            "max_dd_daily_pct": -3.0,
+            "max_dd_trades_pct": -3.0,
+            "trades": 1,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 192.68,
+            "avg_contracts": 1.0
+          }
+        },
+        "iv065": {
+          "edge": {
+            "trades": 10,
+            "calls": 5,
+            "puts": 5,
+            "win_rate_pct": 40.0,
+            "avg_roi_pct": -10.3,
+            "median_roi_pct": -17.1,
+            "t_stat": -0.7,
+            "worst_roi_pct": -88.5,
+            "best_roi_pct": 71.9,
+            "worst_trade_per_contract": -255.36,
+            "best_trade_per_contract": 202.64,
+            "pnl_per_contract_total": -316.6,
+            "pnl_per_contract_avg": -31.66,
+            "pnl_per_contract_without_best_3": -677.52,
+            "avg_entry_premium": 2.86,
+            "exit_reasons": {
+              "stop": 6,
+              "target": 4
+            },
+            "first_trade": "2026-10-20",
+            "last_trade": "2026-12-03"
+          },
+          "owner": {
+            "end": 1189.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -17.9,
+            "max_dd_trades_pct": -17.9,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 165.01,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1182.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -18.4,
+            "max_dd_trades_pct": -18.4,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 178.01,
+            "avg_contracts": 1.0
+          }
+        }
+      },
+      "hold": {
+        "signals": 10,
+        "s1": {
+          "edge": {
+            "trades": 10,
+            "calls": 5,
+            "puts": 5,
+            "win_rate_pct": 10.0,
+            "avg_roi_pct": -33.4,
+            "median_roi_pct": -29.4,
+            "t_stat": -2.32,
+            "worst_roi_pct": -94.3,
+            "best_roi_pct": 68.4,
+            "worst_trade_per_contract": -303.36,
+            "best_trade_per_contract": 207.64,
+            "pnl_per_contract_total": -1082.6,
+            "pnl_per_contract_avg": -108.26,
+            "pnl_per_contract_without_best_3": -1195.52,
+            "avg_entry_premium": 3.081,
+            "exit_reasons": {
+              "stop": 8,
+              "opposite": 1,
+              "flatten": 1
+            },
+            "first_trade": "2026-10-20",
+            "last_trade": "2026-12-03"
+          },
+          "owner": {
+            "end": 1360.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -6.2,
+            "max_dd_trades_pct": -6.2,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 209.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1360.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -6.2,
+            "max_dd_trades_pct": -6.2,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 209.68,
+            "avg_contracts": 1.0
+          }
+        },
+        "s10": {
+          "edge": {
+            "trades": 10,
+            "calls": 5,
+            "puts": 5,
+            "win_rate_pct": 10.0,
+            "avg_roi_pct": -32.4,
+            "median_roi_pct": -26.4,
+            "t_stat": -2.55,
+            "worst_roi_pct": -92.9,
+            "best_roi_pct": 50.6,
+            "worst_trade_per_contract": -358.36,
+            "best_trade_per_contract": 186.64,
+            "pnl_per_contract_total": -1256.6,
+            "pnl_per_contract_avg": -125.66,
+            "pnl_per_contract_without_best_3": -1340.52,
+            "avg_entry_premium": 3.715,
+            "exit_reasons": {
+              "stop": 8,
+              "opposite": 1,
+              "flatten": 1
+            },
+            "first_trade": "2026-10-20",
+            "last_trade": "2026-12-03"
+          },
+          "owner": {
+            "end": 1404.64,
+            "high": 1450.0,
+            "max_dd_daily_pct": -3.1,
+            "max_dd_trades_pct": -3.1,
+            "trades": 1,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 193.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1404.64,
+            "high": 1450.0,
+            "max_dd_daily_pct": -3.1,
+            "max_dd_trades_pct": -3.1,
+            "trades": 1,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 193.68,
+            "avg_contracts": 1.0
+          }
+        },
+        "s20": {
+          "edge": {
+            "trades": 10,
+            "calls": 5,
+            "puts": 5,
+            "win_rate_pct": 10.0,
+            "avg_roi_pct": -31.5,
+            "median_roi_pct": -24.3,
+            "t_stat": -2.73,
+            "worst_roi_pct": -91.6,
+            "best_roi_pct": 37.3,
+            "worst_trade_per_contract": -419.36,
+            "best_trade_per_contract": 164.64,
+            "pnl_per_contract_total": -1442.6,
+            "pnl_per_contract_avg": -144.26,
+            "pnl_per_contract_without_best_3": -1496.52,
+            "avg_entry_premium": 4.421,
+            "exit_reasons": {
+              "stop": 8,
+              "opposite": 1,
+              "flatten": 1
+            },
+            "first_trade": "2026-10-20",
+            "last_trade": "2026-12-03"
+          },
+          "owner": {
+            "end": 1406.64,
+            "high": 1450.0,
+            "max_dd_daily_pct": -3.0,
+            "max_dd_trades_pct": -3.0,
+            "trades": 1,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 192.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1406.64,
+            "high": 1450.0,
+            "max_dd_daily_pct": -3.0,
+            "max_dd_trades_pct": -3.0,
+            "trades": 1,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 192.68,
+            "avg_contracts": 1.0
+          }
+        },
+        "iv065": {
+          "edge": {
+            "trades": 10,
+            "calls": 5,
+            "puts": 5,
+            "win_rate_pct": 10.0,
+            "avg_roi_pct": -33.8,
+            "median_roi_pct": -30.4,
+            "t_stat": -2.23,
+            "worst_roi_pct": -95.2,
+            "best_roi_pct": 76.6,
+            "worst_trade_per_contract": -285.36,
+            "best_trade_per_contract": 215.64,
+            "pnl_per_contract_total": -1020.6,
+            "pnl_per_contract_avg": -102.06,
+            "pnl_per_contract_without_best_3": -1143.52,
+            "avg_entry_premium": 2.86,
+            "exit_reasons": {
+              "stop": 8,
+              "opposite": 1,
+              "flatten": 1
+            },
+            "first_trade": "2026-10-20",
+            "last_trade": "2026-12-03"
+          },
+          "owner": {
+            "end": 1189.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -17.9,
+            "max_dd_trades_pct": -17.9,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 165.01,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1182.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -18.4,
+            "max_dd_trades_pct": -18.4,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 178.01,
+            "avg_contracts": 1.0
+          }
+        }
+      },
+      "default": {
+        "signals": 10,
+        "s1": {
+          "edge": {
+            "trades": 10,
+            "calls": 5,
+            "puts": 5,
+            "win_rate_pct": 50.0,
+            "avg_roi_pct": 7.1,
+            "median_roi_pct": 7.1,
+            "t_stat": 0.51,
+            "worst_roi_pct": -35.4,
+            "best_roi_pct": 49.6,
+            "worst_trade_per_contract": -139.36,
+            "best_trade_per_contract": 163.64,
+            "pnl_per_contract_total": 258.4,
+            "pnl_per_contract_avg": 25.84,
+            "pnl_per_contract_without_best_3": -223.52,
+            "avg_entry_premium": 3.081,
+            "exit_reasons": {
+              "target": 5,
+              "stop": 5
+            },
+            "first_trade": "2026-10-20",
+            "last_trade": "2026-12-03"
+          },
+          "owner": {
+            "end": 1301.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -10.3,
+            "max_dd_trades_pct": -10.3,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 209.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1301.28,
+            "high": 1450.0,
+            "max_dd_daily_pct": -10.3,
+            "max_dd_trades_pct": -10.3,
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 209.68,
+            "avg_contracts": 1.0
+          }
+        },
+        "s10": {
+          "edge": {
+            "trades": 10,
+            "calls": 5,
+            "puts": 5,
+            "win_rate_pct": 40.0,
+            "avg_roi_pct": -1.4,
+            "median_roi_pct": -35.3,
+            "t_stat": -0.1,
+            "worst_roi_pct": -35.5,
+            "best_roi_pct": 49.7,
+            "worst_trade_per_contract": -167.36,
+            "best_trade_per_contract": 198.64,
+            "pnl_per_contract_total": -14.6,
+            "pnl_per_contract_avg": -1.46,
+            "pnl_per_contract_without_best_3": -591.52,
+            "avg_entry_premium": 3.715,
+            "exit_reasons": {
+              "stop": 6,
+              "target": 4
+            },
+            "first_trade": "2026-10-20",
+            "last_trade": "2026-12-03"
+          },
+          "owner": {
+            "end": 1380.64,
+            "high": 1450.0,
+            "max_dd_daily_pct": -4.8,
+            "max_dd_trades_pct": -4.8,
+            "trades": 1,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 193.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1380.64,
+            "high": 1450.0,
+            "max_dd_daily_pct": -4.8,
+            "max_dd_trades_pct": -4.8,
+            "trades": 1,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 193.68,
+            "avg_contracts": 1.0
+          }
+        },
+        "s20": {
+          "edge": {
+            "trades": 10,
+            "calls": 5,
+            "puts": 5,
+            "win_rate_pct": 40.0,
+            "avg_roi_pct": -1.3,
+            "median_roi_pct": -35.2,
+            "t_stat": -0.09,
+            "worst_roi_pct": -35.4,
+            "best_roi_pct": 49.7,
+            "worst_trade_per_contract": -198.36,
+            "best_trade_per_contract": 237.64,
+            "pnl_per_contract_total": -11.6,
+            "pnl_per_contract_avg": -1.16,
+            "pnl_per_contract_without_best_3": -698.52,
+            "avg_entry_premium": 4.421,
+            "exit_reasons": {
+              "stop": 6,
+              "target": 4
+            },
+            "first_trade": "2026-10-20",
+            "last_trade": "2026-12-03"
+          },
+          "owner": {
+            "end": 1381.64,
+            "high": 1450.0,
+            "max_dd_daily_pct": -4.7,
+            "max_dd_trades_pct": -4.7,
+            "trades": 1,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 192.68,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1381.64,
+            "high": 1450.0,
+            "max_dd_daily_pct": -4.7,
+            "max_dd_trades_pct": -4.7,
+            "trades": 1,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 192.68,
+            "avg_contracts": 1.0
+          }
+        },
+        "iv065": {
+          "edge": {
+            "trades": 10,
+            "calls": 5,
+            "puts": 5,
+            "win_rate_pct": 50.0,
+            "avg_roi_pct": 7.1,
+            "median_roi_pct": 7.1,
+            "t_stat": 0.5,
+            "worst_roi_pct": -35.6,
+            "best_roi_pct": 49.6,
+            "worst_trade_per_contract": -129.36,
+            "best_trade_per_contract": 151.64,
+            "pnl_per_contract_total": 237.4,
+            "pnl_per_contract_avg": 23.74,
+            "pnl_per_contract_without_best_3": -209.52,
+            "avg_entry_premium": 2.86,
+            "exit_reasons": {
+              "target": 5,
+              "stop": 5
+            },
+            "first_trade": "2026-10-20",
+            "last_trade": "2026-12-03"
+          },
+          "owner": {
+            "end": 1242.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -14.3,
+            "max_dd_trades_pct": -14.3,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 194.35,
+            "avg_contracts": 1.0
+          },
+          "floor950": {
+            "end": 1242.92,
+            "high": 1450.0,
+            "max_dd_daily_pct": -14.3,
+            "max_dd_trades_pct": -14.3,
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "last_trade": "2026-12-03",
+            "avg_cost": 194.35,
+            "avg_contracts": 1.0
+          }
+        }
+      }
+    }
+  },
+  "signal_quality_pm0400": {
+    "literal": {
+      "n": 242,
+      "days": 44,
+      "calls": 109,
+      "puts": 133,
+      "move_15m": {
+        "mean_usd": 0.096,
+        "median_usd": 0.036,
+        "mean_bps": 1.4,
+        "hit_rate_pct": 51.2,
+        "boot90_mean_usd": [
+          -0.16,
+          0.346
+        ],
+        "random_mean_usd": 0.008,
+        "random_90_usd": [
+          -0.144,
+          0.153
+        ],
+        "p_random_ge_actual": 0.167
+      },
+      "move_30m": {
+        "mean_usd": 0.269,
+        "median_usd": 0.107,
+        "mean_bps": 4.0,
+        "hit_rate_pct": 54.5,
+        "boot90_mean_usd": [
+          -0.079,
+          0.597
+        ],
+        "random_mean_usd": 0.015,
+        "random_90_usd": [
+          -0.189,
+          0.217
+        ],
+        "p_random_ge_actual": 0.022
+      },
+      "move_60m": {
+        "mean_usd": 0.355,
+        "median_usd": 0.25,
+        "mean_bps": 5.3,
+        "hit_rate_pct": 56.2,
+        "boot90_mean_usd": [
+          -0.068,
+          0.789
+        ],
+        "random_mean_usd": 0.018,
+        "random_90_usd": [
+          -0.247,
+          0.275
+        ],
+        "p_random_ge_actual": 0.019
+      },
+      "move_flatten": {
+        "mean_usd": 0.324,
+        "median_usd": 0.555,
+        "mean_bps": 4.7,
+        "hit_rate_pct": 55.4,
+        "boot90_mean_usd": [
+          -0.667,
+          1.257
+        ],
+        "random_mean_usd": 0.059,
+        "random_90_usd": [
+          -0.405,
+          0.545
+        ],
+        "p_random_ge_actual": 0.188
+      },
+      "target_before_stop": {
+        "target_pct": 45.0,
+        "stop_pct": 53.7,
+        "neither_pct": 1.2,
+        "boot90_target_pct": [
+          38.1,
+          51.8
+        ],
+        "random_target_pct": 36.2,
+        "random_90_target_pct": [
+          31.4,
+          40.5
+        ],
+        "p_random_ge_actual": 0.0,
+        "median_stop_dist_usd": 0.878,
+        "median_target_dist_usd": 1.098
+      },
+      "atm_option_breakeven_move_60m_usd": {
+        "median": 0.762,
+        "mean": 0.792
+      }
+    },
+    "first": {
+      "n": 43,
+      "days": 38,
+      "calls": 19,
+      "puts": 24,
+      "move_15m": {
+        "mean_usd": -0.023,
+        "median_usd": 0.029,
+        "mean_bps": -0.5,
+        "hit_rate_pct": 51.2,
+        "boot90_mean_usd": [
+          -0.509,
+          0.462
+        ],
+        "random_mean_usd": 0.004,
+        "random_90_usd": [
+          -0.369,
+          0.372
+        ],
+        "p_random_ge_actual": 0.548
+      },
+      "move_30m": {
+        "mean_usd": 0.258,
+        "median_usd": 0.385,
+        "mean_bps": 3.6,
+        "hit_rate_pct": 51.2,
+        "boot90_mean_usd": [
+          -0.43,
+          0.894
+        ],
+        "random_mean_usd": 0.01,
+        "random_90_usd": [
+          -0.482,
+          0.52
+        ],
+        "p_random_ge_actual": 0.206
+      },
+      "move_60m": {
+        "mean_usd": 0.174,
+        "median_usd": 0.17,
+        "mean_bps": 2.3,
+        "hit_rate_pct": 51.2,
+        "boot90_mean_usd": [
+          -0.689,
+          1.015
+        ],
+        "random_mean_usd": 0.013,
+        "random_90_usd": [
+          -0.647,
+          0.669
+        ],
+        "p_random_ge_actual": 0.341
+      },
+      "move_flatten": {
+        "mean_usd": 0.923,
+        "median_usd": 0.46,
+        "mean_bps": 12.8,
+        "hit_rate_pct": 53.5,
+        "boot90_mean_usd": [
+          -0.761,
+          2.341
+        ],
+        "random_mean_usd": 0.053,
+        "random_90_usd": [
+          -1.153,
+          1.27
+        ],
+        "p_random_ge_actual": 0.109
+      },
+      "target_before_stop": {
+        "target_pct": 46.5,
+        "stop_pct": 53.5,
+        "neither_pct": 0.0,
+        "boot90_target_pct": [
+          34.1,
+          58.5
+        ],
+        "random_target_pct": 36.5,
+        "random_90_target_pct": [
+          25.6,
+          46.5
+        ],
+        "p_random_ge_actual": 0.094,
+        "median_stop_dist_usd": 1.15,
+        "median_target_dist_usd": 1.621
+      },
+      "atm_option_breakeven_move_60m_usd": {
+        "median": 0.73,
+        "mean": 0.769
+      }
+    },
+    "pocket": {
+      "n": 14,
+      "days": 13,
+      "calls": 6,
+      "puts": 8,
+      "move_15m": {
+        "mean_usd": 0.611,
+        "median_usd": 0.518,
+        "mean_bps": 8.9,
+        "hit_rate_pct": 64.3,
+        "boot90_mean_usd": [
+          -0.113,
+          1.44
+        ],
+        "random_mean_usd": 0.014,
+        "random_90_usd": [
+          -0.623,
+          0.681
+        ],
+        "p_random_ge_actual": 0.068
+      },
+      "move_30m": {
+        "mean_usd": 1.118,
+        "median_usd": 0.638,
+        "mean_bps": 16.8,
+        "hit_rate_pct": 71.4,
+        "boot90_mean_usd": [
+          0.364,
+          1.92
+        ],
+        "random_mean_usd": 0.025,
+        "random_90_usd": [
+          -0.83,
+          0.899
+        ],
+        "p_random_ge_actual": 0.025
+      },
+      "move_60m": {
+        "mean_usd": 0.868,
+        "median_usd": 0.664,
+        "mean_bps": 13.1,
+        "hit_rate_pct": 64.3,
+        "boot90_mean_usd": [
+          -0.106,
+          1.951
+        ],
+        "random_mean_usd": 0.055,
+        "random_90_usd": [
+          -1.066,
+          1.15
+        ],
+        "p_random_ge_actual": 0.105
+      },
+      "move_flatten": {
+        "mean_usd": 0.587,
+        "median_usd": -0.135,
+        "mean_bps": 9.4,
+        "hit_rate_pct": 42.9,
+        "boot90_mean_usd": [
+          -0.831,
+          2.018
+        ],
+        "random_mean_usd": 0.167,
+        "random_90_usd": [
+          -1.931,
+          2.376
+        ],
+        "p_random_ge_actual": 0.357
+      },
+      "target_before_stop": {
+        "target_pct": 42.9,
+        "stop_pct": 57.1,
+        "neither_pct": 0.0,
+        "boot90_target_pct": [
+          23.1,
+          64.3
+        ],
+        "random_target_pct": 32.2,
+        "random_90_target_pct": [
+          14.3,
+          50.0
+        ],
+        "p_random_ge_actual": 0.24,
+        "median_stop_dist_usd": 0.838,
+        "median_target_dist_usd": 1.571
+      },
+      "atm_option_breakeven_move_60m_usd": {
+        "median": 0.71,
+        "mean": 0.775
+      }
+    },
+    "confirm": {
+      "n": 10,
+      "days": 9,
+      "calls": 5,
+      "puts": 5,
+      "move_15m": {
+        "mean_usd": 0.099,
+        "median_usd": 0.075,
+        "mean_bps": 1.0,
+        "hit_rate_pct": 50.0,
+        "boot90_mean_usd": [
+          -0.549,
+          0.614
+        ],
+        "random_mean_usd": 0.012,
+        "random_90_usd": [
+          -0.783,
+          0.808
+        ],
+        "p_random_ge_actual": 0.421
+      },
+      "move_30m": {
+        "mean_usd": 0.482,
+        "median_usd": -0.055,
+        "mean_bps": 6.0,
+        "hit_rate_pct": 40.0,
+        "boot90_mean_usd": [
+          -1.415,
+          1.881
+        ],
+        "random_mean_usd": 0.009,
+        "random_90_usd": [
+          -1.038,
+          1.073
+        ],
+        "p_random_ge_actual": 0.212
+      },
+      "move_60m": {
+        "mean_usd": 0.612,
+        "median_usd": 0.191,
+        "mean_bps": 8.3,
+        "hit_rate_pct": 50.0,
+        "boot90_mean_usd": [
+          -1.633,
+          2.483
+        ],
+        "random_mean_usd": -0.002,
+        "random_90_usd": [
+          -1.366,
+          1.315
+        ],
+        "p_random_ge_actual": 0.216
+      },
+      "move_flatten": {
+        "mean_usd": 2.055,
+        "median_usd": 1.055,
+        "mean_bps": 33.1,
+        "hit_rate_pct": 60.0,
+        "boot90_mean_usd": [
+          -0.782,
+          5.002
+        ],
+        "random_mean_usd": 0.051,
+        "random_90_usd": [
+          -2.439,
+          2.507
+        ],
+        "p_random_ge_actual": 0.085
+      },
+      "target_before_stop": {
+        "target_pct": 40.0,
+        "stop_pct": 60.0,
+        "neither_pct": 0.0,
+        "boot90_target_pct": [
+          18.2,
+          63.6
+        ],
+        "random_target_pct": 32.5,
+        "random_90_target_pct": [
+          20.0,
+          50.0
+        ],
+        "p_random_ge_actual": 0.396,
+        "median_stop_dist_usd": 2.232,
+        "median_target_dist_usd": 2.231
+      },
+      "atm_option_breakeven_move_60m_usd": {
+        "median": 0.72,
+        "mean": 0.783
+      }
+    }
+  }
+}
