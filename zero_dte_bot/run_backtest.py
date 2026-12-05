@@ -116,7 +116,12 @@ def scorecard(o: argparse.Namespace) -> None:
 
 
 def single(o: argparse.Namespace) -> None:
-    st = STRATEGIES[o.strategy]
+    if o.spec:
+        from generator import load_spec
+        st, overrides = load_spec(o.spec)
+        o.rules = replace(o.rules, **overrides)
+    else:
+        st = STRATEGIES[o.strategy]
     s = load_series(o.bars)
     start = date.fromisoformat(o.start) if o.start else None
     end = date.fromisoformat(o.end) if o.end else None
@@ -177,10 +182,11 @@ def main(argv=None) -> int:
     ap.add_argument("--no-stop", action="store_true",
                     help="no stop/target/trail: only the strategy's exit and 15:45")
     ap.add_argument("--list", action="store_true", help="list every trade")
+    ap.add_argument("--spec", help="a saved strategy, e.g. found/keepers/r1-123.json")
     o = ap.parse_args(argv)
     o.rules = Rules(start=o.account, bet_pct=o.bet / 100, floor=o.floor,
                     pdt=not o.no_pdt, use_stops=not o.no_stop)
-    if o.strategy:
+    if o.strategy or o.spec:
         single(o)
     else:
         scorecard(o)

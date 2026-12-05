@@ -523,6 +523,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("strategy", nargs="?", choices=sorted(STRATEGIES))
+    ap.add_argument("--spec", help="a strategy kept by search.py (found/keepers/*.json)")
     ap.add_argument("--login", action="store_true", help="sign in to Schwab again")
     ap.add_argument("--live", action="store_true", help="send REAL orders")
     ap.add_argument("--practice-cash", type=float, default=Rules.start,
@@ -540,7 +541,7 @@ def main(argv=None) -> int:
         print("Signed in. Token saved for 7 days.")
         if not o.strategy:
             return 0
-    if not o.strategy:
+    if not o.strategy and not o.spec:
         ap.error("name a strategy, e.g.  python live.py trend_day")
     if o.strategy == "coin_flip" and o.live:
         sys.exit("coin_flip is a baseline for testing, not a strategy to trade.")
@@ -567,8 +568,15 @@ def main(argv=None) -> int:
         broker.paper.held[saved["position"]["symbol"]] = saved["position"]["qty"]
     rules = Rules(start=max(o.practice_cash, o.floor + 1), bet_pct=o.bet / 100,
                   floor=o.floor, pdt=not o.no_pdt, use_stops=not o.no_stop)
-    trader = Trader(broker, STRATEGIES[o.strategy], rules, log_dir)
-    print(f"{broker.mode.upper()} mode, strategy {o.strategy}. Logs in {log_dir}. "
+    if o.spec:
+        from dataclasses import replace
+        from generator import load_spec
+        strategy, overrides = load_spec(o.spec)
+        rules = replace(rules, **overrides)
+    else:
+        strategy = STRATEGIES[o.strategy]
+    trader = Trader(broker, strategy, rules, log_dir)
+    print(f"{broker.mode.upper()} mode, strategy {strategy.name}. Logs in {log_dir}. "
           "Ctrl+C or a STOP file to quit.")
     try:
         while not trader.done:

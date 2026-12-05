@@ -6,3 +6,5 @@ STOP
 # Downloaded market data (re-create with: python data.py)
 data/*.csv
 __pycache__/
+# Search results (state and keepers) from your own runs
+found/

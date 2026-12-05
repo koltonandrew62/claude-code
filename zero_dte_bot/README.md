@@ -55,6 +55,44 @@ How a trade is simulated is described at the top of `engine.py`. Option
 prices come from a model, since real 0DTE history isn't free. RESULTS.md
 explains how well the model matches real quotes.
 
+## Strategy search bot
+
+```bash
+python search.py
+```
+
+It makes random strategies nonstop, more than 100 a second, from building
+blocks in `generator.py`: a time window, 1-3 conditions (VWAP, EMAs, RSI,
+opening range, yesterday's high/low, gaps, stretch from VWAP...), calls,
+puts or both, a strike, and exits. Each one is backtested and trashed at the
+first step it fails:
+
+1. **Training** (hourly, 2024-01 to 2025-03): the average trade must make
+   money, over at least 40 trades.
+2. **Confirm** (hourly, 2025-04 to 2026-09): data the search never picks
+   on. The bar it must clear rises with every strategy tried, so that after
+   thousands of tries luck alone can't pass. It must also still make money
+   with options 20% dearer and with high costs.
+3. **Final** (5-minute bars, the last 60 days): must still make money.
+4. **Account**: $1,400 under your rules must end higher.
+5. **$1M**: at the pace the day-trade limit allows, at least half of 2,000
+   simulated years must reach $1,000,000. The average trade must also stay
+   above zero at the low end of its range.
+
+Only a strategy that passes all five is kept, in `found/keepers/`. To test
+or trade one:
+
+```bash
+python run_backtest.py --spec found/keepers/<id>.json --list
+```
+```bash
+python live.py --spec found/keepers/<id>.json
+```
+
+Use `python search.py --status` for the counts so far, and `--minutes 30`
+to stop after a while. The counts are saved between runs, because step 2's
+bar depends on every strategy ever tried.
+
 ## Schwab bot
 
 1. When Schwab approves your developer app, put its key and secret in a

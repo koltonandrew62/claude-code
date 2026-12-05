@@ -50,7 +50,51 @@ def add_indicators(s: Series) -> Series:
         e9 = b.c if e9 is None else e9 + (b.c - e9) * 2 / 10
         e21 = b.c if e21 is None else e21 + (b.c - e21) * 2 / 22
         s.ema9[i], s.ema21[i] = e9, e21
+    _add_more_indicators(s)
     return s
+
+
+def _add_more_indicators(s: Series) -> None:
+    """RSI 14 and ATR 14 (Wilder), the day's high/low so far, and the opening
+    range (30 and 60 minutes), which is None until the range is complete.
+    Every value at bar i uses bars up to i only."""
+    n = len(s.bars)
+    s.rsi, s.atr = [50.0] * n, [0.0] * n
+    s.day_hi, s.day_lo = [0.0] * n, [0.0] * n
+    s.or_hi = {30: [None] * n, 60: [None] * n}
+    s.or_lo = {30: [None] * n, 60: [None] * n}
+    gain = loss = atr = None
+    for i, b in enumerate(s.bars):
+        if i:
+            prev = s.bars[i - 1].c
+            ch = b.c - prev
+            tr = max(b.h - b.l, abs(b.h - prev), abs(b.l - prev))
+            if gain is None:
+                gain, loss, atr = max(ch, 0), max(-ch, 0), tr
+            else:
+                gain = (gain * 13 + max(ch, 0)) / 14
+                loss = (loss * 13 + max(-ch, 0)) / 14
+                atr = (atr * 13 + tr) / 14
+            s.rsi[i] = 100.0 if loss == 0 else 100 - 100 / (1 + gain / loss)
+            s.atr[i] = atr
+        else:
+            s.atr[i] = b.h - b.l
+    for d in s.days:
+        hi, lo = -math.inf, math.inf
+        for i in range(d.first, d.last + 1):
+            b = s.bars[i]
+            hi, lo = max(hi, b.h), min(lo, b.l)
+            s.day_hi[i], s.day_lo[i] = hi, lo
+        for m in (30, 60):
+            span = max(m, s.minutes)                     # hourly bars: first bar
+            rng = [s.bars[k] for k in range(d.first, d.last + 1)
+                   if s.bars[k].minute < OPEN + span]
+            if not rng:
+                continue
+            r_hi, r_lo = max(b.h for b in rng), min(b.l for b in rng)
+            for i in range(d.first, d.last + 1):
+                if end_minute(s, i) > OPEN + span:
+                    s.or_hi[m][i], s.or_lo[m][i] = r_hi, r_lo
 
 
 def expected_move(s: Series, i: int) -> float:
