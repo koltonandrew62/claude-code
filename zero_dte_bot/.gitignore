@@ -1,0 +1,8 @@
+# Secrets and personal files: never commit
+.env
+schwab_token.json
+logs/
+STOP
+# Downloaded market data (re-create with: python data.py)
+data/*.csv
+__pycache__/

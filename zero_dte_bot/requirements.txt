@@ -1,0 +1,3 @@
+# The backtester needs nothing beyond Python 3.10+.
+# The live bot needs the Schwab library (1.x; 2.0 changes its interface):
+schwab-py>=1.5,<2
