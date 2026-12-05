@@ -401,6 +401,54 @@ What this means:
   (an at-the-money one needs an account of about $7,400). Both rebuilds
   therefore wait and make no trades, which also means they lose nothing.
 
+## Round 8 (2026-12-05): cheap 0DTE lottos on major-trend signals
+
+The owner asked to test really cheap 0DTE options, "30 contracts of $5 as an
+example trade", bought when the code expects a major up- or downtrend.
+Read as 30 contracts at about $0.05 ($5 a contract, ~$150 a trade plus
+$20.40 fees each way). `scripts/eval_lotto.py` keeps each trend detector's
+direction and timing and swaps the contract for the nearest strike with a
+$0.03-$0.05 ask, 30 contracts, held to the 15:30 flatten. An independent
+verifier re-priced every trade (0 mismatches) and a builder tried honest
+variants (`scripts/eval_lotto_variants.py`, `bot/strategies/lotto_trend.py`).
+
+$1,450 account, scenario #10 (`results/lotto_hold.json`):
+
+| Trend detector | Lottos | Winners | $1,450 -> ($950 floor) | Owner rules |
+|---|---|---|---|---|
+| goldmine_trend (trend-day hunter) | 51 | 0 | $952 | $1,088 |
+| Noise-area breakout (Beat the Market) | 338 | 3 | $952 | $1,091 |
+| Opening-range breakout | 728 | 5 | $954 | $1,088 |
+| Gap and go | 151 | 0 | $952 | $1,088 |
+| Supertrend / TTM Squeeze | 160 / 64 | 2 / 1 | $954 / $954 | $1,088 |
+| Big hourly impulse (t1_apriori) | 230 | 9 | $952 | $1,088 |
+| Big impulse + volume (cheap_momentum) | 57 | 7 | $954 | $1,088 |
+
+What this means:
+
+* **The account is gone in 3-5 trades.** A worthless 30-lot costs $170-$191,
+  and the room above $950 is $500, so every detector reaches the floor after
+  3-5 straight losers between January and May 2024.
+* **86-99% of the lottos are worth nothing at the exit** (#10).
+* **Paper profits rest on 1-3 extreme days.** With unlimited money a few
+  detectors end positive, but without each one's 3 best trades every one
+  loses, and at #10/#20 every one loses after 2025-08-29. The biggest
+  winner, a $0.05 call on 2025-04-09 (tariff pause, QQQ +12%) worth about
+  $19.75 at 15:30 (+$59k on 30), is probably heavily overstated: the model
+  priced that day at 33% volatility while real 0DTE volatility was about
+  60-100%, so a real $0.05 call was much farther out of the money and paid
+  $0 to about $5k.
+* **No variant fixes it** (`results/lotto_variants.json`): 5 or 10 contracts,
+  $0.10-$0.20 lottos, a stricter "major trend" detector, and entries only at
+  12:30-14:30. The best, 5 x $0.05 on late hourly impulses, shows $2,654 at
+  #10 over the whole period but $951 without 2025-04-09, and a fresh
+  $1,450 account started 2025-09-02 hits the $950 floor at every price
+  scenario with 0 winners.
+* Model biases go both ways: the spread/slippage model is built for $0.50+
+  options and overcharges penny options, and worthless options pay an exit
+  fee; but flat volatility flatters put lottos and stale volatility flatters
+  the crash-day winners. None of these changes the result.
+
 ## Open decision for the owner
 
 The $5.50 maximum premium and "one contract at $1.50-$5.50" rule is only

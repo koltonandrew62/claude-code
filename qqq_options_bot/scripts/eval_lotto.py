@@ -128,7 +128,7 @@ def _summ(r, mode: str) -> dict:
     })
     if mode != "edge":
         out.update({"end": round(float(r.metrics.get("final_equity", START_EQUITY)), 2),
-                    "high": round(float(eq.max()), 2) if len(eq) else START_EQUITY,
+                    "high": round(max(float(eq.max()), START_EQUITY), 2) if len(eq) else START_EQUITY,
                     "max_dd_trades_pct": r.metrics.get("max_drawdown_trades_pct")})
     return out
 

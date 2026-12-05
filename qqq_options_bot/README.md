@@ -234,6 +234,7 @@ python scripts/research_owner_style.py        # full walk-forward report
 python scripts/eval_cheap.py --strategy bot.strategies.cheap_momentum:CheapMomentum   # round 5 scorecard
 python scripts/eval_famous.py --strategy bot.strategies.famous_academic:OpeningRangeBreakout   # round 6: $1,450 -> $10M?
 python scripts/eval_famous.py --owner-floor 0.85 --strategy bot.strategies.t1_walkforward:T1WalkForward   # round 7: 15% max drawdown
+python scripts/eval_lotto.py              # round 8: 30 x $0.05 lottos on trend signals
 pytest -q
 ```
 
