@@ -17,6 +17,7 @@ import { analyze } from './analyzer.js';
 import { keyFromIndex } from './analysis-worker.js';
 import { contentHash, classify, walkEntries, itemsFromFiles, baseName } from './importer.js';
 import { parsePlaylistFile } from './playlists.js';
+import { matchEntries } from './spotify.js';
 
 const DB_NAME = 'afterhours';
 const STORES = ['tracks', 'files', 'analysis', 'crates', 'meta'];
@@ -679,6 +680,25 @@ export async function openLibrary() {
         toast(`Playlist import: ${m} of ${tot} entries found in your library${out.cuesImported ? `, ${out.cuesImported} hot cues imported` : ''}.`, m ? 'ok' : 'warn');
       }
       return out;
+    },
+
+    /**
+     * Import a track LIST (e.g. a Spotify playlist export: no audio). entries: [{title, artist, artists, album,
+     * duration}]. Fuzzy-matches them against the library and puts the matches in a crate named after the
+     * playlist. Resolves {name, crateId, total, matched: [{entry, track, score}], missing: [entry]}.
+     */
+    async importTrackList({ name = 'Spotify playlist', entries = [] } = {}) {
+      const list = Array.from(entries).slice(0, 10000);
+      const res = matchEntries(list, [...tracks.values()]);
+      const matched = res.filter(r => r.track), missing = res.filter(r => !r.track).map(r => r.entry);
+      let crateId = null;
+      if (matched.length) {
+        const c = await ensureCrate(str(name, 128) || 'Spotify playlist');
+        for (const r of matched) if (!c.trackIds.includes(r.track.id)) c.trackIds.push(r.track.id);
+        crateId = c.id;
+        await saveCrates(); changed();
+      }
+      return { name: str(name, 128), crateId, total: list.length, matched, missing };
     },
 
     /** Groups of tracks with identical audio content (same size and first/last 64 KB). [[Track, Track, ...], ...] */
