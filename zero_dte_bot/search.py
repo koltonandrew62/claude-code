@@ -6,6 +6,7 @@ could turn $1,400 into $1,000,000 in a year.
     python search.py                    run until Ctrl+C
     python search.py --minutes 30       run for 30 minutes
     python search.py --status           what has been found so far
+    python search.py --best             the most profitable strategies so far
 
 Each strategy must pass, in order (the first failure trashes it):
   1. TRAINING   hourly bars 2024-01 .. 2025-03: at least 40 trades and the
@@ -28,6 +29,13 @@ Each strategy must pass, in order (the first failure trashes it):
 Keepers go to found/keepers/<id>.json (use with  run_backtest.py --spec  and
 live.py --spec). The counts carry over between runs (found/state.json),
 because the bar in step 2 must know every strategy ever tried.
+
+Every strategy that passes training also goes through all the later tests,
+and the 20 with the best average trade on the CONFIRM data make the
+leaderboard (found/leaderboard.json, one file each in found/best/). That
+data played no part in creating them, but picking the best of thousands
+there still favors luck: the "last 60 days" column is the one test none of
+them has been chosen on.
 """
 from __future__ import annotations
 
@@ -59,6 +67,7 @@ FOUND = os.path.join(HERE, "found")
 TRAIN = (date(2024, 1, 1), date(2025, 3, 31))
 CONFIRM = (date(2025, 4, 1), date(2026, 9, 10))
 MIN_TRADES = 40
+BOARD = 20                      # strategies kept on the leaderboard
 EDGE = Rules(start=1_000_000, floor=0, bet_pct=0.001, pdt=False)
 STAGES = ["training", "confirm", "final", "account", "$1M", "KEPT"]
 STAGE_TEXT = {
@@ -88,22 +97,31 @@ class Search:
     def __init__(self, account: Rules, target: float = 1_000_000, state_dir: str = FOUND,
                  h1=None, m5=None):
         self.account, self.target, self.dir = account, target, state_dir
-        os.makedirs(os.path.join(state_dir, "keepers"), exist_ok=True)
+        for sub in ("keepers", "best"):
+            os.makedirs(os.path.join(state_dir, sub), exist_ok=True)
         self.h1 = h1 or add_indicators(data.load("1h"))
         self.m5 = m5 or add_indicators(data.load("5m"))
         self.base, self.high = COST_SCENARIOS["base"], COST_SCENARIOS["high"]
+        self.confirm_days = sum(1 for d in self.h1.days
+                                if CONFIRM[0] <= d.date <= CONFIRM[1] and d.tradable)
         self.state_path = os.path.join(state_dir, "state.json")
+        self.board_path = os.path.join(state_dir, "leaderboard.json")
         self.state = {"tested": 0, "confirm_tries": 0, "final_tries": 0,
                       "stages": {k: 0 for k in STAGES}, "runs": 0}
         if os.path.exists(self.state_path):
             with open(self.state_path) as fh:
                 self.state.update(json.load(fh))
+        self.board: list[dict] = []
+        if os.path.exists(self.board_path):
+            with open(self.board_path) as fh:
+                self.board = json.load(fh)
 
     def save(self) -> None:
-        tmp = self.state_path + ".tmp"
-        with open(tmp, "w") as fh:
-            json.dump(self.state, fh, indent=1)
-        os.replace(tmp, self.state_path)
+        for path, obj in ((self.state_path, self.state), (self.board_path, self.board)):
+            tmp = path + ".tmp"
+            with open(tmp, "w") as fh:
+                json.dump(obj, fh, indent=1)
+            os.replace(tmp, path)
 
     def evaluate(self, spec: dict) -> tuple[str, str]:
         """(stage it stopped at, one-line reason)."""
@@ -116,51 +134,101 @@ class Search:
         if len(rets) < MIN_TRADES or m <= 0:
             return "training", f"{len(rets)} trades, {m:+.1%}/trade"
 
-        # 2. confirm, on data the search never picks on
+        # Past training, every test is run, so the leaderboard (--best) can
+        # rank the most profitable strategies even when none is kept.
         self.state["confirm_tries"] += 1
         bar = confirm_bar(self.state["confirm_tries"])
-        rc = run(self.h1, st, er, self.base, 1.0, *CONFIRM)
-        rets_c = [t.ret for t in rc.trades]
-        m, t = mean_t(rets_c)
-        if len(rets_c) < MIN_TRADES or t < bar:
-            return "confirm", f"{len(rets_c)} trades, {m:+.1%}/trade, t {t:.1f} < {bar:.1f}"
-        for costs, iv in ((self.base, 1.2), (self.high, 1.0)):
-            m2, _ = mean_t([x.ret for x in run(self.h1, st, er, costs, iv, *CONFIRM).trades])
-            if m2 <= 0:
-                return "confirm", f"loses with dearer options or high costs ({m2:+.1%})"
+        p = self.profile(st, er, spec, rets)
+        self.rank(spec, p)
+
+        # 2. confirm, on data the search never picks on
+        if p["conf_n"] < MIN_TRADES or p["conf_t"] < bar:
+            return "confirm", (f"{p['conf_n']} trades, {p['conf_avg']:+.1%}/trade, "
+                               f"t {p['conf_t']:.1f} < {bar:.1f}")
+        worst = min(p["dearer_avg"], p["costly_avg"])
+        if worst <= 0:
+            return "confirm", f"loses with dearer options or high costs ({worst:+.1%})"
 
         # 3. final 60 days of 5-minute bars
         self.state["final_tries"] += 1
-        rets_f = [x.ret for x in run(self.m5, st, er, self.base, 1.0).trades]
-        mf, _ = mean_t(rets_f)
-        if not rets_f or mf <= 0:
-            return "final", f"{len(rets_f)} trades, {mf:+.1%}/trade"
+        if not p["final_n"] or p["final_avg"] <= 0:
+            return "final", f"{p['final_n']} trades, {p['final_avg']:+.1%}/trade"
 
         # 4. the real account
-        acct = run(self.h1, st, replace(self.account, **spec["rules"]), self.base, 1.0,
-                   CONFIRM[0], None)
-        if acct.end <= self.account.start:
-            return "account", f"$1,400 -> {tb.money(acct.end)}"
+        if p["acct_end"] <= self.account.start:
+            return "account", f"{tb.money(self.account.start)} -> {tb.money(p['acct_end'])}"
 
         # 5. $1M in a year
+        info = (f"{p['all_n']} trades {p['all_avg']:+.1%}/trade, {p['per_year']} trades/yr, "
+                f"best bet {p['best_bet']:.0%}: median {tb.money(p['median_end'])}, "
+                f"{p['p_1m']:.0%} reach {tb.money(self.target)}")
+        if p["p_1m"] < 0.5 or p["all_low"] <= 0:
+            return "$1M", info
+        return "KEPT", info
+
+    def profile(self, st: GeneratedStrategy, er: Rules, spec: dict,
+                train_rets: list[float]) -> dict:
+        """Every test after training, as plain numbers."""
+        h1 = self.h1
+        rets_c = [t.ret for t in run(h1, st, er, self.base, 1.0, *CONFIRM).trades]
+        mc, tc = mean_t(rets_c)
+        dearer = mean_t([x.ret for x in run(h1, st, er, self.base, 1.2, *CONFIRM).trades])[0]
+        costly = mean_t([x.ret for x in run(h1, st, er, self.high, 1.0, *CONFIRM).trades])[0]
+        rets_f = [x.ret for x in run(self.m5, st, er, self.base, 1.0).trades]
+        mf, _ = mean_t(rets_f)
+        acct = run(h1, st, replace(self.account, **spec["rules"]), self.base, 1.0,
+                   CONFIRM[0], None)
+
+        # $1M in a year: the confirm and final trades replayed at the pace the
+        # day-trade limit allows, at the best bet size up to 50%.
         rets_all = rets_c + rets_f
-        days = sum(1 for d in self.h1.days if CONFIRM[0] <= d.date <= CONFIRM[1] and d.tradable)
-        per_day = len(rets_c) / max(days, 1)
+        per_day = len(rets_c) / max(self.confirm_days, 1)
         if self.account.pdt:
             per_day = min(per_day, self.account.pdt_limit / self.account.pdt_window_days)
         n = max(1, round(per_day * 252))
-        m, t = mean_t(rets_all)
-        low = m - 1.96 * statistics.stdev(rets_all) / math.sqrt(len(rets_all))
-        k = tb.kelly(rets_all)
-        bets = sorted({0.05, 0.10, 0.15, 0.25, 0.50} | ({min(k, 0.5)} if k else set()))
-        best = max((tb.project(rets_all, b, n, self.account.start, self.target,
-                               self.account.floor) for b in bets), key=lambda p: p.p_target)
-        info = (f"{len(rets_all)} trades {m:+.1%}/trade, {n} trades/yr, best bet "
-                f"{best.bet:.0%}: median {tb.money(best.median_end)}, "
-                f"{best.p_target:.0%} reach $1M")
-        if best.p_target < 0.5 or low <= 0:
-            return "$1M", info
-        return "KEPT", info
+        ma, _ = mean_t(rets_all)
+        sd = statistics.stdev(rets_all) if len(rets_all) > 1 else 0.0
+        low = ma - 1.96 * sd / math.sqrt(len(rets_all)) if rets_all else 0.0
+        p_1m, best_bet, median_end = 0.0, 0.0, 0.0
+        if ma > 0:
+            k = tb.kelly(rets_all)
+            bets = sorted({0.05, 0.10, 0.15, 0.25, 0.50} | ({min(k, 0.5)} if k else set()))
+            best = max((tb.project(rets_all, b, n, self.account.start, self.target,
+                                   self.account.floor) for b in bets),
+                       key=lambda pr: (pr.p_target, pr.median_end))
+            p_1m, best_bet, median_end = best.p_target, best.bet, best.median_end
+        return {
+            "train_n": len(train_rets), "train_avg": mean_t(train_rets)[0],
+            "conf_n": len(rets_c), "conf_avg": mc, "conf_t": tc,
+            "conf_win": sum(r > 0 for r in rets_c) / len(rets_c) if rets_c else 0.0,
+            "dearer_avg": dearer, "costly_avg": costly,
+            "final_n": len(rets_f), "final_avg": mf,
+            "acct_end": acct.end, "acct_trades": len(acct.trades),
+            "acct_drawdown": acct.max_drawdown,
+            "all_n": len(rets_all), "all_avg": ma, "all_low": low, "per_year": n,
+            "p_1m": p_1m, "best_bet": best_bet, "median_end": median_end,
+        }
+
+    def rank(self, spec: dict, p: dict) -> None:
+        """Leaderboard: the BOARD strategies with the best average trade on the
+        confirm data (at least MIN_TRADES trades there). Each is saved to
+        found/best/<id>.json so it can be backtested or traded with --spec."""
+        if p["conf_n"] < MIN_TRADES:
+            return
+        board = self.board
+        entry = {"spec": spec, "summary": describe(spec), "result": p}
+        board.append(entry)
+        board.sort(key=lambda e: e["result"]["conf_avg"], reverse=True)
+        dropped = board[BOARD:]
+        del board[BOARD:]
+        best_dir = os.path.join(self.dir, "best")
+        if any(e is entry for e in board):
+            with open(os.path.join(best_dir, f"{spec['id']}.json"), "w") as fh:
+                json.dump(entry, fh, indent=1)
+        for e in dropped:
+            path = os.path.join(best_dir, f"{e['spec']['id']}.json")
+            if os.path.exists(path):
+                os.remove(path)
 
     def keep(self, spec: dict, info: str) -> str:
         path = os.path.join(self.dir, "keepers", f"{spec['id']}.json")
@@ -186,7 +254,10 @@ class Search:
                 if max_count is not None and made >= max_count:
                     break
                 spec = random_spec(rnd, f"r{run_no}-{made + 1}")
+                top = self.board[0]["spec"]["id"] if self.board else None
                 stage, info = self.evaluate(spec)
+                if self.board and self.board[0]["spec"]["id"] != top:
+                    say("  NEW MOST PROFITABLE: " + self.board_line(self.board[0]))
                 made += 1
                 self.state["tested"] += 1
                 self.state["stages"][stage] += 1
@@ -214,9 +285,41 @@ class Search:
         kept = s["stages"]["KEPT"]
         parts = " | ".join(f"{STAGE_TEXT[k]} {s['stages'][k]:,}" for k in STAGES[:-1])
         speed = f" | {rate:.1f}/s" if rate is not None else ""
+        best = ("\n    most profitable so far: " + self.board_line(self.board[0])
+                if self.board else "")
         return (f"Tested {s['tested']:,} | trashed {s['tested'] - kept:,} | KEPT {kept}"
                 f"{speed}\n    {parts}\n    confirm bar now t >= "
-                f"{confirm_bar(s['confirm_tries'] + 1):.2f}")
+                f"{confirm_bar(s['confirm_tries'] + 1):.2f}{best}")
+
+    def board_line(self, e: dict) -> str:
+        r = e["result"]
+        return (f"{e['spec']['id']} {r['conf_avg']:+.1%}/trade on unseen data "
+                f"({r['conf_n']} trades, t {r['conf_t']:.1f})")
+
+    def board_report(self, top: int = 10) -> str:
+        if not self.board:
+            return "No strategy has passed training yet."
+        rows = [f"Most profitable strategies, by average trade on the unseen 2025-04 .. "
+                f"2026-09 data (top {min(top, len(self.board))} of {len(self.board)}):", ""]
+        for n, e in enumerate(self.board[:top], 1):
+            r = e["result"]
+            last = (f"{r['final_avg']:+.1%} ({r['final_n']})" if r["final_n"]
+                    else "no trades")
+            rows += [
+                f"#{n}  {e['spec']['id']}: {e['summary']}",
+                f"    training {r['train_avg']:+.1%}/trade ({r['train_n']}) | unseen "
+                f"{r['conf_avg']:+.1%} ({r['conf_n']}, {r['conf_win']:.0%} win, t "
+                f"{r['conf_t']:.1f}) | last 60 days {last}",
+                f"    options 20% dearer {r['dearer_avg']:+.1%} | high costs "
+                f"{r['costly_avg']:+.1%} | {tb.money(self.account.start)} from 2025-04 -> "
+                f"{tb.money(r['acct_end'])} ({r['acct_trades']} trades, max drawdown "
+                f"{r['acct_drawdown']:.0%}) | reach {tb.money(self.target)}: {r['p_1m']:.0%}",
+                f"    file: {os.path.relpath(os.path.join(self.dir, 'best', e['spec']['id'] + '.json'))}",
+                ""]
+        rows.append(f"To beat luck after {self.state['confirm_tries']:,} tries a strategy "
+                    f"needs t >= {confirm_bar(self.state['confirm_tries']):.2f} on the unseen "
+                    f"data.")
+        return "\n".join(rows)
 
 
 def main(argv=None) -> int:
@@ -226,6 +329,8 @@ def main(argv=None) -> int:
     ap.add_argument("--count", type=int, help="stop after this many strategies")
     ap.add_argument("--seed", type=int, help="repeatable run")
     ap.add_argument("--status", action="store_true", help="show counts and keepers")
+    ap.add_argument("--best", type=int, nargs="?", const=10, metavar="N",
+                    help="show the N most profitable strategies so far (default 10)")
     ap.add_argument("--account", type=float, default=Rules.start)
     ap.add_argument("--target", type=float, default=1_000_000)
     ap.add_argument("--no-pdt", action="store_true",
@@ -238,6 +343,9 @@ def main(argv=None) -> int:
             break
     account = Rules(start=o.account, pdt=not o.no_pdt)
     search = Search(account, o.target)
+    if o.best:
+        print(search.board_report(o.best))
+        return 0
     if o.status:
         print(search.status_line())
         for f in sorted(os.listdir(os.path.join(FOUND, "keepers"))):

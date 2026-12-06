@@ -93,6 +93,21 @@ Use `python search.py --status` for the counts so far, and `--minutes 30`
 to stop after a while. The counts are saved between runs, because step 2's
 bar depends on every strategy ever tried.
 
+### The most profitable so far
+
+```bash
+python search.py --best
+```
+
+Even when nothing is kept, every strategy that passes step 1 is put through
+all the other tests. The 20 with the best average trade on the step 2 data
+are kept on a leaderboard, each saved in `found/best/` so it works with
+`--spec` like a keeper. `--best 20` lists all 20.
+
+Being at the top of the leaderboard doesn't prove a strategy works. It was
+picked as the best of thousands on the step 2 data, so luck helped it get
+there. The "last 60 days" column is the only test it wasn't picked on.
+
 ## Schwab bot
 
 1. When Schwab approves your developer app, put its key and secret in a

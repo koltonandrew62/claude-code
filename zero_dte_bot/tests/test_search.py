@@ -99,6 +99,33 @@ class SearchBot(unittest.TestCase):
             self.assertEqual(sum(b.state["stages"].values()), 12)
             self.assertEqual(b.state["runs"], 2)
 
+    def test_leaderboard_keeps_the_most_profitable(self):
+        s = make_series(days=3)
+        rnd = random.Random(2)
+
+        def fake(avg, n=50):
+            return {"conf_avg": avg, "conf_n": n, "conf_t": 1.0, "conf_win": 0.5,
+                    "train_avg": 0.01, "train_n": 50, "final_avg": 0.0, "final_n": 0,
+                    "dearer_avg": 0.0, "costly_avg": 0.0, "acct_end": 1400.0,
+                    "acct_trades": 0, "acct_drawdown": 0.0, "p_1m": 0.0}
+
+        with tempfile.TemporaryDirectory() as d:
+            sb = search.Search(Rules(), state_dir=d, h1=s, m5=s)
+            avgs = [rnd.uniform(-0.4, 0.1) for _ in range(search.BOARD + 15)]
+            for n, avg in enumerate(avgs):
+                sb.rank(g.random_spec(rnd, f"s{n}"), fake(avg))
+            sb.rank(g.random_spec(rnd, "lucky"), fake(5.0, n=search.MIN_TRADES - 1))
+            got = [e["result"]["conf_avg"] for e in sb.board]
+            self.assertEqual(got, sorted(avgs, reverse=True)[:search.BOARD])
+            files = sorted(os.listdir(os.path.join(d, "best")))
+            self.assertEqual(files, sorted(e["spec"]["id"] + ".json" for e in sb.board))
+            st, _ = g.load_spec(os.path.join(d, "best", files[0]))   # loads with --spec
+            self.assertTrue(st.summary)
+            sb.save()
+            again = search.Search(Rules(), state_dir=d, h1=s, m5=s)
+            self.assertEqual(again.board, sb.board)
+            self.assertIn(sb.board[0]["spec"]["id"], again.board_report())
+
     def test_random_walk_market_never_produces_a_keeper(self):
         # A market with no pattern at all, covering the search's date ranges.
         rnd = random.Random(4)
