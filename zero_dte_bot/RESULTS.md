@@ -108,18 +108,39 @@ Option prices are modeled (Black-Scholes on VXN), not real quotes.
 No strategy made money in every edge test, so none has a proven edge.
 ```
 
-## Strategy search (search.py), 2026-12-05
+## Strategy search (search.py), 2026-12-06
 
-A 10-minute run tried 82,236 random strategies at 137 a second:
+A 25-minute run tried 203,246 random strategies at 135 a second:
 
 | Step | Trashed |
 |---|---|
-| 1. Lost money in training (2024-01 to 2025-03) | 82,061 |
-| 2. Failed confirmation on unseen data (2025-04 to 2026-09) | 175 |
+| 1. Lost money in training (2024-01 to 2025-03) | 202,793 |
+| 2. Failed confirmation on unseen data (2025-04 to 2026-09) | 453 |
 | 3-5. Final 60 days, $1,400 account, $1M in a year | 0 (none got this far) |
 | **Kept** | **0** |
 
-Almost every strategy lost money even on the data it could have been fitted
-to. Of the 175 that made money there, none held up on the later data. After
-this many tries, a strategy needs t >= 3.45 on the confirmation data to
-count as more than luck.
+None of the 453 strategies that made money in training made money on the
+unseen data. After that many tries, a strategy needs t >= 3.69 there to
+count as more than luck; the best had t -0.4.
+
+### Most profitable (search.py --best)
+
+`r1-129652`: buy an at-the-money put between 10:00 and 11:00 when an hourly
+bar closes down at least half its average range. Exit when EMA 9 crosses
+back above EMA 21, at -40%, or at +400%.
+
+| Test | Result |
+|---|---|
+| Training, 2024-01 to 2025-03 (tiny bets) | +3.7% a trade, 96 trades |
+| Unseen, 2025-04 to 2026-09 (tiny bets) | -3.1% a trade, 102 trades, 29% win |
+| Last 60 days, 5-minute bars (tiny bets) | +10.8% a trade, 53 trades |
+| $1,400 account from 2025-04 | Lost its first 7 trades, $990, then the floor stopped it |
+| $1,400 account, last 60 days | 8 trades (day-trade limit), $1,065, then the floor stopped it |
+| $1,000,000 in a year | 0% of simulated years |
+
+It wins about 3 trades in 10 and lives off rare big winners. The $1,400
+account gets about 3 trades a week under the day-trade limit and stops at
+the $950 floor after a few losses, so it usually runs out before a big
+winner comes. The +10.8% in the last 60 days comes after it lost money on
+the unseen data, and the runners-up range from -9.6% to +12.3% there: a
+market that suited morning puts, not proof of an edge.
