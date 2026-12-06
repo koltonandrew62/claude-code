@@ -154,7 +154,7 @@ function plan(G, opts, r) {
   { const density = G.leadStyle === 'motif' ? 0.42 : 1;
     for (let s = 0; s < 16; s++) if (s === 0 || r.chance(density)) motif.push({ s, deg: r.int(5), l: 1 + (r.chance(0.3) ? 1 : 0) }); }
   const motifB = motif.map(m => ({ ...m, deg: r.chance(0.35) ? r.int(5) : m.deg }));
-  const leadNote = (ch, deg, octUp) => { const pool = [...ch.top, ch.top[0] + 12, ch.top[1] + 12]; return snap(pool[deg % pool.length] + (octUp ? 12 : 0), key); };
+  const leadNote = (ch, deg, octUp) => { const pool = [...ch.top, ch.top[0] + 12, ch.top[1] + 12]; let n = snap(pool[deg % pool.length] + (octUp ? 12 : 0), key); while (n > 84) n -= 12; return n; };
 
   // Filter automation points [time, value]: chord LPF, bass HPF.
   const chordCut = [], bassHp = [];

@@ -1040,7 +1040,8 @@ def verify():
             tp = 20 * np.log10(D.true_peak(d).max() + 1e-12)
             if tp > TP_MAX + 1e-3:
                 problems.append(f"{c['file']}: true peak {tp:.2f}")
-            lufs.append(loudness(d, gated=c['type'] == 'oneshot') + c['gain'] - TRIM[c['col']])
+            # effective level after the pad applies `gain`, relative to the column's intended mix level
+            lufs.append(loudness(d, gated=c['type'] == 'oneshot') + c['gain'] - TRIM[c['col']] - TARGET[c['col']])
             if c['type'] == 'loop':
                 exp = int(round(c['bars'] * 4 * spb))
                 if d.shape[1] != exp:

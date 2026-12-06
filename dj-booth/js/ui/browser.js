@@ -306,8 +306,10 @@ export function mountBrowser(root, library, engine) {
   const playlistBtn = button({ label: 'Import playlist', cls: 'cl-btn cl-playlist', title: 'Import M3U, M3U8, PLS or a rekordbox collection XML', onPress: () => playlistInput.click() });
   const makeBtn = button({ label: 'Make tracks', cls: 'cl-btn cl-make', title: 'Generate original tracks, free to play anywhere', onPress: () => makeTracksDialog() });
   const getBtn = button({ label: 'Get music', cls: 'cl-btn cl-get', title: 'Where to get music legally', onPress: () => getMusicDialog() });
+  const openSpotify = () => import('./spotifyimport.js').then(m => m.openSpotifyImport(library), err => { console.warn('[browser] spotify import unavailable', err); toast('Spotify playlist import isn\'t available in this build.', 'warn'); });
+  const spotifyBtn = button({ label: 'Spotify playlist', cls: 'cl-btn cl-spotify', title: 'Import a Spotify playlist\'s track list (CSV export or pasted list) and find the songs you own', onPress: () => openSpotify() });
   const moreBtn = button({ label: '⋯', cls: 'cl-btn cl-more', title: 'More collection tools', aria: 'More collection tools', onPress: () => { const r = moreBtn.el.getBoundingClientRect(); moreMenu(r.left, r.bottom + 2); } });
-  const actions = h('div', { class: 'cl-actions' }, folderBtn.el, playlistBtn.el, makeBtn.el, getBtn.el, moreBtn.el, folderInput, playlistInput);
+  const actions = h('div', { class: 'cl-actions' }, folderBtn.el, playlistBtn.el, spotifyBtn.el, makeBtn.el, getBtn.el, moreBtn.el, folderInput, playlistInput);
   const applySearch = debounce(() => { query = search.value.trim(); dataDirty = true; scroller.scrollTop = 0; }, 90);
   search.addEventListener('input', applySearch);
   search.addEventListener('keydown', e => {
@@ -926,6 +928,8 @@ export function mountBrowser(root, library, engine) {
         link('Pixabay Music', 'https://pixabay.com/music/', 'royalty-free'),
         link('YouTube Audio Library', 'https://www.youtube.com/audiolibrary', 'free for creators (needs a YouTube account)')),
       h('h4', null, 'Why can\'t I load songs from Spotify, Apple Music or YouTube?'),
+      h('p', { class: 'cl-spotify-note' }, 'Spotify songs only play inside apps Spotify licenses, and this page can\'t reach Spotify, so they can\'t be loaded here. ',
+        'Export a playlist as a CSV (e.g. with the free Exportify site) and use ', h('a', { href: '#', class: 'cl-spotify-link', onclick: e => { e.preventDefault(); openSpotify(); } }, 'Import Spotify playlist'), ' to find the songs you own and get store links for the rest.'),
       h('p', null, 'Streaming apps rent you access to songs inside their own apps; the files are encrypted and the terms don\'t allow DJ software to use them. Ripping them breaks those terms and copyright, so Afterhours doesn\'t do it. Buying a track as a file costs about the price of a coffee and it\'s yours to play forever.'),
       h('h4', null, 'Got the files? Bring them in'),
       h('ul', { class: 'cl-steps' },
