@@ -84,3 +84,23 @@
 .cl-dupe-row.is-removed { opacity: .4; text-decoration: line-through; }
 .cl-keep { color: var(--green, var(--accent)); font-size: var(--fs-xs, 11px); text-transform: uppercase; letter-spacing: .06em; }
 .cl-dupe-remove.ctl-btn { padding: 2px 8px; font-size: var(--fs-xs, 11px); }
+
+/* ---------------- Spotify playlist import (track list only) */
+.cl-sp { display: flex; flex-direction: column; gap: 10px; }
+.cl-tabs { display: flex; gap: 4px; }
+.cl-tab.ctl-btn { flex: 1; }
+.cl-tab.ctl-btn.is-on { background: var(--accent); color: #0b0c0e; border-color: transparent; }
+.cl-sp-pane { display: flex; flex-direction: column; gap: 8px; }
+.cl-sp-pane[hidden], .cl-sp-err[hidden] { display: none; }
+.cl-sp-pane p { margin: 0; }
+.cl-sp-text { min-height: 120px; font-family: var(--font-ui); }
+.cl-sp-err { margin: 0; font-size: var(--fs-sm); }
+.cl-sp-misshead { display: flex; align-items: center; gap: 6px; margin: 4px 0 6px; color: var(--text-0); font-size: var(--fs-sm); }
+.cl-sp-misshead .br-spacer { flex: 1; }
+.cl-sp-missing { margin: 0; padding: 0; list-style: none; max-height: 320px; overflow: auto; border-top: 1px solid var(--line); }
+.cl-sp-missing li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+.cl-sp-missing .cl-path { flex: 1 1 200px; white-space: normal; }
+.cl-sp-links { display: flex; flex-wrap: wrap; gap: 4px; }
+.cl-sp-links a { padding: 2px 6px; border: 1px solid var(--line-2); border-radius: var(--radius, 4px); color: var(--accent); text-decoration: none; font-size: var(--fs-xs, 11px); }
+.cl-sp-links a:hover, .cl-sp-links a:focus-visible { border-color: var(--accent); }
+.cl-sp-copytext { width: 100%; }

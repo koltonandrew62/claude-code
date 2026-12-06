@@ -17,6 +17,7 @@ import { settings } from '../core/store.js';
 import { parseKey } from '../analysis/library.js';
 import { setLibrary } from './overlays.js';
 import { entriesFromDataTransfer, PLAYLIST_EXT } from '../analysis/importer.js';
+import { parseSpotifyCsv, parsePastedList, storeLinks } from '../analysis/spotify.js';
 import { desktopFs, fsPermission, watchedFolder, setWatchedFolder, scanMusicFolder } from '../core/desktop.js';
 
 export const TRACK_MIME = 'application/x-afterhours-track';
@@ -303,10 +304,16 @@ export function mountBrowser(root, library, engine) {
   const playlistInput = h('input', { type: 'file', multiple: true, hidden: true, accept: '.m3u,.m3u8,.pls,.xml,audio/x-mpegurl,audio/x-scpls,text/xml,application/xml' });
   playlistInput.addEventListener('change', () => { const f = [...playlistInput.files]; playlistInput.value = ''; if (f.length) importPlaylists(f); });
   const folderBtn = button({ label: 'Add folder', cls: 'cl-btn cl-folder', title: 'Import a whole folder (and its sub-folders). Duplicates are skipped.', onPress: () => folderInput.click() });
-  const playlistBtn = button({ label: 'Import playlist', cls: 'cl-btn cl-playlist', title: 'Import M3U, M3U8, PLS or a rekordbox collection XML', onPress: () => playlistInput.click() });
+  const playlistBtn = button({ label: 'Import playlist', cls: 'cl-btn cl-playlist', title: 'Import a playlist: Spotify (CSV export or a pasted list), M3U, PLS or rekordbox XML',
+    onPress: () => { const r = playlistBtn.el.getBoundingClientRect(); showMenu([
+      { label: 'Spotify playlist (CSV export or pasted list)…', action: () => spotifyDialog() },
+      { label: 'M3U, PLS or rekordbox XML file…', action: () => playlistInput.click() },
+    ], r.left, r.bottom + 2); } });
   const makeBtn = button({ label: 'Make tracks', cls: 'cl-btn cl-make', title: 'Generate original tracks, free to play anywhere', onPress: () => makeTracksDialog() });
   const getBtn = button({ label: 'Get music', cls: 'cl-btn cl-get', title: 'Where to get music legally', onPress: () => getMusicDialog() });
   const moreBtn = button({ label: '⋯', cls: 'cl-btn cl-more', title: 'More collection tools', aria: 'More collection tools', onPress: () => { const r = moreBtn.el.getBoundingClientRect(); moreMenu(r.left, r.bottom + 2); } });
+  folderBtn.el.dataset.tier = 'starter';
+  for (const b of [playlistBtn, makeBtn, getBtn, moreBtn]) b.el.dataset.tier = 'noob';
   const actions = h('div', { class: 'cl-actions' }, folderBtn.el, playlistBtn.el, makeBtn.el, getBtn.el, moreBtn.el, folderInput, playlistInput);
   const applySearch = debounce(() => { query = search.value.trim(); dataDirty = true; scroller.scrollTop = 0; }, 90);
   search.addEventListener('input', applySearch);
@@ -927,6 +934,8 @@ export function mountBrowser(root, library, engine) {
         link('YouTube Audio Library', 'https://www.youtube.com/audiolibrary', 'free for creators (needs a YouTube account)')),
       h('h4', null, 'Why can\'t I load songs from Spotify, Apple Music or YouTube?'),
       h('p', null, 'Streaming apps rent you access to songs inside their own apps; the files are encrypted and the terms don\'t allow DJ software to use them. Ripping them breaks those terms and copyright, so Afterhours doesn\'t do it. Buying a track as a file costs about the price of a coffee and it\'s yours to play forever.'),
+      h('h4', null, 'Spotify playlists'),
+      h('p', null, 'Spotify songs only play inside apps Spotify licenses, so their audio can\'t be loaded here. You can still bring the playlist: export it as a CSV with a free tool such as Exportify (or copy the "Artist - Title" list), then use Import playlist → Spotify to see which songs you already own and where to buy the rest.'),
       h('h4', null, 'Got the files? Bring them in'),
       h('ul', { class: 'cl-steps' },
         h('li', null, 'Drag a whole folder (or a few files) onto the library, or press ', h('strong', null, 'Add folder'), '. Sub-folders are included and duplicates are skipped automatically.'),
@@ -1030,6 +1039,80 @@ export function mountBrowser(root, library, engine) {
     genreSel.focus();
   }
 
+
+  // ---------------- Spotify playlist (track LIST only: CSV export or pasted "Artist - Title" lines)
+  const TIERS = ['noob', 'starter', 'pro', 'best'];
+  const tierAtLeast = t => TIERS.indexOf(document.getElementById('app')?.dataset.skill || 'pro') >= TIERS.indexOf(t);
+  function spotifyDialog() {
+    let mode = 'csv', file = null;
+    const nameIn = h('input', { type: 'text', class: 'br-input cl-sp-name', placeholder: 'Playlist name (used for the crate)', maxlength: 100, spellcheck: 'false' });
+    const csvIn = h('input', { type: 'file', hidden: true, accept: '.csv,.tsv,.txt,text/csv' });
+    const fileLabel = h('span', { class: 'cl-hint cl-sp-file' }, 'No file chosen');
+    const pick = h('button', { type: 'button', class: 'ctl-btn cl-sp-pick' }, 'Choose CSV…');
+    pick.addEventListener('click', () => csvIn.click());
+    csvIn.addEventListener('change', () => { file = csvIn.files[0] || null; setText(fileLabel, file ? file.name : 'No file chosen'); if (file && !nameIn.value) nameIn.value = file.name.replace(/\.[a-z]{2,4}$/i, '').replace(/[_]+/g, ' ').slice(0, 100); });
+    const area = h('textarea', { class: 'br-input cl-sp-text', rows: 8, spellcheck: 'false', placeholder: 'One song per line, e.g.\nFISHER - Losing It\nCamelPhat - Cola' });
+    const csvPane = h('div', { class: 'cl-sp-pane' }, h('p', { class: 'cl-hint' }, 'Export the playlist from Spotify as a CSV with a free tool such as Exportify, then choose the file here. Afterhours reads the song list only.'), h('span', { class: 'cl-inline' }, pick, fileLabel), csvIn);
+    const textPane = h('div', { class: 'cl-sp-pane', hidden: true }, h('p', { class: 'cl-hint' }, 'Paste the songs, one "Artist - Title" per line. Spotify links (open.spotify.com) can\'t be read here; export the playlist instead.'), area);
+    const tab = (id, label) => h('button', { type: 'button', role: 'tab', class: `ctl-btn cl-tab${id === mode ? ' is-on' : ''}`, dataset: { tab: id }, 'aria-selected': String(id === mode) }, label);
+    const tabs = h('div', { class: 'cl-tabs', role: 'tablist' }, tab('csv', 'CSV file'), tab('text', 'Paste list'));
+    tabs.addEventListener('click', e => {
+      const b = e.target.closest('[data-tab]'); if (!b) return;
+      mode = b.dataset.tab;
+      tabs.querySelectorAll('[data-tab]').forEach(x => { setClass(x, 'is-on', x === b); x.setAttribute('aria-selected', String(x === b)); });
+      csvPane.hidden = mode !== 'csv'; textPane.hidden = mode !== 'text';
+      (mode === 'csv' ? pick : area).focus();
+    });
+    const err = h('p', { class: 'cl-report-err cl-sp-err', role: 'alert', hidden: true });
+    const body = h('div', { class: 'cl-sp' }, tabs, csvPane, textPane, h('label', { class: 'cl-field' }, h('span', { class: 'cl-label' }, 'Playlist name'), nameIn), err);
+    let result = null;
+    return dialog({ title: 'Import Spotify playlist', okLabel: 'Find my tracks', body, onOk: async () => {
+      err.hidden = true;
+      const fail = m => { setText(err, m); err.hidden = false; return false; };
+      let parsed;
+      try {
+        if (mode === 'csv') {
+          if (!file) return fail('Choose the CSV file first (or switch to Paste list).');
+          if (file.size > 20e6) return fail('That file is too large for a playlist export.');
+          parsed = parseSpotifyCsv(await file.text(), nameIn.value.trim() || 'Spotify playlist');
+        } else {
+          const t = parsePastedList(area.value);
+          if (!t.entries.length) return fail(t.links ? 'Those are Spotify links. The page can\'t open Spotify, so export the playlist as a CSV (e.g. with Exportify) and use the CSV file tab, or paste "Artist - Title" lines.' : 'Paste at least one "Artist - Title" line.');
+          parsed = { name: 'Spotify playlist', entries: t.entries, links: t.links };
+        }
+      } catch (e2) { return fail(String(e2?.message || e2)); }
+      if (!parsed.entries.length) return fail('No songs found in that file.');
+      const name = nameIn.value.trim() || parsed.name;
+      result = await library.importTrackList({ name, entries: parsed.entries });
+      result.skippedLinks = parsed.links || 0;
+    } }).then(ok => { if (ok && result) spotifyReport(result); });
+  }
+
+  function spotifyReport(r) {
+    const crate = r.crateId ? library.crates().find(c => c.id === r.crateId) : null;
+    const lineOf = e => [e.artist, e.title].filter(Boolean).join(' - ');
+    const body = h('div', { class: 'cl-report cl-sp-report' },
+      h('p', null, `${r.matched.length} of ${r.total} songs are already in your library${crate ? `; they're in the crate "${crate.name}".` : '.'}`),
+      r.skippedLinks ? h('p', { class: 'cl-hint' }, `${r.skippedLinks} Spotify link${r.skippedLinks === 1 ? ' was' : 's were'} skipped: links can't be read here, only an exported list.`) : null);
+    if (r.missing.length) {
+      const copy = h('button', { type: 'button', class: 'ctl-btn cl-sp-copy' }, 'Copy list');
+      const text = r.missing.map(lineOf).join('\n');
+      copy.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(text); setText(copy, 'Copied'); }
+        catch (e) {   // clipboard blocked: show the text selected so Ctrl/Cmd+C works
+          const ta = h('textarea', { class: 'br-input cl-sp-copytext', rows: 6, readonly: true });
+          ta.value = text; copy.replaceWith(ta); ta.select();
+        }
+      });
+      body.append(h('div', { class: 'cl-sp-misshead' }, h('strong', null, `Missing (${r.missing.length})`), h('span', { class: 'cl-hint' }, ' — buy or download them from a legal store, then add the files'), h('span', { class: 'br-spacer' }), copy),
+        h('ul', { class: 'cl-sp-missing' }, r.missing.slice(0, 500).map(e => h('li', null,
+          h('span', { class: 'cl-path' }, lineOf(e)),
+          h('span', { class: 'cl-sp-links' }, storeLinks(e).map(([n, url]) => h('a', { href: url, target: '_blank', rel: 'noopener noreferrer', title: `Search ${n} for ${lineOf(e)}` }, n)))))));
+    } else body.append(h('p', null, 'You have every song in this playlist.'));
+    if (crate) { invalidateSmart(); setView(`crate:${crate.id}`); }
+    return infoDialog('Spotify playlist', body, 'cl-sp-dlg');
+  }
+
   // ---------------- duplicates
   async function duplicatesDialog() {
     const groups = await library.findDuplicates();
@@ -1091,9 +1174,10 @@ export function mountBrowser(root, library, engine) {
 
   function moreMenu(x, y) {
     showMenu([
+      { label: 'Import Spotify playlist…', action: () => spotifyDialog() },
       { label: 'Import playlist (M3U, PLS, rekordbox XML)…', action: () => playlistInput.click() },
-      { label: 'Find duplicates…', action: () => duplicatesDialog() },
-      ...(desktopReady ? [{ label: 'Watch my Music folder…', action: () => watchFolderDialog() }] : []),
+      ...(tierAtLeast('pro') ? [{ label: 'Find duplicates…', action: () => duplicatesDialog() }] : []),
+      ...(desktopReady && tierAtLeast('pro') ? [{ label: 'Watch my Music folder…', action: () => watchFolderDialog() }] : []),
       '-',
       { label: 'Get music (legal sources)…', action: () => getMusicDialog() },
     ], x, y);
@@ -1151,6 +1235,7 @@ export function mountBrowser(root, library, engine) {
     importFolder, importPlaylists,
     openGetMusic: () => getMusicDialog(),
     openMakeTracks: () => makeTracksDialog(),
+    openSpotifyImport: () => spotifyDialog(),
     destroy() {
       destroyed = true;
       offFrame(); offs.forEach(f => f());
