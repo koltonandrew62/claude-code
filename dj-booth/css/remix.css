@@ -1,1 +1,47 @@
-/* remix styles (see CONTRACT2.md for the owner). */
+/* Remix rack (js/ui/deckfx.js), owner REMIX. Inherits the app look through tokens.css. */
+.remix-rack {
+  --rx-color: var(--accent);
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 5px 6px; margin-top: 4px;
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+  min-width: 0; font-family: var(--font-ui);
+}
+.remix-rack .rx-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.remix-rack .rx-fx { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+.remix-rack .rx-cell {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0;
+  padding: 2px 1px 3px; border-radius: calc(var(--radius) - 2px);
+  background: var(--bg-0); border: 1px solid transparent;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.remix-rack .rx-cell.is-active { border-color: var(--rx-color); box-shadow: 0 0 6px -2px var(--rx-color); }
+.remix-rack .rx-cell.is-off .ctl-knob { opacity: .45; }
+.remix-rack .rx-cell .ctl-knob { --knob-size: 26px; }
+.remix-rack .ctl-label { font-size: var(--fs-xs); letter-spacing: .04em; color: var(--text-2); white-space: nowrap; }
+.remix-rack .rx-on {
+  font-size: 9px; line-height: 1; padding: 2px 0; min-height: 0; width: 100%; max-width: 40px;
+  letter-spacing: .06em;
+}
+.remix-rack .rx-stems { flex-wrap: wrap; row-gap: 4px; }
+.remix-rack .rx-tag {
+  font-size: var(--fs-xs); color: var(--text-3); letter-spacing: .08em; white-space: nowrap;
+  writing-mode: horizontal-tb; cursor: help; padding-right: 2px;
+}
+.remix-rack.stems-on .rx-tag { color: var(--rx-color); }
+.remix-rack .rx-stem { --knob-size: 24px; }
+.remix-rack .rx-mode, .remix-rack .rx-slicer { flex: 0 1 auto; min-width: 0; }
+.remix-rack .rx-mode button, .remix-rack .rx-slicer button { font-size: 9px; padding: 3px 5px; letter-spacing: .04em; }
+.remix-rack .rx-tape { font-size: 9px; padding: 4px 7px; letter-spacing: .06em; margin-left: auto; }
+.remix-rack.is-slicing .rx-slicer { box-shadow: 0 0 0 1px var(--rx-color); border-radius: var(--radius); }
+/* narrow deck panels (< ~480 px): FX in two rows of four */
+.remix-rack { container-type: inline-size; container-name: rxrack; }
+@container rxrack (max-width: 470px) {
+  .remix-rack .rx-fx { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .remix-rack .rx-tag { display: none; }
+}
+.remix-rack .rx-slices { display: none; gap: 3px; }
+.remix-rack.is-slicing .rx-slices { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.remix-rack .rx-slice { font-size: var(--fs-xs); padding: 5px 0; min-width: 0; }
+.remix-rack .rx-slice.is-playing { background: var(--rx-color); color: var(--bg-0); }

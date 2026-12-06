@@ -1,7 +1,7 @@
 // Four-channel DJ mixer: trim, 3-band EQ / isolator, colour-FX and beat-FX insert
 // points, channel faders, crossfader, master limiter, headphone cue.
 //
-// Channel:  input → trim → EQ (eq | isolator, crossfaded) → colorIn … colorOut
+// Channel:  input → trim → fxIn … fxOut (deck remix FX) → EQ (eq | isolator, crossfaded) → colorIn … colorOut
 //           → fader → crossfader → beatIn … beatOut → master bus
 //           colorOut → cue send → cue bus,   colorOut → pre-fader level meters
 // Master:   master bus → masterIn … masterOut → master level → limiter|bypass → output
@@ -99,6 +99,9 @@ class Channel {
     this._eq = { low: 0, mid: 0, high: 0 };
 
     this.input = ctx.createGain();           // trim
+    // Per-deck remix FX insert (js/fx/deckfx.js rewires fxIn → … → fxOut); straight through by default.
+    this.fxIn = ctx.createGain(); this.fxOut = ctx.createGain();
+    this.input.connect(this.fxIn); this.fxIn.connect(this.fxOut);
     this.colorIn = ctx.createGain(); this.colorOut = ctx.createGain();
     this.fader = ctx.createGain(); this.xf = ctx.createGain();
     this.beatIn = ctx.createGain(); this.beatOut = ctx.createGain();
@@ -127,7 +130,7 @@ class Channel {
       high: biquad(ctx, 'highshelf', EQ_FREQ.high, null, 0),
     };
     this.eqOut = ctx.createGain();
-    chain(this.input, this.eqNodes.low, this.eqNodes.mid, this.eqNodes.high, this.eqOut, this.colorIn);
+    chain(this.fxOut, this.eqNodes.low, this.eqNodes.mid, this.eqNodes.high, this.eqOut, this.colorIn);
 
     // Isolator: 3-way Linkwitz-Riley (LR4) split, flat when summed. The low band gets the
     // matching all-pass of the upper crossover so all three bands stay phase-aligned.
@@ -136,8 +139,8 @@ class Channel {
     const upHp = lr4('highpass', XOVER_LOW), midLp = lr4('lowpass', XOVER_HIGH), hiHp = lr4('highpass', XOVER_HIGH);
     this.isoGains = { low: ctx.createGain(), mid: ctx.createGain(), high: ctx.createGain() };
     this.isoOut = ctx.createGain();
-    chain(this.input, ...lowLp, lowAp, this.isoGains.low, this.isoOut);
-    chain(this.input, ...upHp);
+    chain(this.fxOut, ...lowLp, lowAp, this.isoGains.low, this.isoOut);
+    chain(this.fxOut, ...upHp);
     chain(upHp[1], ...midLp, this.isoGains.mid, this.isoOut);
     chain(upHp[1], ...hiHp, this.isoGains.high, this.isoOut);
     this.isoOut.connect(this.colorIn);
@@ -146,7 +149,7 @@ class Channel {
 
   /** Throw away the EQ / isolator filters (their state may hold NaN) and build fresh ones. */
   rebuildEq() {
-    try { this.input.disconnect(); } catch (e) { /* none */ }
+    try { this.fxOut.disconnect(); } catch (e) { /* none */ }
     for (const n of this._eqAll) { try { n.disconnect(); } catch (e) { /* none */ } }
     this._buildEq();
     for (const b of BANDS) this.setEq(b, this._eq[b]);

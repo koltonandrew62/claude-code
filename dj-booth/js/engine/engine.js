@@ -3,7 +3,7 @@
 // for beat sync.
 //
 //   decks[i].output → mixer.channels[i] → masterBus ┐
-//   inputs.sampler ───────────────────────────────→ masterBus → mixer master → speakers / recorder
+//   inputs.sampler / inputs.pads ───────────────────────────────→ masterBus → mixer master → speakers / recorder
 //   inputs.studio  ───────────────────────────────→ masterBus (+ cue bus when studio cue is on)
 
 import { Deck } from './deck.js';
@@ -38,9 +38,10 @@ class Engine {
     this.ctx = ctx;
     this.testHooks = !!opts.testHooks;
     this.masterBus = ctx.createGain();
-    this.inputs = { sampler: ctx.createGain(), studio: ctx.createGain() };
+    this.inputs = { sampler: ctx.createGain(), studio: ctx.createGain(), pads: ctx.createGain() };
     this.mixer = new Mixer(ctx, this.masterBus);
     this.inputs.sampler.connect(this.masterBus);
+    this.inputs.pads.connect(this.masterBus);       // EDM pad (js/edmpad), pre master beat FX like the sampler
     this.inputs.studio.connect(this.masterBus);
     this.inputs.studio.connect(this.mixer.studioCue);
     this._master = null;

@@ -8,7 +8,7 @@
 
 import { bus, toast } from './core/bus.js';
 import { settings } from './core/store.js';
-import { registry } from './core/controls.js';
+import { registry, button } from './core/controls.js';
 import { startMidi } from './core/midi.js';
 import { clamp, h } from './core/util.js';
 import { createEngine } from './engine/engine.js';
@@ -17,6 +17,8 @@ import { mountOverlays } from './ui/overlays.js';
 import { mountTopbar } from './ui/topbar.js';
 import { mountDeck } from './ui/deck.js';
 import { mountWaves } from './ui/waveform.js';
+import { initTiers, currentTier, effectiveDeckCount, tierPicked, showTierPicker, offerTutorial, setTier, TIERS } from './ui/tiers.js';
+import { createAutoMix, mountAutoMixButton } from './ui/automix.js';
 
 const app = document.getElementById('app');
 const $id = id => document.getElementById(id);
@@ -59,6 +61,9 @@ const ctx = {
   engine: null, library: null, colorFx: null, beatFx: null, sampler: null,
   browser: null, studio: null, decks: [], waves: null, overlays: null,
   focused: 0,
+  automix: null, deckFx: null, deckFxUi: [], edmpad: null, keybinds: null,
+  /** startTutorial(name 'noob'|'starter'|'pro'|'best'|'edmpad'|'studio') — set once js/ui/tutorial.js loads. */
+  startTutorial: null, setTier,
 };
 // Read-only handle for diagnostics and the end-to-end tests (not used by the app itself).
 try { Object.defineProperty(window, '__afterhours', { value: ctx, configurable: true }); } catch (e) { /* frozen window */ }
@@ -66,6 +71,7 @@ try { Object.defineProperty(window, '__afterhours', { value: ctx, configurable: 
 async function boot() {
   bootDone = armBootWatchdog(15000);
   setDiagnosticsSource(() => ctx);
+  initTiers(app, onTierChange);   // before any panel mounts, so they lay out for the right tier
   ctx.overlays = mountOverlays($id('overlays'));
   applyLayout();
 
@@ -93,8 +99,13 @@ async function boot() {
   if (samplerMod) ctx.sampler = await step('Sampler', () => samplerMod.createSampler(engine));
   const library = ctx.library;
 
+  // AutoMix (decks 1 + 2). Its topbar control shows from Starter up; Noob gets a big one in the mixer.
+  if (library) ctx.automix = await step('AutoMix', () => createAutoMix({ engine, library, loadTrack, pool: automixPool }));
+  const amTop = ctx.automix ? await step('AutoMix button', () => mountAutoMixButton(ctx.automix)) : null;
+  if (amTop) amTop.el.dataset.tier = 'starter';
+
   // Panels. Ours first (static imports), then the dynamically loaded ones.
-  await step('Top bar', () => mountTopbar($id('topbar'), engine, ctx.overlays, { midiLearn, keymap: KEYMAP }));
+  await step('Top bar', () => mountTopbar($id('topbar'), engine, ctx.overlays, { midiLearn, keymap: KEYMAP, automixButton: amTop }));
   ctx.waves = await step('Waveforms', () => mountWaves($id('waves'), engine));
   ctx.decks = await Promise.all(engine.decks.map((d, i) => step(`Deck ${i + 1}`, () =>
     mountDeck($id(`deck-${i}`), d, engine, library, { sampler: ctx.sampler, onFocus: focusDeck }))));
@@ -108,6 +119,11 @@ async function boot() {
     load('./studio/studio.js', 'Studio'),
   ]);
   if (mixerMod) await step('Mixer', () => mixerMod.mountMixer($id('mixer'), engine, ctx.colorFx));
+  if (ctx.automix) await step('AutoMix (Noob)', () => {
+    const big = mountAutoMixButton(ctx.automix, { big: true, id: 'app.automix.big' });
+    const dock = h('div', { class: 'am-dock only-noob' }, big.el), xfRow = $id('mixer').querySelector('.mx-xfrow');
+    if (xfRow) xfRow.before(dock); else $id('mixer').append(dock);   // just above the crossfader
+  });
   if (fxMod && ctx.beatFx) await step('Beat FX panel', () => fxMod.mountFxPanel($id('beatfx'), ctx.beatFx, engine));
   if (sampPanelMod && ctx.sampler) await step('Sampler panel', () => sampPanelMod.mountSampler($id('sampler'), ctx.sampler));
   if (browserMod && library) ctx.browser = await step('Library browser', () => browserMod.mountBrowser($id('browser'), library, engine));
@@ -115,18 +131,144 @@ async function boot() {
   if (!library) $id('browser').append(h('div', { class: 'panel-missing' }, 'The music library is unavailable in this browser.'));
 
   wireEvents();
-  setView(settings.get('view') === 'studio' ? 'studio' : 'mix');
+  await step('Keyboard shortcuts', installCustomKeybinds);
+  await step('Tutorials', loadTutorials);
+  setView(settings.get('view'));
   applyDeckCount();
+  if (currentTier() === 'best') ensureDeckFx();
   startMidi();
   ctx.overlays.firstRunHint();
   settings.on('showTips', v => { if (v) ctx.overlays.firstRunHint(); }); // turned back on in Settings
   bootDone();
+  firstRunPicker().catch(e => console.error('[tiers] picker', e));
   if (SAFE) toast('Safe mode: your last session and MIDI mappings were not loaded. Remove #safe from the address to leave it.', 'warn');
 
   if (library) await step('Loading tracks', () => restoreDecks(library));
   // Only after the restore, so a half-restored state never overwrites it. In safe mode the saved
   // session is kept until something is loaded.
   if (SAFE) bus.once('deck:loaded', () => startSessionSnapshots(() => ctx)); else startSessionSnapshots(() => ctx);
+  // In the background, so the pad and remix ids exist for keybinds / MIDI in every tier (the remix rack
+  // only shows in Best; its effects at 0 are bypassed).
+  ensureDeckFx();
+  ensurePads();
+}
+
+// ------------------------------------------------------------------ guarded optional modules (other teams' files)
+
+/** Import a module and check it has the named function exports; null (logged + toast) if not. */
+async function loadChecked(path, what, names) {
+  const mod = await load(path, what);
+  if (!mod) return null;
+  const missing = names.filter(n => typeof mod[n] !== 'function');
+  if (missing.length) {
+    console.error(`[boot] ${what} (${path}) is missing ${missing.join(', ')}`);
+    toast(`${what} is not available yet. The rest of Afterhours still works.`, 'warn');
+    return null;
+  }
+  return mod;
+}
+
+async function installCustomKeybinds() {
+  const mod = await loadChecked('./ui/keybinds.js', 'Custom keyboard shortcuts', ['installKeybinds']);
+  if (mod) ctx.keybinds = mod.installKeybinds({ registry, settings, engine: ctx.engine, library: ctx.library }) || true;
+}
+
+async function loadTutorials() {
+  const mod = await loadChecked('./ui/tutorial.js', 'Tutorials', ['startTutorial']);
+  if (!mod) return;
+  ctx.startTutorial = (name, opts) => {
+    try { return mod.startTutorial(name, { engine: ctx.engine, library: ctx.library, ...opts }); } catch (e) {
+      console.error('[tutorial] start failed', e); toast(`The tutorial could not start: ${e?.message || e}`, 'error'); return null;
+    }
+  };
+  if (typeof mod.listTutorials === 'function') ctx.listTutorials = mod.listTutorials;
+}
+
+let padsPromise = null;
+/** Mount the EDM pad into #pads once (guarded). */
+function ensurePads() {
+  if (!padsPromise) padsPromise = (async () => {
+    const mod = await loadChecked('./edmpad/edmpad.js', 'EDM pad', ['mountEdmPad']);
+    if (!mod) { $id('pads').replaceChildren(h('div', { class: 'panel-missing' }, 'The EDM pad is not available right now.')); return null; }
+    ctx.edmpad = await step('EDM pad', () => mod.mountEdmPad($id('pads'), ctx.engine, { library: ctx.library, sampler: ctx.sampler }));
+    if (ctx.edmpad && app.dataset.view === 'pads') { try { ctx.edmpad.show?.(); } catch (e) { console.error('[pads] show', e); } }
+    return ctx.edmpad;
+  })();
+  return padsPromise;
+}
+
+let deckFxPromise = null;
+/** Create the per-deck remix FX once and mount a rack into each deck (guarded). Visible in Best only. */
+function ensureDeckFx() {
+  if (!deckFxPromise) deckFxPromise = (async () => {
+    const [eng, ui] = await Promise.all([
+      loadChecked('./fx/deckfx.js', 'Remix FX', ['createDeckFx']),
+      loadChecked('./ui/deckfx.js', 'Remix rack', ['mountDeckFx']),
+    ]);
+    if (!eng || !ui) return null;
+    const fx = await step('Remix FX', () => eng.createDeckFx(ctx.engine));
+    if (!fx) return null;
+    ctx.deckFx = fx;
+    ctx.engine.decks.forEach((d, i) => {
+      const deckEl = $id(`deck-${i}`);
+      // The rack pops over the lower part of the deck (there is no room for it inline at 900 px tall);
+      // a REMIX tab in the deck header opens and closes it.
+      const slot = h('div', { class: 'deck-remix', dataset: { tier: 'best' }, role: 'region', 'aria-label': `Deck ${i + 1} remix rack` });
+      const tab = button({ id: `deck${i + 1}.remix`, cls: 'rx-tab', label: 'Remix', mode: 'toggle', title: `Deck ${i + 1} remix rack: reverb, echo, quick stems, slicer`,
+        onToggle: on => deckEl.classList.toggle('rx-open', on) });
+      tab.el.dataset.tier = 'best';
+      const flags = deckEl.querySelector('.d-head .d-flags');
+      if (flags) flags.after(tab.el); else deckEl.prepend(tab.el);
+      deckEl.append(slot);
+      ctx.deckFxUi[i] = (() => {
+        try { return ui.mountDeckFx(slot, fx, i, ctx.engine); } catch (e) {
+          console.error(`[remix] deck ${i + 1} rack`, e); toast(`Remix rack on deck ${i + 1} failed: ${e?.message || e}`, 'error'); slot.remove(); return null;
+        }
+      })();
+    });
+    return fx;
+  })();
+  return deckFxPromise;
+}
+
+/** Open / close deck i's remix rack pop-over (Best). */
+function openRack(i, on) {
+  const c = registry.get(`deck${i + 1}.remix`);
+  if (c && c.isOn() !== !!on) { c.press(); c.release(); }
+}
+
+// ------------------------------------------------------------------ tiers + first run
+
+function onTierChange(tier) {
+  applyDeckCount();
+  if (tier === 'best') ensureDeckFx();
+  if (tier === 'noob' || tier === 'starter') {
+    // Only decks 1 + 2 are visible: AutoMix and focus stay on them. Decks 3 / 4 keep playing if they are.
+    if (ctx.focused > 1) focusDeck(0);
+  }
+  toast(`${tier[0].toUpperCase() + tier.slice(1)} mode`, 'ok');
+}
+
+/** The user chose a tier (picker, topbar, Settings): offer its tutorial the first time. */
+function onTierChosen({ tier }) {
+  if (!TIERS.includes(tier) || settings.get('tutorialsDone')?.[tier]) return;
+  if (!ctx.startTutorial) return;
+  offerTutorial(tier, () => ctx.startTutorial(tier));
+}
+
+async function firstRunPicker() {
+  if (tierPicked() || SAFE) return;
+  const t = await showTierPicker(document.body);
+  // Best means 4 decks by default on screens wide enough for them.
+  if (t === 'best' && window.innerWidth >= 1100) settings.set('deckCount', 4);
+}
+
+/** AutoMix picks from the library view the user is looking at when it exposes one, else everything. */
+function automixPool() {
+  const b = ctx.browser;
+  const ids = b?.visibleIds?.() || b?.visibleTracks?.();
+  if (Array.isArray(ids) && ids.length > 2) return ids.map(x => (typeof x === 'string' ? ctx.library.get(x) : x)).filter(Boolean);
+  return ctx.library.tracks();
 }
 
 // ------------------------------------------------------------------ audio unlock
@@ -197,6 +339,20 @@ function wireEvents() {
   bus.on('deck:load-request', ({ deck, trackId }) => { loadTrack(deck, trackId); });
   bus.on('deck:unloaded', () => saveSession());
   bus.on('view', ({ view }) => setView(view));
+  bus.on('tier:chosen', onTierChosen);
+  bus.on('tutorial:start', ({ name } = {}) => ctx.startTutorial?.(name || currentTier()));
+  // The Best tour points at deck 1's remix rack: open it once deck 1 plays (its first step), before the
+  // tour moves on (the tour waits 700 ms after a step succeeds).
+  let rackWatch = 0;
+  bus.on('tutorial:started', ({ name } = {}) => {
+    clearInterval(rackWatch);
+    if (name !== 'best') return;
+    ensureDeckFx().then(fx => {
+      if (!fx) return;
+      rackWatch = setInterval(() => { if (ctx.engine.decks[0].state.playing) { clearInterval(rackWatch); openRack(0, true); } }, 100);
+    });
+  });
+  bus.on('tutorial:done', () => clearInterval(rackWatch));
 
   // History and play counts: the library listens for deck:played itself.
   if (library) {
@@ -205,7 +361,7 @@ function wireEvents() {
     });
   }
 
-  settings.on('deckCount', applyDeckCount);
+  settings.on('deckCount', applyDeckCount);   // skill changes call applyDeckCount via onTierChange
   settings.on('view', v => { if (app.dataset.view !== v) setView(v); });
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
@@ -245,16 +401,19 @@ async function addFiles(files, deck) {
 // ------------------------------------------------------------------ view / layout
 
 function setView(view) {
-  view = view === 'studio' ? 'studio' : 'mix';
+  view = view === 'studio' || view === 'pads' ? view : 'mix';
+  const prev = app.dataset.view;
   app.dataset.view = view;
   settings.set('view', view);
-  const studioEl = $id('studio');
-  studioEl.hidden = view !== 'studio';
-  if (ctx.studio) { try { view === 'studio' ? ctx.studio.show() : ctx.studio.hide(); } catch (e) { console.error('[studio] show/hide', e); } }
+  $id('studio').hidden = view !== 'studio';
+  $id('pads').hidden = view !== 'pads';
+  if (ctx.studio && (view === 'studio' || prev === 'studio')) { try { view === 'studio' ? ctx.studio.show() : ctx.studio.hide(); } catch (e) { console.error('[studio] show/hide', e); } }
+  if (view === 'pads') ensurePads();
+  if (ctx.edmpad && (view === 'pads' || prev === 'pads')) { try { view === 'pads' ? ctx.edmpad.show?.() : ctx.edmpad.hide?.(); } catch (e) { console.error('[pads] show/hide', e); } }
 }
 
 function applyDeckCount() {
-  const n = settings.get('deckCount') === 2 ? 2 : 4;
+  const n = effectiveDeckCount();
   app.dataset.decks = String(n);
   if (ctx.focused >= n) focusDeck(0);
 }
@@ -293,7 +452,7 @@ function applyLayout() {
 
 // ------------------------------------------------------------------ keyboard
 
-const deckCount = () => (settings.get('deckCount') === 2 ? 2 : 4);
+const deckCount = () => effectiveDeckCount();
 const fDeck = () => ctx.engine.decks[ctx.focused];
 const held = new Map(); // e.code -> release fn, so key-up always releases what key-down pressed
 let taps = [];
@@ -336,7 +495,7 @@ const KEYMAP = [
   { keys: 'Z X', help: 'Crossfader hard left / right (hold)', codes: ['KeyZ', 'KeyX'],
     down: i => { const m = ctx.engine.mixer, x0 = m.crossfader; m.setCrossfader(i ? 1 : 0); return () => m.setCrossfader(x0); } },
   { keys: 'Ctrl/⌘ + F', help: 'Search the library', code: 'KeyF', mod: true, down: () => ctx.browser?.focusSearch() },
-  { keys: 'M', help: 'Switch between MIX and STUDIO', code: 'KeyM', global: true, down: () => bus.emit('view', { view: app.dataset.view === 'mix' ? 'studio' : 'mix' }) },
+  { keys: 'M', help: 'Switch between MIX and STUDIO (from PADS: back to MIX)', code: 'KeyM', global: true, down: () => bus.emit('view', { view: app.dataset.view === 'mix' ? 'studio' : 'mix' }) },
   { keys: '?', help: 'Show these shortcuts', key: '?', global: true, down: () => ctx.overlays.openShortcuts(KEYMAP) },
   { keys: ',', help: 'Settings', code: 'Comma', global: true, down: () => ctx.overlays.openSettings() },
   { keys: 'Esc', help: 'Close dialogs / leave MIDI learn', code: 'Escape', global: true, down: () => { if (learn.on) midiLearn.set(false); } },

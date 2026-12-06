@@ -23,7 +23,7 @@ const SYNC_SETTLE_JUMP = 0.004;   //   (two decks' start messages can reach the 
 const SYNC_GAIN = 1 / 0.4;        // proportional phase correction: ~0.4 s to settle
 const SYNC_MAX_TRIM = 0.02;
 const SYNC_DEADBAND = 0.0005;
-const SLIP_FORCED = new Set(['censor', 'roll']);  // these always slip, whatever the SLIP button says
+const SLIP_FORCED = new Set(['censor', 'roll', 'slice']);  // these always slip, whatever the SLIP button says
 
 const emptyCues = () => Array(8).fill(null);
 const posMod = (a, b) => ((a % b) + b) % b;
@@ -878,6 +878,35 @@ export class Deck {
     s.loop = this._rollSaved; s.loopBeats = null; this._rollSaved = null;
     this._sendLoop();
     this._hold('roll', false);
+  }
+
+  /**
+   * Slicer (js/fx/deckfx.js): play [inT, outT) as a held mini-loop from its start while the
+   * deck runs a slip ghost. Calling again while held moves to another slice; sliceRelease()
+   * returns to where playback would have been. Any loop/roll in place comes back afterwards.
+   */
+  sliceHold(inT, outT) {
+    const s = this.state;
+    if (!s.loaded || !Number.isFinite(inT) || !Number.isFinite(outT) || this._rolls.length) return;
+    inT = clamp(inT, 0, s.duration); outT = clamp(outT, inT + 0.01, s.duration);
+    if (!(outT > inT)) return;
+    if (!this._holds.has('slice')) {
+      this._sliceSaved = s.loop ? { ...s.loop, active: false } : null;
+      this._hold('slice', true);
+      this._holds.delete('loop');
+    }
+    s.loop = { in: inT, out: outT, active: true };
+    s.loopBeats = null;
+    this._sendLoop();
+    this._seek(inT, true);
+  }
+
+  sliceRelease() {
+    if (!this._holds.has('slice')) return;
+    const s = this.state;
+    s.loop = this._sliceSaved; s.loopBeats = null; this._sliceSaved = null;
+    this._sendLoop();
+    this._hold('slice', false);
   }
 
   /** Jump by ±beats keeping the phase. Inside an active loop this moves the loop. */

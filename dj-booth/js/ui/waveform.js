@@ -39,9 +39,13 @@ export function drawWave(g, wave, t0, t1, W, H, style = 'rgb', gain = 0.94) {
     const hh = Math.max(0, Math.min(mid0, a * half));
     if (hh < 0.5) return;
     const y0 = Math.max(0, Math.floor(mid0 - hh)), y1 = Math.min(H, Math.ceil(mid0 + hh));
+    // Glossy body: bright, slightly whitened core fading to a deeper edge, with a lit rim pixel.
     for (let y = y0; y < y1; y++) {
-      const o = (y * W + x) * 4;
-      px[o] = r; px[o + 1] = gg; px[o + 2] = b; px[o + 3] = alpha;
+      const o = (y * W + x) * 4, d = Math.abs(y + 0.5 - mid0) / hh;
+      const k = 1.18 - 0.5 * d, wsh = d < 0.35 ? (0.35 - d) * 0.5 : 0;
+      const rim = (y === y0 || y === y1 - 1) ? 0.35 : 0;
+      px[o] = Math.min(255, r * k + (255 - r) * (wsh + rim)); px[o + 1] = Math.min(255, gg * k + (255 - gg) * (wsh + rim));
+      px[o + 2] = Math.min(255, b * k + (255 - b) * (wsh + rim)); px[o + 3] = alpha;
     }
   };
   for (let x = 0; x < W; x++) {
@@ -70,8 +74,8 @@ export function drawWave(g, wave, t0, t1, W, H, style = 'rgb', gain = 0.94) {
     } else {
       // RGB: lows red-orange, mids green, highs blue. Squared band levels sharpen the hue so
       // kicks read warm and hats read cool; the height is the peak.
-      const wl = lo * lo, wm = mi * mi * 0.85, wh = hi * hi * 0.75, ws = wl + wm + wh + 1e-6;
-      const r = (wl * 255 + wm * 90 + wh * 70) / ws, gg = (wl * 70 + wm * 225 + wh * 150) / ws, b = (wl * 40 + wm * 80 + wh * 255) / ws;
+      const wl = lo * lo, wm = mi * mi * 1.35, wh = hi * hi * 1.7, ws = wl + wm + wh + 1e-6;
+      const r = (wl * 255 + wm * 120 + wh * 40) / ws, gg = (wl * 52 + wm * 235 + wh * 170) / ws, b = (wl * 36 + wm * 70 + wh * 255) / ws;
       span(x, p, r, gg, b);
     }
   }

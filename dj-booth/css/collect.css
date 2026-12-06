@@ -1,1 +1,86 @@
-/* collect styles (see CONTRACT2.md for the owner). */
+/* Collection tools (COLLECTION, 1.1): toolbar actions, smart crates, bulk-import progress panel,
+   playlist report, Make tracks, Get music guide, duplicates. Only new cl-* classes live here;
+   the browser's own br-* classes are styled in browser.css. */
+
+/* ---------------- toolbar actions */
+.cl-actions { display: flex; align-items: center; gap: 4px; flex: none; min-width: 0; }
+.cl-btn.ctl-btn { padding: 5px 8px; font-size: var(--fs-sm); white-space: nowrap; }
+.cl-make.ctl-btn { color: var(--accent); border-color: var(--accent-dim, var(--line-2)); }
+.cl-more.ctl-btn { padding: 5px 7px; letter-spacing: .05em; }
+@container browser (max-width: 1100px) { .cl-playlist.ctl-btn { display: none; } }
+@container browser (max-width: 860px) { .cl-get.ctl-btn { display: none; } }
+@container browser (max-width: 640px) {
+  .cl-folder.ctl-btn, .cl-make.ctl-btn { padding: 6px 6px; }
+  .cl-folder.ctl-btn { display: none; }
+}
+
+/* ---------------- smart crates in the tree */
+.cl-smart-head { margin-top: 6px; }
+.cl-smart-group { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 10px; background: none; border: 0;
+  font: 600 var(--fs-xs)/1.2 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); cursor: pointer; text-align: left; }
+.cl-smart-group:hover { color: var(--text-0); }
+.cl-smart-group:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.cl-smart-group > span:nth-child(2) { flex: 1; }
+.cl-caret { width: 10px; color: var(--text-3); }
+.br-node.cl-smart .br-node-label::before { content: "◆"; margin-right: 6px; font-size: 8px; vertical-align: 1px; color: var(--accent); opacity: .7; }
+.br-node.cl-smart-sub { padding-left: 24px; }
+
+/* ---------------- bulk import progress panel (sits under the track table) */
+.br-main { position: relative; }
+.cl-progress { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 5; display: flex; flex-direction: column; gap: 6px;
+  max-height: 60%; padding: 10px 12px; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--radius-lg, 8px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5); font: 400 var(--fs-sm)/1.35 var(--font-ui); color: var(--text-1); }
+.cl-progress[hidden] { display: none; }
+.cl-prog-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cl-prog-title { color: var(--text-0); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-prog-top .br-spacer { flex: 1; }
+.cl-prog-bar { height: 6px; border-radius: 3px; background: var(--bg-0); overflow: hidden; }
+.cl-prog-fill { height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width .2s ease; }
+.cl-progress.is-done .cl-prog-fill { background: var(--green, var(--accent)); }
+.cl-prog-stats { color: var(--text-1); font-size: var(--fs-xs, 11px); }
+.cl-prog-current { color: var(--text-3); font-size: var(--fs-xs, 11px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.2em; }
+.cl-prog-details { margin: 0; padding: 0; list-style: none; overflow: auto; max-height: 180px; border-top: 1px solid var(--line); }
+
+/* shared list rows: path + reason */
+.cl-prog-details li, .cl-report-missing li { display: flex; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-xs, 11px); }
+.cl-path { flex: 1; min-width: 0; color: var(--text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-why { flex: none; max-width: 50%; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------------- dialogs */
+.br-dlg.cl-dlg { width: min(560px, calc(100vw - 24px)); }
+.cl-report p, .cl-guide p { margin: 0 0 8px; color: var(--text-1); font-size: var(--fs-sm); line-height: 1.5; }
+.cl-report-err { color: var(--red) !important; }
+.cl-report-pl { margin: 0 0 6px; padding: 6px 8px; background: var(--bg-1, var(--bg-0)); border: 1px solid var(--line); border-radius: var(--radius, 4px); }
+.cl-report-pl summary { display: flex; gap: 8px; cursor: pointer; color: var(--text-0); font-size: var(--fs-sm); }
+.cl-report-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-report-count { color: var(--green, var(--accent)); }
+.cl-report-count.has-missing { color: var(--yellow, var(--accent)); }
+.cl-report-missing { margin: 4px 0 0; padding: 0; list-style: none; max-height: 200px; overflow: auto; }
+.cl-report-line { margin-top: 6px !important; }
+
+.cl-guide h4 { margin: 12px 0 6px; font: 600 var(--fs-xs, 11px)/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+.cl-guide ul { margin: 0 0 6px; padding-left: 18px; color: var(--text-1); font-size: var(--fs-sm); line-height: 1.6; }
+.cl-guide a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.cl-guide a:hover, .cl-guide a:focus-visible { text-decoration: underline; }
+.cl-note { color: var(--text-3); }
+.cl-steps li { margin-bottom: 4px; }
+
+.cl-gen-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.cl-gen-form > p { grid-column: 1 / -1; margin: 0; }
+.cl-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cl-label { font: 600 var(--fs-xs, 11px)/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+.cl-hint { color: var(--text-3); font-size: var(--fs-xs, 11px); line-height: 1.4; }
+.cl-inline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cl-inline input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); }
+.cl-out { color: var(--text-0); font-size: var(--fs-sm); min-width: 44px; text-align: right; }
+.cl-check { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; color: var(--text-1); font-size: var(--fs-sm); }
+.cl-check input { accent-color: var(--accent); }
+.cl-gen-progress { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.cl-gen-progress[hidden] { display: none; }
+@media (max-width: 480px) { .cl-gen-form { grid-template-columns: 1fr; } }
+
+.cl-dupe { margin: 0 0 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius, 4px); }
+.cl-dupe-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; font-size: var(--fs-sm); }
+.cl-dupe-row.is-removed { opacity: .4; text-decoration: line-through; }
+.cl-keep { color: var(--green, var(--accent)); font-size: var(--fs-xs, 11px); text-transform: uppercase; letter-spacing: .06em; }
+.cl-dupe-remove.ctl-btn { padding: 2px 8px; font-size: var(--fs-xs, 11px); }

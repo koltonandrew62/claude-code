@@ -16,6 +16,8 @@ import { bus, toast } from '../core/bus.js';
 import { settings } from '../core/store.js';
 import { parseKey } from '../analysis/library.js';
 import { setLibrary } from './overlays.js';
+import { entriesFromDataTransfer, PLAYLIST_EXT } from '../analysis/importer.js';
+import { desktopFs, fsPermission, watchedFolder, setWatchedFolder, scanMusicFolder } from '../core/desktop.js';
 
 export const TRACK_MIME = 'application/x-afterhours-track';
 const ROW_H = 24, HEAD_H = 24, OVERSCAN = 4;
@@ -160,6 +162,7 @@ export function mountBrowser(root, library, engine) {
   let rows = [];                                         // Track[] currently listed
   let selected = null;
   let importing = 0;
+  let destroyed = false;
   let dataDirty = true, rowsDirty = true;
   let masterCam = null, compat = new Set();
   const onDeck = ['', '', '', ''];                       // trackId loaded per deck (for row markers)
@@ -178,6 +181,11 @@ export function mountBrowser(root, library, engine) {
     const crate = v.startsWith('crate:') ? v.slice(6) : null;
     const found = library.search(q, crate ? { crateId: crate } : {});
     if (v === 'collection' || crate) return found;
+    if (v.startsWith('smart:')) {
+      const sc = smartList().find(c => c.id === v.slice(6));
+      const ids = new Set(sc ? sc.trackIds : []);
+      return found.filter(t => ids.has(t.id));
+    }
     if (v === 'demo') return found.filter(t => t.source === 'demo');
     if (v === 'studio') return found.filter(t => t.source === 'studio');
     const ids = new Set(found.map(t => t.id));
@@ -202,6 +210,7 @@ export function mountBrowser(root, library, engine) {
       h('div', { class: 'br-tree-head' }, h('span', null, 'Crates'), addCrate),
       ...crates.map(c => item(`crate:${c.id}`, c.name, c.trackIds.length, { dataset: { view: `crate:${c.id}`, crate: c.id } })),
       ...(crates.length ? [] : [h('div', { class: 'br-tree-empty' }, 'No crates yet. Press + to make one, then drag tracks onto it.')]),
+      ...smartTree(item),
     );
   }
 
@@ -289,6 +298,16 @@ export function mountBrowser(root, library, engine) {
   const fileInput = h('input', { type: 'file', accept: 'audio/*', multiple: true, hidden: true });
   const addBtn = button({ label: 'Add music', cls: 'br-add', title: 'Add audio files to your library', onPress: () => fileInput.click() });
   fileInput.addEventListener('change', () => { importFiles([...fileInput.files]); fileInput.value = ''; });
+  const folderInput = h('input', { type: 'file', multiple: true, hidden: true, webkitdirectory: true, directory: true });
+  folderInput.addEventListener('change', () => { const f = [...folderInput.files]; folderInput.value = ''; if (f.length) importFolder(f); });
+  const playlistInput = h('input', { type: 'file', multiple: true, hidden: true, accept: '.m3u,.m3u8,.pls,.xml,audio/x-mpegurl,audio/x-scpls,text/xml,application/xml' });
+  playlistInput.addEventListener('change', () => { const f = [...playlistInput.files]; playlistInput.value = ''; if (f.length) importPlaylists(f); });
+  const folderBtn = button({ label: 'Add folder', cls: 'cl-btn cl-folder', title: 'Import a whole folder (and its sub-folders). Duplicates are skipped.', onPress: () => folderInput.click() });
+  const playlistBtn = button({ label: 'Import playlist', cls: 'cl-btn cl-playlist', title: 'Import M3U, M3U8, PLS or a rekordbox collection XML', onPress: () => playlistInput.click() });
+  const makeBtn = button({ label: 'Make tracks', cls: 'cl-btn cl-make', title: 'Generate original tracks, free to play anywhere', onPress: () => makeTracksDialog() });
+  const getBtn = button({ label: 'Get music', cls: 'cl-btn cl-get', title: 'Where to get music legally', onPress: () => getMusicDialog() });
+  const moreBtn = button({ label: '⋯', cls: 'cl-btn cl-more', title: 'More collection tools', aria: 'More collection tools', onPress: () => { const r = moreBtn.el.getBoundingClientRect(); moreMenu(r.left, r.bottom + 2); } });
+  const actions = h('div', { class: 'cl-actions' }, folderBtn.el, playlistBtn.el, makeBtn.el, getBtn.el, moreBtn.el, folderInput, playlistInput);
   const applySearch = debounce(() => { query = search.value.trim(); dataDirty = true; scroller.scrollTop = 0; }, 90);
   search.addEventListener('input', applySearch);
   search.addEventListener('keydown', e => {
@@ -444,6 +463,7 @@ export function mountBrowser(root, library, engine) {
 
   function viewTitle() {
     if (view.startsWith('crate:')) return library.crates().find(c => c.id === view.slice(6))?.name || 'Crate';
+    if (view.startsWith('smart:')) return smartList().find(c => c.id === view.slice(6))?.name || 'Smart crate';
     return VIEWS.find(v => v.id === view)?.label || '';
   }
 
@@ -456,6 +476,7 @@ export function mountBrowser(root, library, engine) {
     else if (view === 'demo') msg = ['The demo crate is empty.', 'The bundled demo tracks could not be loaded.'];
     else if (view === 'studio') msg = ['No studio beats yet.', 'Make a beat in the STUDIO view and use Send to DJ: it lands here.'];
     else if (view === 'history') msg = ['Nothing played yet.', 'Tracks you play on any deck show up here, newest first.'];
+    else if (view.startsWith('smart:')) msg = ['Nothing here right now.', 'Smart crates fill themselves from your collection as tracks are added, analysed and played.'];
     else if (view === 'prepare') msg = ['The prepare list is empty.', 'Drag tracks onto Prepare in the sidebar (or right-click → Add to Prepare) to line up your next picks.'];
     else msg = ['This crate is empty.', 'Drag tracks onto the crate in the sidebar, or right-click a track → Add to crate.'];
     empty.hidden = !msg;
@@ -669,7 +690,12 @@ export function mountBrowser(root, library, engine) {
     dragDepth = 0; dropHint.hidden = true;
     if (!hasFiles(e)) return;
     e.preventDefault(); e.stopPropagation();
-    importFiles([...e.dataTransfer.files]);
+    const entries = entriesFromDataTransfer(e.dataTransfer);
+    const files = [...e.dataTransfer.files];
+    if (entries && entries.some(en => en.isDirectory)) { importFolder(entries); return; }
+    const lists = files.filter(f => PLAYLIST_EXT.test(f.name));
+    if (lists.length) { importPlaylists(lists); if (lists.length === files.length) return; }
+    importFiles(files.filter(f => !PLAYLIST_EXT.test(f.name)));
   });
 
   function renderStatus() {
@@ -720,12 +746,365 @@ export function mountBrowser(root, library, engine) {
     scroller.scrollTop = 0;
   }
 
+
+  // ================================================================ collection tools (COLLECTION, 1.1)
+  // Smart crates (live), folder import with a progress panel, playlist import, Make tracks, Get music,
+  // duplicates, and the desktop app's "Watch my Music folder". New elements use cl-* classes (css/collect.css).
+
+  let smartCache = null;
+  function smartList() {
+    if (!smartCache) smartCache = typeof library.smartCrates === 'function' ? library.smartCrates() : [];
+    return smartCache;
+  }
+  const smartOpen = local.get('afterhours.browser.smartgroups.v1', { auto: true });
+  function smartTree(item) {
+    const list = smartList();
+    if (!list.length) return [];
+    const GROUPS = [['auto', null], ['bpm', 'By BPM'], ['key', 'By key'], ['genre', 'By genre']];
+    const out = [h('div', { class: 'br-tree-head cl-smart-head' }, 'Smart crates')];
+    for (const [g, label] of GROUPS) {
+      const items = list.filter(c => c.group === g);
+      if (!items.length) continue;
+      if (label) {
+        const open = !!smartOpen[g];
+        out.push(h('button', { type: 'button', class: `cl-smart-group${open ? ' is-open' : ''}`, 'aria-expanded': String(open),
+          onclick: () => { smartOpen[g] = !smartOpen[g]; local.set('afterhours.browser.smartgroups.v1', smartOpen); renderTree(); } },
+        h('span', { class: 'cl-caret', 'aria-hidden': 'true' }, open ? '▾' : '▸'), h('span', null, label), h('span', { class: 'br-node-count num' }, String(items.length))));
+        if (!open) continue;
+      }
+      for (const c of items) {
+        const el = item(`smart:${c.id}`, c.name, c.trackIds.length);
+        el.classList.add('cl-smart');
+        if (label) el.classList.add('cl-smart-sub');
+        out.push(el);
+      }
+    }
+    return out;
+  }
+  const invalidateSmart = () => { smartCache = null; };
+
+  // ---------------- progress panel (bulk imports)
+  const progress = (() => {
+    const titleEl = h('strong', { class: 'cl-prog-title' });
+    const bar = h('div', { class: 'cl-prog-bar' }, h('div', { class: 'cl-prog-fill' }));
+    const stats = h('div', { class: 'cl-prog-stats num' });
+    const current = h('div', { class: 'cl-prog-current' });
+    const details = h('ul', { class: 'cl-prog-details', hidden: true });
+    const cancelB = h('button', { type: 'button', class: 'ctl-btn cl-prog-cancel' }, 'Cancel');
+    const detailsB = h('button', { type: 'button', class: 'ctl-btn cl-prog-more', hidden: true }, 'Show details');
+    const closeB = h('button', { type: 'button', class: 'ctl-btn cl-prog-close', hidden: true }, 'Close');
+    const el = h('div', { class: 'cl-progress', role: 'status', 'aria-live': 'polite', hidden: true },
+      h('div', { class: 'cl-prog-top' }, titleEl, h('span', { class: 'br-spacer' }), detailsB, cancelB, closeB), bar, stats, current, details);
+    let ctrl = null, raf = 0, last = null;
+    detailsB.addEventListener('click', () => { details.hidden = !details.hidden; setText(detailsB, details.hidden ? 'Show details' : 'Hide details'); });
+    closeB.addEventListener('click', () => { el.hidden = true; });
+    cancelB.addEventListener('click', () => ctrl?.abort());
+    const paint = () => {
+      raf = 0;
+      const st = last;
+      if (!st) return;
+      const handled = st.processed ?? ((st.imported || 0) + (st.duplicates || 0) + (st.known || 0));
+      const total = st.audio ?? st.found ?? 0;
+      bar.firstChild.style.width = `${total ? Math.min(100, Math.round(100 * handled / total)) : st.done ? 100 : 4}%`;
+      const parts = [`Found ${st.found}`, `imported ${st.imported}`, `duplicates skipped ${st.duplicates}`];
+      if (st.known) parts.push(`already in library ${st.known}`);
+      parts.push(`unsupported ${st.unsupported}`);
+      if (st.playlists) parts.push(`playlists ${st.playlists}`);
+      setText(stats, parts.join(' · '));
+      setText(current, st.done ? '' : st.current || '');
+    };
+    return {
+      el,
+      start(label) {
+        ctrl?.abort();
+        ctrl = new AbortController();
+        last = null; el.hidden = false; setClass(el, 'is-done', false);
+        setText(titleEl, label); setText(stats, ''); setText(current, 'Starting…');
+        bar.firstChild.style.width = '2%';
+        details.hidden = true; details.replaceChildren(); detailsB.hidden = true; closeB.hidden = true; cancelB.hidden = false;
+        return ctrl.signal;
+      },
+      update(st) { last = st; if (!raf) raf = requestAnimationFrame(paint); },
+      finish(st, label) {
+        last = st; paint();
+        setClass(el, 'is-done', true);
+        setText(titleEl, label);
+        cancelB.hidden = true; closeB.hidden = false;
+        const fails = st.failed || [];
+        details.replaceChildren(...fails.slice(0, 300).map(f => h('li', null, h('span', { class: 'cl-path' }, f.path), h('span', { class: 'cl-why' }, f.reason))));
+        detailsB.hidden = !fails.length; setText(detailsB, 'Show details');
+        ctrl = null;
+      },
+      get busy() { return !!ctrl; },
+    };
+  })();
+
+  async function importFolder(src) {
+    const signal = progress.start('Adding folder…');
+    importing++; renderStatus();
+    try {
+      const st = await library.addFolder(src, { onProgress: s => progress.update({ ...s }), signal });
+      const lists = st.playlistReports.length;
+      progress.finish(st, st.cancelled
+        ? `Stopped. Imported ${st.imported} track${st.imported === 1 ? '' : 's'} before you cancelled.`
+        : `Done. ${st.imported} new track${st.imported === 1 ? '' : 's'}${st.duplicates ? `, ${st.duplicates} duplicate${st.duplicates === 1 ? '' : 's'} skipped` : ''}${lists ? `, ${lists} playlist${lists === 1 ? '' : 's'} turned into crates` : ''}.`);
+      if (st.added[0]) { if (view !== 'collection' && !view.startsWith('crate:')) setView('collection'); select(st.added[0].id, { scroll: true }); }
+    } catch (err) {
+      progress.finish({ found: 0, imported: 0, duplicates: 0, unsupported: 0, failed: [{ path: '', reason: String(err?.message || err) }] }, 'The folder could not be imported.');
+    } finally { importing--; renderStatus(); }
+  }
+
+  async function importPlaylists(files) {
+    const reports = [];
+    for (const f of files) {
+      try { reports.push({ file: f.name, ...(await library.importPlaylist(f, { quiet: true })) }); }
+      catch (err) { reports.push({ file: f.name, error: String(err?.message || err) }); }
+    }
+    playlistReport(reports);
+  }
+
+  function playlistReport(reports) {
+    const body = h('div', { class: 'cl-report' });
+    for (const r of reports) {
+      if (r.error) { body.append(h('p', { class: 'cl-report-err' }, h('strong', null, r.file), ` — ${r.error}`)); continue; }
+      const fmt = { m3u: 'M3U playlist', pls: 'PLS playlist', rekordbox: 'rekordbox collection' }[r.format] || 'Playlist';
+      body.append(h('p', { class: 'cl-report-file' }, h('strong', null, r.file), ` · ${fmt}`));
+      if (r.format === 'rekordbox') {
+        body.append(h('p', { class: 'cl-report-line' }, `${r.collectionMatched} of ${r.collectionSize} collection tracks are in your library; ${r.tracksUpdated} updated with BPM/key/rating/colour, ${r.cuesImported} hot cue${r.cuesImported === 1 ? '' : 's'} imported.`));
+      }
+      if (!r.playlists.length) body.append(h('p', { class: 'cl-report-line' }, 'No playlists in this file.'));
+      for (const pl of r.playlists) {
+        const sec = h('details', { class: 'cl-report-pl' }, h('summary', null,
+          h('span', { class: 'cl-report-name' }, pl.name), h('span', { class: `cl-report-count num${pl.unmatched.length ? ' has-missing' : ''}` }, `${pl.matched} / ${pl.total} found`)));
+        if (pl.crateId) sec.append(h('p', { class: 'cl-report-line' }, `Added to the crate "${library.crates().find(c => c.id === pl.crateId)?.name || pl.name}".`));
+        if (pl.unmatched.length) {
+          sec.append(h('p', { class: 'cl-report-line' }, 'Not in your library yet (add these files first, e.g. with Add folder, then import the playlist again):'),
+            h('ul', { class: 'cl-report-missing' }, pl.unmatched.slice(0, 200).map(u => h('li', null, h('span', { class: 'cl-path' }, u.title || u.name), h('span', { class: 'cl-why' }, u.reason)))));
+        }
+        body.append(sec);
+      }
+    }
+    return infoDialog('Playlist import', body);
+  }
+
+  /** A dialog with only a Close button. */
+  function infoDialog(titleText, body, extraClass = '') {
+    return new Promise(resolve => {
+      const prevFocus = document.activeElement;
+      const close = h('button', { type: 'button', class: 'ctl-btn br-dlg-ok' }, 'Close');
+      const box = h('div', { class: `br-dlg cl-dlg ${extraClass}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': titleText },
+        h('div', { class: 'br-dlg-title' }, titleText), h('div', { class: 'br-dlg-body' }, body), h('div', { class: 'br-dlg-actions' }, close));
+      const back = h('div', { class: 'br-dlg-back' }, box);
+      const done = () => { back.remove(); prevFocus?.focus?.(); resolve(); };
+      close.addEventListener('click', done);
+      back.addEventListener('pointerdown', e => { if (e.target === back) done(); });
+      box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); done(); } e.stopPropagation(); });
+      overlayRoot().append(back);
+      close.focus();
+    });
+  }
+
+  // ---------------- Get music (legal sources only)
+  function getMusicDialog() {
+    const link = (name, url, note) => h('li', null, h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, name), note ? h('span', { class: 'cl-note' }, ` — ${note}`) : null);
+    const body = h('div', { class: 'cl-guide' },
+      h('p', null, 'Afterhours plays music files you own: MP3, WAV, FLAC, AIFF, OGG, M4A. Here is where DJs get them legally.'),
+      h('h4', null, 'Buy DJ-ready files'),
+      h('ul', null,
+        link('Beatport', 'https://www.beatport.com/', 'house, techno, every electronic genre; WAV/AIFF/MP3'),
+        link('Traxsource', 'https://www.traxsource.com/', 'house, soulful, afro, tech house'),
+        link('Bandcamp', 'https://bandcamp.com/', 'buy straight from artists and labels, lossless downloads'),
+        link('Juno Download', 'https://www.junodownload.com/', 'huge electronic and urban catalogue'),
+        link('Amazon Music (MP3 store)', 'https://www.amazon.com/music/digital', 'pop, hip-hop, everything'),
+        link('iTunes Store', 'https://www.apple.com/itunes/', 'buy songs as files (on Mac/PC via the Music or iTunes app)')),
+      h('h4', null, 'Free and legal'),
+      h('ul', null,
+        link('Free Music Archive', 'https://freemusicarchive.org/', 'Creative Commons; check each track\'s licence'),
+        link('ccMixter', 'https://ccmixter.org/', 'remixable tracks, stems and a cappellas'),
+        link('Jamendo', 'https://www.jamendo.com/', 'free for personal listening'),
+        link('Internet Archive netlabels', 'https://archive.org/details/netlabels', 'thousands of free electronic releases'),
+        link('Pixabay Music', 'https://pixabay.com/music/', 'royalty-free'),
+        link('YouTube Audio Library', 'https://www.youtube.com/audiolibrary', 'free for creators (needs a YouTube account)')),
+      h('h4', null, 'Why can\'t I load songs from Spotify, Apple Music or YouTube?'),
+      h('p', null, 'Streaming apps rent you access to songs inside their own apps; the files are encrypted and the terms don\'t allow DJ software to use them. Ripping them breaks those terms and copyright, so Afterhours doesn\'t do it. Buying a track as a file costs about the price of a coffee and it\'s yours to play forever.'),
+      h('h4', null, 'Got the files? Bring them in'),
+      h('ul', { class: 'cl-steps' },
+        h('li', null, 'Drag a whole folder (or a few files) onto the library, or press ', h('strong', null, 'Add folder'), '. Sub-folders are included and duplicates are skipped automatically.'),
+        h('li', null, 'Already have playlists in another DJ app? Export them as M3U/PLS or a rekordbox XML and use ', h('strong', null, 'Import playlist'), ' — cues, BPM and keys come along.'),
+        h('li', null, 'No music yet? ', h('strong', null, 'Make tracks'), ' generates original tracks you can play anywhere.')),
+    );
+    return infoDialog('Get music', body, 'cl-guide-dlg');
+  }
+
+  // ---------------- Make tracks (calls js/studio/trackgen.js; guarded: the generator may be missing)
+  let trackgenP = null;
+  const loadTrackgen = () => (trackgenP ||= import('../studio/trackgen.js').then(m => (typeof m.generateTracks === 'function' ? m : null), err => { console.warn('[browser] track generator unavailable', err); trackgenP = null; return null; }));
+  const CAMELOT = Array.from({ length: 24 }, (_, i) => `${(i >> 1) + 1}${i & 1 ? 'B' : 'A'}`);
+  async function makeTracksDialog() {
+    const gen = await loadTrackgen();
+    if (!gen) { toast('The track generator isn\'t available in this build.', 'warn'); return; }
+    const genres = (Array.isArray(gen.GENRES) ? gen.GENRES : []).map(g => (typeof g === 'string' ? { id: g, name: g } : { ...g, id: String(g.id ?? g.name), name: String(g.name ?? g.label ?? g.id) }));
+    if (!genres.length) genres.push({ id: 'house', name: 'House', bpm: 124 });
+    const defBpm = g => { const b = Array.isArray(g?.bpm) ? (g.bpm[0] + g.bpm[1]) / 2 : g?.bpm ?? g?.defaultBpm; return Math.round(Number.isFinite(+b) ? +b : 124); };
+    const field = (label, ctl, hint) => h('label', { class: 'cl-field' }, h('span', { class: 'cl-label' }, label), ctl, hint ? h('span', { class: 'cl-hint' }, hint) : null);
+    const genreSel = h('select', { class: 'br-input cl-genre' }, genres.map(g => h('option', { value: g.id }, g.name)));
+    const bpmIn = h('input', { type: 'number', class: 'br-input cl-bpm', min: 60, max: 200, step: 1, value: defBpm(genres[0]) });
+    const keySel = h('select', { class: 'br-input cl-key' }, h('option', { value: '' }, 'Any (varied)'), CAMELOT.map(k => h('option', { value: k }, k)));
+    const minIn = h('input', { type: 'range', class: 'cl-minutes', min: 2, max: 6, step: 0.5, value: 4 });
+    const minOut = h('span', { class: 'cl-out num' }, '4 min');
+    const countIn = h('input', { type: 'number', class: 'br-input cl-count', min: 1, max: 10, step: 1, value: 2 });
+    const seedIn = h('input', { type: 'number', class: 'br-input cl-seed', min: 0, max: 2147483647, step: 1, value: Math.floor(Math.random() * 1e6) });
+    const dice = h('button', { type: 'button', class: 'ctl-btn cl-dice', title: 'New random seed' }, 'Shuffle');
+    dice.addEventListener('click', () => { seedIn.value = Math.floor(Math.random() * 1e6); });
+    genreSel.addEventListener('change', () => { bpmIn.value = defBpm(genres.find(g => g.id === genreSel.value)); });
+    minIn.addEventListener('input', () => setText(minOut, `${minIn.value} min`));
+    const fill = h('div', { class: 'cl-prog-fill' });
+    const progLabel = h('div', { class: 'cl-prog-current' });
+    const prog = h('div', { class: 'cl-gen-progress', hidden: true }, h('div', { class: 'cl-prog-bar' }, fill), progLabel);
+    const form = h('div', { class: 'cl-gen-form' },
+      h('p', { class: 'cl-hint' }, 'Original, full-length tracks with DJ-friendly intros and outros, made on your device. They\'re yours: play them anywhere.'),
+      field('Genre', genreSel), field('BPM', bpmIn), field('Key', keySel),
+      field('Length', h('span', { class: 'cl-inline' }, minIn, minOut)), field('How many', countIn, '1–10'),
+      field('Seed', h('span', { class: 'cl-inline' }, seedIn, dice), 'Same seed = same track'));
+    const go = h('button', { type: 'button', class: 'ctl-btn br-dlg-ok' }, 'Make tracks');
+    const cancel = h('button', { type: 'button', class: 'ctl-btn' }, 'Cancel');
+    const box = h('div', { class: 'br-dlg cl-dlg cl-gen-dlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Make tracks' },
+      h('div', { class: 'br-dlg-title' }, 'Make tracks'), h('div', { class: 'br-dlg-body' }, form, prog), h('div', { class: 'br-dlg-actions' }, cancel, go));
+    const back = h('div', { class: 'br-dlg-back' }, box);
+    const prevFocus = document.activeElement;
+    let ctrl = null;
+    const close = () => { ctrl?.abort(); back.remove(); prevFocus?.focus?.(); };
+    cancel.addEventListener('click', close);
+    box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); close(); } e.stopPropagation(); });
+    go.addEventListener('click', async () => {
+      const opts = {
+        genre: genreSel.value, bpm: clamp(Math.round(+bpmIn.value || defBpm(genres[0])), 60, 200), key: keySel.value || 'auto',
+        minutes: clamp(+minIn.value || 4, 2, 6), count: clamp(Math.round(+countIn.value || 1), 1, 10), seed: Math.max(0, Math.floor(+seedIn.value || 0)),
+      };
+      ctrl = new AbortController();
+      const signal = ctrl.signal;
+      go.disabled = true; form.querySelectorAll('input, select, button').forEach(x => { x.disabled = true; });
+      prog.hidden = false; fill.style.width = '1%'; setText(progLabel, 'Starting…');
+      setText(cancel, 'Stop');
+      const onProgress = (p, label) => {
+        let f = null, text = label;
+        if (typeof p === 'number') f = p;
+        else if (p && typeof p === 'object') {
+          f = p.progress ?? p.fraction ?? (p.total ? (p.done ?? p.index ?? 0) / p.total : null);
+          text = p.label ?? p.stage ?? p.message ?? text;
+          if (p.track != null && p.count) text = `Track ${p.track + 1} of ${p.count}${text ? ` · ${text}` : ''}`;
+        }
+        if (Number.isFinite(f)) fill.style.width = `${clamp(f * 100, 1, 100)}%`;
+        if (text) setText(progLabel, String(text).slice(0, 160));
+      };
+      let made = [];
+      try {
+        made = (await gen.generateTracks(opts, onProgress, signal)) || [];
+      } catch (err) {
+        if (signal.aborted || err?.name === 'AbortError') { toast('Track generation stopped.', 'info'); return; }
+        console.warn('[browser] generateTracks failed', err);
+        setText(progLabel, `Couldn't make the tracks: ${err?.message || err}`);
+        go.disabled = false; setText(cancel, 'Close'); form.querySelectorAll('input, select, button').forEach(x => { x.disabled = false; });
+        return;
+      }
+      if (signal.aborted) return;
+      setText(progLabel, 'Adding to your library…');
+      const added = [];
+      for (const r of made) {
+        if (!(r?.blob instanceof Blob)) continue;
+        try {
+          added.push(await library.addBlob(r.blob, { title: r.title, artist: r.artist || 'Afterhours Generator', genre: r.genre, bpm: r.bpm, key: r.key,
+            duration: r.duration, comment: `Generated · seed ${opts.seed}`, source: 'generated' }));
+        } catch (err) { toast(`Couldn't add "${r.title}": ${err?.message || err}`, 'warn'); }
+      }
+      ctrl = null;
+      close();
+      if (added.length) {
+        toast(`Made ${added.length} track${added.length === 1 ? '' : 's'} — they're in Generated.`, 'ok');
+        invalidateSmart();
+        setView('smart:generated');
+        select(added[0].id, { scroll: true });
+      }
+    });
+    overlayRoot().append(back);
+    genreSel.focus();
+  }
+
+  // ---------------- duplicates
+  async function duplicatesDialog() {
+    const groups = await library.findDuplicates();
+    const body = h('div', { class: 'cl-report' });
+    if (!groups.length) body.append(h('p', null, 'No duplicates: every track in your library has different audio.'));
+    else {
+      body.append(h('p', null, `${groups.length} song${groups.length === 1 ? ' is' : 's are'} in your library more than once (same audio, maybe under another name). The oldest copy keeps its cues; remove the others if you like.`));
+      for (const g of groups.slice(0, 200)) {
+        body.append(h('div', { class: 'cl-dupe' }, g.map((t, i) => {
+          const row = h('div', { class: 'cl-dupe-row' }, h('span', { class: 'cl-path' }, `${t.artist ? `${t.artist} - ` : ''}${t.title || t.fileName}`),
+            h('span', { class: 'cl-why' }, t.path || t.fileName || ''));
+          if (i > 0) row.append(h('button', { type: 'button', class: 'ctl-btn cl-dupe-remove', onclick: async ev => { ev.currentTarget.disabled = true; await library.removeTrack(t.id); row.classList.add('is-removed'); } }, 'Remove'));
+          else row.append(h('span', { class: 'cl-keep' }, 'keep'));
+          return row;
+        })));
+      }
+    }
+    return infoDialog('Duplicates', body);
+  }
+
+  // ---------------- desktop app: watch my Music folder
+  let desktopReady = false;
+  async function watchFolderDialog() {
+    const w = watchedFolder();
+    const input = h('input', { type: 'text', class: 'br-input cl-folder-path', value: w.path, spellcheck: 'false', 'aria-label': 'Music folder' });
+    const on = h('input', { type: 'checkbox', class: 'cl-watch-on', checked: w.enabled || !w.lastScan });
+    const body = h('div', { class: 'cl-gen-form' },
+      h('p', { class: 'cl-hint' }, 'Afterhours scans this folder (and its sub-folders) for music and adds anything new. It only reads your files; it never changes or deletes them.'),
+      h('label', { class: 'cl-field' }, h('span', { class: 'cl-label' }, 'Folder'), input),
+      h('label', { class: 'cl-check' }, on, h('span', null, 'Check for new music every time Afterhours opens')),
+      w.lastScan ? h('p', { class: 'cl-hint' }, `Last scanned ${new Date(w.lastScan).toLocaleString()}.`) : null);
+    let path = null;
+    const ok = await dialog({ title: 'Watch my Music folder', okLabel: 'Scan now', body, onOk: () => { path = input.value.trim(); if (!path) { input.focus(); return false; } } });
+    if (!ok) return;
+    setWatchedFolder({ path, enabled: on.checked });
+    runFolderScan(path);
+  }
+  async function runFolderScan(path, quiet = false) {
+    if (progress.busy) return;
+    const signal = progress.start(`Scanning ${path}…`);
+    importing++; renderStatus();
+    try {
+      const st = await scanMusicFolder(library, path, { signal, onProgress: s => progress.update({ ...s, audio: s.found }) });
+      if (quiet && !st.imported && !st.failed.length) { progress.el.hidden = true; return; }
+      progress.finish({ ...st, audio: st.found }, st.cancelled ? `Scan stopped. ${st.imported} new track${st.imported === 1 ? '' : 's'} added.`
+        : `Music folder: ${st.imported} new track${st.imported === 1 ? '' : 's'}, ${st.known + st.duplicates} already in your library.`);
+    } catch (err) {
+      progress.finish({ found: 0, imported: 0, duplicates: 0, unsupported: 0, failed: [{ path, reason: String(err?.message || err) }] }, 'Couldn\'t scan the Music folder.');
+    } finally { importing--; renderStatus(); }
+  }
+  // Only light the feature up inside the installed desktop app; rescan on launch only if already allowed.
+  desktopFs().then(async fs => {
+    if (!fs || destroyed) return;
+    desktopReady = true;
+    root.classList.add('cl-has-desktop');
+    const w = watchedFolder();
+    if (w.enabled && (await fsPermission()) === 'granted') runFolderScan(w.path, true);
+  });
+
+  function moreMenu(x, y) {
+    showMenu([
+      { label: 'Import playlist (M3U, PLS, rekordbox XML)…', action: () => playlistInput.click() },
+      { label: 'Find duplicates…', action: () => duplicatesDialog() },
+      ...(desktopReady ? [{ label: 'Watch my Music folder…', action: () => watchFolderDialog() }] : []),
+      '-',
+      { label: 'Get music (legal sources)…', action: () => getMusicDialog() },
+    ], x, y);
+  }
+
   // ---------------- assemble
   root.replaceChildren(
     tree,
     h('div', { class: 'br-main' },
-      h('div', { class: 'br-toolbar' }, title, h('div', { class: 'br-searchwrap' }, search), count, status, h('span', { class: 'br-spacer' }), addBtn.el, fileInput),
-      scroller),
+      h('div', { class: 'br-toolbar' }, title, h('div', { class: 'br-searchwrap' }, search), count, status, h('span', { class: 'br-spacer' }), addBtn.el, actions, fileInput),
+      scroller, progress.el),
     info,
     dropHint,
   );
@@ -736,9 +1115,9 @@ export function mountBrowser(root, library, engine) {
 
   const refreshTree = debounce(renderTree, 120);
   const offs = [
-    bus.on('library:changed', () => { dataDirty = true; refreshTree(); renderStatus(); if (selected) renderInfo(); }),
-    bus.on('library:analyzed', ({ trackId } = {}) => { dataDirty = true; renderStatus(); if (trackId === selected) renderInfo(); }),
-    bus.on('deck:played', () => { if (view === 'history') dataDirty = true; refreshTree(); }),
+    bus.on('library:changed', () => { invalidateSmart(); dataDirty = true; refreshTree(); renderStatus(); if (selected) renderInfo(); }),
+    bus.on('library:analyzed', ({ trackId } = {}) => { invalidateSmart(); refreshTree(); dataDirty = true; renderStatus(); if (trackId === selected) renderInfo(); }),
+    bus.on('deck:played', () => { invalidateSmart(); if (view === 'history' || view.startsWith('smart:')) dataDirty = true; refreshTree(); }),
     settings.on('keyNotation', () => { rowsDirty = true; renderInfo(); }),
     settings.on('deckCount', () => renderInfo()),
   ];
@@ -767,7 +1146,13 @@ export function mountBrowser(root, library, engine) {
     focusSearch,
     moveSelection,
     selectedId: () => selected,
+    /** Track ids listed in the current view, in display order (AutoMix picks from these). */
+    visibleIds: () => rows.map(t => t.id),
+    importFolder, importPlaylists,
+    openGetMusic: () => getMusicDialog(),
+    openMakeTracks: () => makeTracksDialog(),
     destroy() {
+      destroyed = true;
       offFrame(); offs.forEach(f => f());
       document.removeEventListener('dragover', onDocDragOver);
       document.removeEventListener('drop', onDocDrop);

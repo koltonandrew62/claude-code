@@ -1,1 +1,109 @@
 /* Skill tier visibility and tier-specific layout rules (owner: TIERS). */
+
+/* ------------------------------------------------------------------ tier visibility
+   Controls carry data-tier="<lowest tier that shows them>"; anything above the current tier is hidden.
+   Missing data-skill = pro. */
+#app[data-skill="noob"] [data-tier="starter"],
+#app[data-skill="noob"] [data-tier="pro"],
+#app[data-skill="noob"] [data-tier="best"],
+#app[data-skill="starter"] [data-tier="pro"],
+#app[data-skill="starter"] [data-tier="best"],
+#app[data-skill="pro"] [data-tier="best"],
+#app:not([data-skill]) [data-tier="best"] { display: none !important; }
+#app:not([data-skill="noob"]) .only-noob { display: none !important; }
+
+/* Noob: no FX bar row (all its controls are Starter+). The row collapses; the element keeps its grid slot. */
+#app[data-skill="noob"] { --fx-h: 0px; }
+#app[data-skill="noob"] #fxbar { height: 0; min-height: 0; visibility: hidden; }
+#app[data-skill="noob"] #fxbar > * { display: none; }
+
+/* ------------------------------------------------------------------ PADS view (EDM pad) */
+#app[data-view="pads"] { grid-template-rows: 40px minmax(0, 1fr); }
+#app[data-view="pads"] > :is(#waves, #stage, #fxbar, .splitter, #browser, #studio) { display: none; }
+#pads { min-height: 0; overflow: auto; background: var(--bg-0); }
+#pads[hidden] { display: none !important; }
+#pads > .panel-missing { padding: 40px; color: var(--text-2); text-align: center; }
+#app[data-view="pads"] ~ #overlays .hint { display: none; }
+@media (max-width: 1099px) {
+  #app[data-view="pads"] { grid-template-rows: auto minmax(calc(100dvh - 41px), auto); }
+}
+
+/* ------------------------------------------------------------------ topbar: level selector + AutoMix */
+.tb-skillbox { display: flex; align-items: center; gap: 6px; }
+.tb-skill { width: 248px; }
+.tb-skill button { font-size: 10px; letter-spacing: .04em; }
+.tb-view { width: 168px !important; }
+@media (max-width: 1500px) { .tb-skillbox > .tb-cap { display: none; } .tb-skill { width: 216px; } }
+@media (max-width: 1280px) { .tb-skill { width: 196px; } .tb-skill button { font-size: 9px; padding: 0 2px; } }
+@media (max-width: 699px) {
+  .tb-left { flex-wrap: wrap; row-gap: 6px; }
+  .tb-skillbox { order: 5; }
+  .tb-skill { width: 224px; }
+  .tb-view { width: 150px !important; }
+}
+
+.am-btn { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; font-weight: 600; letter-spacing: .06em; }
+.am-wrap { display: inline-flex; align-items: center; gap: 0; }
+.am-wrap > .am-btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.am-wrap > .am-bars { height: 26px; padding: 0 7px; font-size: 10px; border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px; color: var(--text-2); white-space: nowrap; }
+.am-btn .am-ico { font-style: normal; font-size: 15px; line-height: 1; color: var(--accent); }
+.am-btn.is-on { --lit: var(--green); color: #062a14; background: var(--green); border-color: var(--green); box-shadow: 0 0 12px color-mix(in srgb, var(--green) 45%, transparent); }
+.am-btn.is-on .am-ico { color: inherit; }
+.am-btn.is-blending .am-ico { animation: am-spin 1.6s linear infinite; display: inline-block; }
+@keyframes am-spin { to { transform: rotate(360deg); } }
+
+/* Noob: the big AutoMix button docked at the bottom of the mixer */
+#mixer { position: relative; }
+.am-dock { flex: none; display: flex; justify-content: center; padding: 6px 4px 2px; }
+.am-dock .am-big { width: 100%; max-width: 300px; height: auto; min-height: 58px; padding: 8px 14px; flex-direction: column; gap: 2px;
+  border-radius: 14px; font-size: 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 22%, var(--bg-3)), var(--bg-2));
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: var(--shadow); }
+.am-dock .am-big .am-ico { font-size: 20px; }
+.am-dock .am-big .am-label { font-size: 16px; }
+.am-dock .am-big .am-status { font-size: 11px; font-weight: 500; letter-spacing: 0; opacity: .85; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-dock .am-big.is-on { background: var(--green); color: #062a14; }
+
+/* ------------------------------------------------------------------ Best: remix rack inside each deck */
+.deck > .deck-remix { display: none; position: absolute; z-index: 6; left: 8px; right: 8px; bottom: 8px; max-height: calc(100% - 52px); overflow: auto;
+  border-radius: var(--radius-lg, 8px); box-shadow: 0 10px 30px rgba(0, 0, 0, .65), 0 0 0 1px var(--dc, var(--accent)); }
+.deck.rx-open > .deck-remix { display: block; }
+.deck > .deck-remix > .remix-rack { margin-top: 0; }
+.deck .rx-tab { flex: none; height: 22px; padding: 0 8px; font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+.deck .rx-tab.is-on { --lit: var(--dc, var(--accent)); color: #111; background: var(--dc, var(--accent)); border-color: var(--dc, var(--accent)); }
+
+/* ------------------------------------------------------------------ first-run tier picker */
+.tier-picker { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 16px;
+  background: color-mix(in srgb, #000 62%, transparent); backdrop-filter: blur(4px); overflow: auto; }
+.tp-box { width: min(920px, 100%); background: var(--bg-1); border: 1px solid var(--line-2); border-radius: 16px; box-shadow: var(--shadow); padding: 28px 28px 20px; text-align: center; }
+.tp-h { margin: 0 0 6px; font-size: 26px; font-weight: 700; color: var(--text-0); }
+.tp-sub { margin: 0 auto 22px; max-width: 560px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.tp-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tp-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 12px 16px; cursor: pointer; color: var(--text-1);
+  border-radius: 12px; border: 1px solid var(--line-2); background: linear-gradient(180deg, var(--bg-3), var(--bg-2)); font: inherit;
+  transition: transform .12s var(--ease, ease), border-color .12s, box-shadow .12s; }
+.tp-card:hover, .tp-card:focus-visible { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow); outline: none; }
+.tp-icon { font-size: 30px; line-height: 1.1; }
+.tp-name { font-size: 18px; font-weight: 700; color: var(--text-0); }
+.tp-title { font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+.tp-blurb { font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.tp-noob .tp-title { color: var(--green); } .tp-starter .tp-title { color: var(--cyan); }
+.tp-pro .tp-title { color: var(--blue); } .tp-best .tp-title { color: var(--yellow); }
+.tp-later { margin-top: 18px; background: none; border: 0; color: var(--text-3); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
+.tp-later:hover { color: var(--text-1); }
+@media (max-width: 699px) {
+  .tier-picker { place-items: start center; }
+  .tp-box { padding: 20px 14px 14px; }
+  .tp-h { font-size: 21px; }
+  .tp-sub { font-size: 13px; margin-bottom: 14px; }
+  .tp-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tp-card { padding: 12px 8px; }
+  .tp-icon { font-size: 24px; }
+  .tp-blurb { font-size: 12px; }
+}
+
+/* ------------------------------------------------------------------ "take the tour?" card */
+.tier-offer { position: fixed; z-index: 850; right: 16px; top: 52px; width: min(320px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 6px;
+  padding: 14px 16px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--accent); box-shadow: var(--shadow); color: var(--text-1); font-size: 13px; line-height: 1.45; }
+.tier-offer b { color: var(--text-0); font-size: 14px; }
+.tier-offer .to-btns { display: flex; gap: 8px; margin-top: 4px; }
+.tier-offer .ctl-btn { height: 30px; padding: 0 14px; }

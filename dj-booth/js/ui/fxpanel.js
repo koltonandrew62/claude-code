@@ -89,7 +89,7 @@ export function mountFxPanel(root, beatFx, engine) {
   for (const c of [level, on]) c.el.dataset.tier = 'starter';
   root.replaceChildren(
     h('div', { class: 'bfx-head' }, h('span', { class: 'bfx-title' }, 'Beat FX'), h('span', { class: 'bfx-spacer' }),
-      h('span', { class: 'ctl-label' }, 'Ch'), target.el),
+      h('span', { class: 'ctl-label', dataset: { tier: 'pro' } }, 'Ch'), target.el),
     h('div', { class: 'bfx-body' },
       list,
       h('div', { class: 'bfx-mid' }, display,

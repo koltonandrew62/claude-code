@@ -1,4 +1,4 @@
-// Top bar: wordmark, MIX/STUDIO switch, master tempo, clock, mix recorder (with save),
+// Top bar: wordmark, MIX/STUDIO/PADS switch, skill tier selector, AutoMix, master tempo, clock, mix recorder (with save),
 // MIDI status + MIDI learn, 2/4 deck switch, settings and help.
 
 import { bus, toast } from '../core/bus.js';
@@ -8,10 +8,14 @@ import { startMidi } from '../core/midi.js';
 import { h, onFrame, setText, setClass, fmtTime } from '../core/util.js';
 import { canSave, VERSION } from './overlays.js';
 import { ICONS } from './icons.js';
+import { tierSelector } from './tiers.js';
+
+const VIEWS = ['mix', 'studio', 'pads'];
+const viewOf = v => (VIEWS.includes(v) ? v : 'mix');
 
 const pad2 = n => String(n).padStart(2, '0');
 
-export function mountTopbar(root, engine, overlays, { midiLearn, keymap }) {
+export function mountTopbar(root, engine, overlays, { midiLearn, keymap, automixButton }) {
   root.replaceChildren();
   const rec = engine.recorder;
 
@@ -19,11 +23,14 @@ export function mountTopbar(root, engine, overlays, { midiLearn, keymap }) {
   const brand = h('button', { type: 'button', class: 'tb-brand', title: `About Afterhours ${VERSION}`, onclick: () => overlays.openAbout?.() }, h('span', { class: 'wordmark' }, 'AFTERHOURS'));
   const view = segmented({
     id: 'app.view', aria: 'View', cls: 'tb-view',
-    options: [{ value: 'mix', label: 'Mix' }, { value: 'studio', label: 'Studio' }],
-    value: settings.get('view') === 'studio' ? 'studio' : 'mix',
+    options: [{ value: 'mix', label: 'Mix', title: 'Mix: decks and mixer [M]' }, { value: 'studio', label: 'Studio', title: 'Studio: make beats and tracks' },
+      { value: 'pads', label: 'Pads', title: 'EDM pad: trigger loops and one-shots' }],
+    value: viewOf(settings.get('view')),
     onChange: v => bus.emit('view', { view: v }),
   });
-  settings.on('view', v => view.set(v, true));
+  settings.on('view', v => view.set(viewOf(v), true));
+  const skill = tierSelector();
+  const skillBox = h('div', { class: 'tb-skillbox', title: 'Skill level: how many controls you see' }, h('span', { class: 'tb-cap' }, 'Level'), skill.el);
 
   // ---------------------------------------------------------------- centre: tempo + clock
   const bpmVal = h('span', { class: 'tb-bpm-val num' }, '---.--');
@@ -101,6 +108,8 @@ export function mountTopbar(root, engine, overlays, { midiLearn, keymap }) {
     onChange: v => settings.set('deckCount', v),
   });
   settings.on('deckCount', v => decks.set(v, true));
+  decks.el.dataset.tier = 'pro';                 // Noob / Starter always use 2 decks
+  learnBtn.el.dataset.tier = 'pro'; midiBox.dataset.tier = 'starter';
   const gear = h('button', { type: 'button', class: 'tb-icon', title: 'Settings [,]', 'aria-label': 'Settings', onclick: () => overlays.openSettings() });
   gear.innerHTML = ICONS.gear;
   const help = h('button', { type: 'button', class: 'tb-icon tb-help', title: 'Keyboard shortcuts [?]', 'aria-label': 'Keyboard shortcuts', onclick: () => overlays.openShortcuts(keymap) });
@@ -112,10 +121,10 @@ export function mountTopbar(root, engine, overlays, { midiLearn, keymap }) {
   bus.on('audio:state', e => { audioBtn.hidden = !e || e.state === 'running'; });
 
   root.append(
-    h('div', { class: 'tb-left' }, brand, view.el),
+    h('div', { class: 'tb-left' }, brand, view.el, skillBox),
     h('div', { class: 'tb-mid' }, audioBtn, masterBox, h('span', { class: 'tb-sep' }), clock),
-    h('div', { class: 'tb-right' }, takeBox, recBtn.el, h('span', { class: 'tb-sep' }), midiBox, learnBtn.el, h('span', { class: 'tb-sep' }),
-      h('span', { class: 'tb-cap' }, 'Decks'), decks.el, gear, help),
+    h('div', { class: 'tb-right' }, automixButton?.el || '', takeBox, recBtn.el, h('span', { class: 'tb-sep' }), midiBox, learnBtn.el, h('span', { class: 'tb-sep' }),
+      h('span', { class: 'tb-cap', dataset: { tier: 'pro' } }, 'Decks'), decks.el, gear, help),
   );
 
   // ---------------------------------------------------------------- per frame

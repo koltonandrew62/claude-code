@@ -360,3 +360,65 @@
   .d-meta { flex: 1 0 calc(100% - 46px); }
   .d-key { margin-left: 26px; margin-right: auto; }
 }
+
+/* ------------------------------------------------------------------ skill tiers: Noob and Starter big-deck look
+   (tiers.css hides the controls above the chosen tier; these rules re-lay out what is left).
+   Noob: CUE and PLAY as big round buttons on the left, a very large platter in the middle and a big
+   SYNC on the right. Starter: 4 big hot cues above, beat loop + CUE/PLAY left, platter, SYNC + tempo right. */
+#app[data-skill="noob"] .deck, #app[data-skill="starter"] .deck { --bh: 30px; padding: 12px 16px 14px; gap: 9px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .d-head { min-height: 50px; gap: 14px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .d-num { font-size: 28px; width: 24px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .d-art { width: 44px; height: 44px; border-radius: 5px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .d-title { font-size: 19px; line-height: 23px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .d-artist { font-size: 13px; line-height: 16px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .d-bpm-val { font-size: 28px; line-height: 28px; min-width: 96px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .d-remain { font-size: 22px; line-height: 28px; min-width: 100px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .d-ov { height: 34px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .d-body { align-items: center; gap: 0 18px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .d-colL { height: 100%; justify-content: center; gap: 10px; overflow: visible; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .d-trans { flex: 0 1 auto; flex-direction: column; align-items: center; max-height: none; margin: 0; gap: 12px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .deck .d-trans .ctl-btn {
+  flex: none; width: clamp(60px, 100%, 92px); aspect-ratio: 1; height: auto; min-height: 0; border-radius: 50%; font-size: 14px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .d-play .ico { width: 30px; height: 30px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .d-colC { grid-template-columns: auto; grid-template-areas: "jog"; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .jog-modetag { display: none; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .d-colR { height: 100%; align-items: center; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .d-tbtns { justify-content: center; align-items: center; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .g-sync { justify-content: center; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .deck .d-sync.ctl-btn {
+  flex: none; width: clamp(60px, 100%, 92px); aspect-ratio: 1; height: auto; min-height: 0; border-radius: 50%; font-size: 14px; letter-spacing: .1em;
+  background: radial-gradient(110% 90% at 50% 10%, #343842, #1d2026 70%, #17191d); border: 1px solid #030304; color: #8fd0ff;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--blue) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.1), 0 2px 0 #050607, 0 4px 8px rgba(0,0,0,.45); }
+#app:is([data-skill="noob"], [data-skill="starter"]) .deck .d-sync.ctl-btn.is-on {
+  color: #fff; background: radial-gradient(110% 90% at 50% 10%, #2a64b8, #143468 70%, #0f2650);
+  box-shadow: inset 0 0 0 1.5px var(--blue), inset 0 0 16px rgba(59,140,255,.4), 0 0 16px rgba(59,140,255,.35), 0 2px 0 #050607; }
+
+/* Noob: three columns, platter centred and as large as the deck allows */
+#app[data-skill="noob"] .d-body { grid-template-columns: minmax(84px, 1fr) auto minmax(84px, 1fr); }
+#app[data-skill="noob"] .d-colR { display: flex; justify-content: center; }
+#app[data-skill="noob"] .d-tbtns { width: 100%; }
+
+/* Starter: 4 big hot cues; beat loop row above CUE/PLAY; SYNC above a tall tempo fader */
+#app[data-skill="starter"] .deck { --pad-h: 40px; --rw: 112px; }
+#app[data-skill="starter"] .d-padgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#app[data-skill="starter"] .pad { flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 5px 8px 7px; }
+#app[data-skill="starter"] .pad-lab { font-size: 13px; }
+#app[data-skill="starter"] .d-body { grid-template-columns: minmax(120px, 1fr) auto var(--rw); }
+#app[data-skill="starter"] .d-colL .grp { justify-content: center; }
+#app[data-skill="starter"] .d-colL .grp > .ctl-btn { flex: 0 1 34px; }
+#app[data-skill="starter"] .d-colL .grp > .d-autoloop { flex-basis: 40px; }
+#app[data-skill="starter"] .deck .d-trans .ctl-btn { width: clamp(56px, 100%, 78px); }
+#app[data-skill="starter"] .d-colR { grid-template-columns: minmax(0, 1fr) 34px; align-items: stretch; }
+#app[data-skill="starter"] .deck .d-sync.ctl-btn { width: clamp(56px, 100%, 70px); font-size: 12px; }
+#app[data-skill="starter"] .d-tempo .ctl-fader.v { width: 34px; }
+@media (max-width: 1099px) {
+  #app:is([data-skill="noob"], [data-skill="starter"]) .deck { --jog: min(62vw, 240px); }
+  #app:is([data-skill="noob"], [data-skill="starter"]) .d-body { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "l c r"; }
+  #app:is([data-skill="noob"], [data-skill="starter"]) .d-colL { grid-area: l; } #app:is([data-skill="noob"], [data-skill="starter"]) .d-colC { grid-area: c; }
+  #app:is([data-skill="noob"], [data-skill="starter"]) .d-colR { grid-area: r; grid-template-columns: minmax(0, 1fr); }
+  #app:is([data-skill="noob"], [data-skill="starter"]) .deck .d-trans .ctl-btn, #app:is([data-skill="noob"], [data-skill="starter"]) .deck .d-sync.ctl-btn { width: clamp(52px, 100%, 72px); }
+}
+@media (max-width: 699px) {
+  #app:is([data-skill="noob"], [data-skill="starter"]) .deck { --jog: min(48vw, 200px); }
+  #app:is([data-skill="noob"], [data-skill="starter"]) .d-body { gap: 0 8px; }
+}

@@ -7,6 +7,8 @@ import { settings, DEFAULTS } from '../core/store.js';
 import { registry } from '../core/controls.js';
 import { h } from '../core/util.js';
 import { ICONS } from './icons.js';
+import { keybindEditor, customBindRows } from './keybinds.js';
+import { tutorialList } from './tutorial.js';
 
 export const VERSION = '1.0';
 export const BUILD = '2026.11.29';
@@ -189,6 +191,12 @@ const SETTINGS_GROUPS = [
     { key: 'studioBpm', label: 'Studio tempo', type: 'number', min: 60, max: 200, step: 1, unit: 'BPM' },
     { key: 'synthPreset', label: 'Synth preset', type: 'preset', hint: 'The sound new Studio projects start with.' },
   ] },
+  { title: 'Keyboard', rows: [
+    { key: '_keybinds', label: 'Custom shortcuts', type: 'keybinds', hint: 'Make your own keys for any knob, fader or button: reverb up, channel volume down, colour left… Hold a key to keep turning.' },
+  ] },
+  { title: 'Tutorials', rows: [
+    { key: '_tutorials', label: 'Guided tours', type: 'tutorials', hint: 'Short hands-on tours. Replay any of them.' },
+  ] },
   { title: 'MIDI', rows: [
     { key: 'midiMappings', label: 'Mappings', type: 'midi' },
   ] },
@@ -305,6 +313,14 @@ function settingRow(r, updaters) {
         h('button', { type: 'button', class: 'ctl-btn sm', onclick: () => openAbout() }, 'About'));
       break;
     }
+    case 'keybinds': {
+      ctl = keybindEditor({ saveFile, close: () => closeDialog(), reopen: () => openSettings('Keyboard') });
+      break;
+    }
+    case 'tutorials': {
+      ctl = tutorialList(() => closeDialog());
+      break;
+    }
     case 'midi': {
       const list = h('div', { class: 'midi-maps' });
       updaters.push(() => {
@@ -330,7 +346,7 @@ function settingRow(r, updaters) {
 
 let presetNames = null;
 
-async function openSettings() {
+async function openSettings(section) {
   if (!presetNames) presetNames = await import('../studio/synth.js').then(m => m.PRESETS.map(p => p.name)).catch(e => { console.error('[settings] synth presets', e); return null; });
   const updaters = [];
   const nav = h('nav', { class: 'set-nav' });
@@ -351,6 +367,10 @@ async function openSettings() {
   const refresh = () => updaters.forEach(u => u());
   const off = settings.on('*', refresh);
   refresh();
+  if (typeof section === 'string') {
+    const i = SETTINGS_GROUPS.findIndex(g => g.title === section);
+    if (i >= 0) requestAnimationFrame(() => groups[i].scrollIntoView({ block: 'start' }));
+  }
   dialog({ title: 'Settings', cls: 'dlg-settings', body: h('div', { class: 'set-wrap' }, nav, scroller),
     footer: [reset, h('span', { class: 'set-saved' }, h('span', { class: 'set-ver num' }, `v${VERSION} · ${BUILD}`), 'Changes apply right away and are saved on this device.'),
       h('button', { type: 'button', class: 'ctl-btn primary', autofocus: true, onclick: () => closeDialog() }, 'Done')],
@@ -361,9 +381,15 @@ function openShortcuts(keymap) {
   const rows = keymap.filter(k => k.help);
   const half = Math.ceil(rows.length / 2);
   const col = list => h('dl', { class: 'keys' }, list.map(k => [h('dt', null, k.keys.split(' ').filter(Boolean).map(p => (/^[+–]$/.test(p) ? h('span', { class: 'kj' }, p) : h('kbd', null, p)))), h('dd', null, k.help)]));
+  const custom = customBindRows();
   dialog({ title: 'Keyboard shortcuts', cls: 'dlg-keys',
     body: [h('div', { class: 'keys-cols' }, col(rows.slice(0, half)), col(rows.slice(half))),
-      h('p', { class: 'set-hint' }, 'Shortcuts work in the MIX view. Click a deck to focus it; the focused deck has an outline in its colour. In the Studio, the computer keyboard plays the synth.')] });
+      h('p', { class: 'set-hint' }, 'Shortcuts work in the MIX view. Click a deck to focus it; the focused deck has an outline in its colour. In the Studio, the computer keyboard plays the synth.'),
+      h('section', { class: 'keys-custom' },
+        h('h3', null, 'Your shortcuts', h('button', { type: 'button', class: 'ctl-btn sm keys-edit', onclick: () => openSettings('Keyboard') }, custom.length ? 'Edit' : 'Make your own')),
+        custom.length ? h('dl', { class: 'keys' }, custom.map(k => [h('dt', null, k.keys.map(p => h('kbd', null, p))), h('dd', null, k.label)]))
+          : h('p', { class: 'set-hint' }, 'None yet. Bind any key to any control, e.g. [ and ] for reverb down / up. They replace the built-in keys above.')),
+      h('section', { class: 'keys-tuts' }, h('h3', null, 'Tutorials'), tutorialList(() => closeDialog()))] });
 }
 
 // ------------------------------------------------------------------ first-run hint, fatal

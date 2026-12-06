@@ -58,7 +58,7 @@
   scrollbar-width: thin; scrollbar-color: var(--bg-4) transparent; }
 .br-scroll:focus-visible { box-shadow: inset 0 0 0 1px var(--accent-dim); }
 .br-head, .br-row { display: grid; grid-template-columns: var(--cols); min-width: var(--tablew); }
-.br-head { position: sticky; top: 0; z-index: 2; height: 24px; background: var(--bg-2); border-bottom: 1px solid var(--line); }
+.br-head { position: sticky; top: 0; z-index: 2; height: 24px; background: linear-gradient(180deg, #23262c, #1a1c21); border-bottom: 1px solid #060708; box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 2px 4px rgba(0,0,0,.35); }
 .br-hcell { position: relative; display: flex; align-items: center; gap: 4px; padding: 0 6px; min-width: 0; cursor: pointer;
   font: 600 var(--fs-sm)/1 var(--font-ui); color: var(--text-2); user-select: none; transition: color .12s; }
 .br-hcell:hover { color: var(--text-0); }
@@ -80,13 +80,14 @@
 .br-row[hidden], .br-empty[hidden] { display: none; }
 .br-row.is-odd { background: rgba(255, 255, 255, .012); }
 .br-row:hover { background: var(--bg-2); }
-.br-row.is-sel { background: #1f2a3d; color: var(--text-0); }
-.br-scroll:focus .br-row.is-sel, .br-scroll:focus-within .br-row.is-sel { background: #24334d; }
+.br-row.is-sel { background: linear-gradient(180deg, #23324a, #1c2940); color: var(--text-0); box-shadow: inset 2px 0 0 var(--blue); }
+.br-scroll:focus .br-row.is-sel, .br-scroll:focus-within .br-row.is-sel { background: linear-gradient(180deg, #2a3c5a, #213150); box-shadow: inset 2px 0 0 var(--cyan), inset 0 0 0 1px rgba(41,197,246,.25); }
 .br-cell { padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
 .br-cell.r { text-align: right; }
 .br-cell.num { font-size: 11px; }
 .c-idx { color: var(--text-3); }
 .br-row.on-deck .c-idx { color: var(--deck); font-weight: 700; }
+.br-row.on-deck { background: linear-gradient(90deg, color-mix(in srgb, var(--deck) 10%, transparent), transparent 40%); }
 .br-row.on-deck .c-idx::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--deck);
   margin-right: 4px; vertical-align: 1px; }
 .c-title { color: var(--text-0); font-weight: 500; display: flex; align-items: center; gap: 6px; }

@@ -8,7 +8,7 @@
 .mx {
   display: flex; flex-direction: column; gap: 5px;
   height: 100%; min-height: 0; min-width: 0; padding: 6px 7px 6px;
-  background: var(--bg-1); color: var(--text-1);
+  background: radial-gradient(90% 40% at 50% 0%, rgba(80,140,255,.05), transparent 70%), var(--panel); color: var(--text-1); box-shadow: var(--panel-edge);
   --kr: var(--kr-fit, 24px);   /* set from the mixer's height by mixer.js (ResizeObserver) */
   --mx-knob: calc(var(--kr) - 3px);
 }
@@ -24,8 +24,12 @@
 .mx-ch, .mx-legend { display: grid; min-width: 0; min-height: 0; row-gap: 3px;
   grid-template-rows: 18px repeat(5, var(--kr)) 22px minmax(60px, 1fr) 20px; }
 .mx-ch, .mx-master {
-  background: linear-gradient(var(--bg-2), #16181b); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 0 4px 4px;
+  background: linear-gradient(180deg, #1e2126 0%, #17191d 40%, #121417 100%); border: 1px solid #060708; border-radius: var(--radius-lg); padding: 0 4px 4px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.015), 0 2px 6px rgba(0,0,0,.45);
 }
+/* lit knobs: each channel's value rings glow in its deck colour */
+.mx-ch .ctl-knob { --knob-color: var(--deck, var(--cyan)); }
+.mx-ch .ctl-knob .trk { stroke: color-mix(in srgb, var(--knob-color) 26%, #08090b); }
 .mx-legend { padding-bottom: 4px; }
 .mx-legend .mx-row { display: flex; align-items: center; justify-content: flex-end; font: 600 10px/1 var(--font-ui); color: var(--text-3); padding-right: 1px; }
 .mx-row { display: flex; align-items: center; justify-content: center; min-height: 0; }
@@ -34,12 +38,17 @@
   text-align: center; font: 700 12px/18px var(--font-num); color: var(--deck, var(--text-1));
   border-bottom: 1px solid var(--line); margin: 0 -4px; position: relative;
 }
-.mx-ch .mx-ch-head::after { content: ""; position: absolute; left: 50%; bottom: -1px; width: 18px; margin-left: -9px; height: 2px; border-radius: 1px; background: var(--deck); opacity: .8; }
+.mx-ch .mx-ch-head::after { content: ""; position: absolute; left: 50%; bottom: -1px; width: 26px; margin-left: -13px; height: 2px; border-radius: 1px; background: var(--deck); box-shadow: 0 0 6px var(--deck); }
 .mx-master .mx-ch-head { font: 600 var(--fs-xs)/18px var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
 .mx-band { display: flex; align-items: center; justify-content: center; position: relative; }
-.mx-band .ctl-knob .arc { stroke: var(--text-1); }
-.mx-r-trim .ctl-knob .arc { stroke: var(--text-2); }
-.mx-r-color .ctl-knob .cap { fill: #2a2418; }
+.mx-r-trim .ctl-knob { --knob-color: #c9ced8; }
+.mx-r-color .ctl-knob { --knob-color: var(--accent); }
+.mx-r-color .ctl-knob .cap { fill: url(#ah-knob-cap-hot) #2a2418; }
+/* legend: "Filter" in Noob (the colour knob is a plain filter there), "Color" otherwise */
+.mx-legend .mx-row { overflow: visible; white-space: nowrap; }
+.mx-lg-filter { display: none; }
+#app[data-skill="noob"] .mx-lg-color { display: none; }
+#app[data-skill="noob"] .mx-lg-filter { display: inline; color: var(--accent); }
 
 /* kill lamps: isolator mode only, beside the knob */
 .mx-kill.ctl-btn { display: none; position: absolute; right: -9px; top: 50%; margin-top: -4px; width: 8px; min-height: 8px; height: 8px; padding: 0;
@@ -80,7 +89,7 @@
   font-size: 10px; line-height: 1; color: var(--text-3); text-align: right; }
 .mx-lamp { flex: none; font: 600 10px/1 var(--font-ui); letter-spacing: .04em; text-transform: uppercase; color: var(--text-3);
   padding: 2px 5px; border: 1px solid var(--line-2); border-radius: 3px; transition: background .12s, color .12s; }
-.mx-lamp.is-on { color: #0b0c0e; background: var(--red); border-color: var(--red); }
+.mx-lamp.is-on { color: #0b0c0e; background: var(--red); border-color: var(--red); box-shadow: 0 0 8px rgba(255,77,77,.6); }
 .mx-phones { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 3px; align-self: stretch;
   border-top: 1px solid var(--line); padding-top: 4px; }
 .mx-phones > .mx-sec { justify-content: center; }
@@ -99,7 +108,9 @@
 .mx-cfx.ctl-btn.is-on { background: color-mix(in srgb, var(--accent) 14%, var(--bg-3)); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
 /* crossfader */
-.mx-xfrow { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 4px 0; border-top: 1px solid var(--line); }
+.mx-xfrow { flex: none; display: flex; align-items: center; gap: 8px; padding: 5px 6px 3px; border-top: 1px solid #060708;
+  background: linear-gradient(180deg, rgba(255,255,255,.03), transparent); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+.mx-xfside { padding: 1px 4px; border-radius: 3px; background: #07080a; box-shadow: inset 0 1px 2px #000; }
 .mx-xfside { font: 700 11px var(--font-num); color: var(--text-2); }
 .mx .ctl-fader.h.mx-xfader { flex: 1; width: auto; height: 28px; max-width: 300px; margin: 0 auto; }
 .mx .ctl-fader.h .cap { width: 30px; left: calc(var(--t, 0) * (100% - 30px)); }
@@ -130,7 +141,7 @@
 .bfx {
   container-type: inline-size;
   display: flex; flex-direction: column; gap: 4px; height: 100%; min-height: 0; min-width: 0; padding: 5px 8px 6px;
-  background: var(--bg-1); overflow: hidden;
+  background: var(--panel); box-shadow: var(--panel-edge); overflow: hidden;
 }
 .bfx-spacer { flex: 1; }
 .bfx-head .bfx-target.ctl-seg { flex: 0 1 200px; }
@@ -150,7 +161,7 @@
 .bfx-type { scroll-snap-align: start; }
 .bfx-type { font: 500 11px/17px var(--font-ui); color: var(--text-2); padding: 0 6px; border-radius: 2px; cursor: pointer; white-space: nowrap; }
 .bfx-type:hover { color: var(--text-0); background: var(--bg-2); }
-.bfx-type.is-on { color: #0b0c0e; background: var(--accent); }
+.bfx-type.is-on { color: #0b0c0e; background: linear-gradient(180deg, #ffb75a, var(--accent)); box-shadow: 0 0 8px rgba(255,159,46,.35); }
 
 .bfx-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .bfx-display { flex: 1; min-height: 34px; background: var(--screen); border: 1px solid var(--line); border-radius: var(--radius);
@@ -191,7 +202,7 @@
 .smp {
   container-type: inline-size;
   display: flex; flex-direction: column; gap: 4px; height: 100%; min-height: 0; min-width: 0; padding: 6px 8px;
-  background: var(--bg-1);
+  background: var(--panel); box-shadow: var(--panel-edge);
 }
 .smp-bank.ctl-seg button { padding: 3px 8px; }
 .smp-bank.ctl-seg button.is-on { color: var(--accent); }
@@ -208,11 +219,13 @@
 .smp-pad.ctl-btn {
   width: 100%; height: 100%; min-height: 34px; padding: 4px 5px 6px; display: flex; flex-direction: column; align-items: flex-start;
   justify-content: space-between; gap: 2px; text-transform: none; letter-spacing: 0; text-align: left; position: relative; overflow: hidden;
-  background: var(--bg-2); border: 1px solid #0a0b0d; box-shadow: inset 0 2px 0 var(--pad), var(--shadow);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pad) 10%, #24272d), #1a1c21 55%, #16181c); border: 1px solid #050607;
+  box-shadow: inset 0 2px 0 var(--pad), inset 0 3px 8px color-mix(in srgb, var(--pad) 14%, transparent), var(--btn-edge);
 }
 .smp-pad.ctl-btn:hover { background: var(--bg-3); }
 .smp-pad.ctl-btn.is-down, .smp-padwrap.is-playing .smp-pad.ctl-btn {
-  background: color-mix(in srgb, var(--pad) 26%, var(--bg-2)); box-shadow: inset 0 0 0 1px var(--pad);
+  background: radial-gradient(120% 120% at 50% 0%, color-mix(in srgb, var(--pad) 48%, #1d2026), color-mix(in srgb, var(--pad) 20%, #15171a));
+  box-shadow: inset 0 0 0 1px var(--pad), inset 0 1px 0 rgba(255,255,255,.15), 0 0 12px color-mix(in srgb, var(--pad) 35%, transparent);
 }
 .smp-padwrap.is-sel .smp-pad.ctl-btn { border-color: var(--line-2); }
 .smp-n { font: 700 10px/1 var(--font-num); color: var(--text-3); }
@@ -227,3 +240,16 @@
 .smp-padwrap.is-drop .smp-pad.ctl-btn { box-shadow: inset 0 0 0 2px var(--accent); }
 .smp-padwrap.is-loading .smp-pad.ctl-btn { opacity: .5; }
 .mx-cfx.ctl-btn[data-ctl$=".dubecho"] { flex-grow: 1.5; }
+
+/* =================================================================== skill tiers (tiers.css hides rows above the tier)
+   The channel grid keeps one row per visible control, so Noob / Starter get their own row templates
+   and bigger knobs. */
+#app[data-skill="noob"] .mx { --kr: clamp(34px, var(--kr-fit, 24px) * 1.6, 52px); }
+#app[data-skill="noob"] :is(.mx-ch, .mx-legend) { grid-template-rows: 22px var(--kr) minmax(80px, 1fr); row-gap: 8px; }
+#app[data-skill="starter"] .mx { --kr: clamp(28px, var(--kr-fit, 24px) * 1.25, 40px); }
+#app[data-skill="starter"] :is(.mx-ch, .mx-legend) { grid-template-rows: 20px repeat(4, var(--kr)) minmax(70px, 1fr); row-gap: 4px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .mx-ch .mx-chfader.ctl-fader.v { width: 32px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .mx-ch-head { font-size: 15px; line-height: 22px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .mx-legend .mx-row { font-size: 11px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .mx .ctl-fader.h.mx-xfader { height: 34px; max-width: 360px; }
+#app:is([data-skill="noob"], [data-skill="starter"]) .mx .ctl-fader.h .cap { width: 34px; left: calc(var(--t, 0) * (100% - 34px)); }

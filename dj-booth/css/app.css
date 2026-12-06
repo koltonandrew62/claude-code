@@ -20,6 +20,9 @@ kbd {
   background: var(--line); gap: 1px 0;
 }
 #app[data-decks="2"] { --waves-h: 116px; --mixer-w: 316px; }
+/* Noob's mixer only has filter + volume per channel (the FX row folds away in tiers.css), so it is
+   narrower and the platters grow. */
+#app[data-skill="noob"][data-decks="2"] { --mixer-w: 248px; }
 #app > * { background: var(--bg-1); min-width: 0; min-height: 0; }
 #app[data-view="studio"] { grid-template-rows: 40px minmax(0, 1fr); }
 #app[data-view="studio"] > :is(#waves, #stage, #fxbar, .splitter, #browser) { display: none; }
@@ -47,7 +50,8 @@ kbd {
 .panel-missing { display: grid; place-items: center; height: 100%; color: var(--text-2); font-size: var(--fs-sm); }
 
 /* ------------------------------------------------------------------ top bar */
-#topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 8px 0 12px; background: var(--bg-1); }
+#topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 8px 0 12px;
+  background: linear-gradient(180deg, #1d2025, #141619 60%, #101114) !important; box-shadow: inset 0 -1px 0 #000, inset 0 1px 0 rgba(255,255,255,.05); }
 .tb-left, .tb-mid, .tb-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tb-left { gap: 16px; }
 .wordmark { font: 700 12px/1 var(--font-ui); letter-spacing: .34em; color: var(--text-0); white-space: nowrap; }
@@ -273,8 +277,9 @@ select.inp { padding-right: 24px; }
   #fxbar { grid-template-columns: minmax(0, 1fr); gap: 1px; }
   .tb-mid { order: 3; width: 100%; justify-content: space-between; }
   .tb-left { gap: 10px; }
-  .tb-right { gap: 4px; }
+  .tb-right { gap: 4px; flex-wrap: wrap; row-gap: 6px; }
   .tb-right > .tb-cap, .tb-sep { display: none; }
+  #app { overflow-x: clip; }   /* nothing may widen the page sideways on a phone */
   .tb-midi { max-width: 90px; padding: 0 4px; }
   .set-wrap { grid-template-columns: 1fr; }
   .set-nav { display: none; }

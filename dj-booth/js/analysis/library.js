@@ -330,7 +330,9 @@ export async function openLibrary() {
     const a = await analyze(buffer, { hintBpm: t && !t.analyzed ? t.bpm : 0, priority });
     if (!tracks.has(id)) return a; // removed meanwhile
     analysisCache.set(id, a);
-    Object.assign(t, { duration: a.duration, bpm: a.bpm || t.bpm, key: a.key || t.key, gainDb: a.gainDb, analyzed: true,
+    // A generated track's key is known exactly (the generator wrote it); detection can land a fifth away.
+    const keep = t.source === 'generated' && t.key;
+    Object.assign(t, { duration: a.duration, bpm: a.bpm || t.bpm, key: keep ? t.key : a.key || t.key, gainDb: a.gainDb, analyzed: true,
       analysisError: null, unplayable: false });
     await safeWrite([['analysis', id, a], ['tracks', id, record(t)]]);
     bus.emit('library:analyzed', { trackId: id });
@@ -571,6 +573,160 @@ export async function openLibrary() {
         toast(refused.length === 1 ? `Skipped ${refused[0]}.` : `Skipped ${refused.length} files (${refused.slice(0, 2).join('; ')}${refused.length > 2 ? '; ...' : ''}).`, 'warn');
       }
       if (added.length) { changed(); added.forEach(t => queueAnalysis(t.id)); }
+      return out;
+    },
+
+    /**
+     * Bulk import a folder tree. `src` is FileSystemEntry roots (a drop), a FileList / File[] (an
+     * <input webkitdirectory>), or [{file, path}] items (the desktop folder watcher). Audio files are
+     * imported with content-based duplicate detection; playlists found in the tree are imported after
+     * the audio; OS junk is ignored. onProgress(state) is called as it goes; signal cancels between files.
+     * Resolves the final state: {found, audio, imported, duplicates, unsupported, failed: [{path, reason}],
+     * playlists, ignored, truncated, cancelled, done, current, added: Track[], playlistReports}.
+     */
+    async addFolder(src, { onProgress = null, signal = null } = {}) {
+      const st = { found: 0, audio: 0, processed: 0, imported: 0, duplicates: 0, unsupported: 0, failed: [], playlists: 0, ignored: 0,
+        truncated: false, cancelled: false, done: false, current: '', added: [], playlistReports: [] };
+      const report = () => { try { onProgress?.(st); } catch (e) { /* the UI's problem */ } };
+      const audioItems = [], playlistItems = [];
+      const take = ({ file, path }) => {
+        st.found++;
+        const kind = classify(file?.name || baseName(path));
+        if (kind === 'audio') { audioItems.push({ file, path }); st.audio++; }
+        else if (kind === 'playlist') { playlistItems.push({ file, path }); st.playlists++; }
+        else if (kind === 'junk') st.ignored++;
+        else { st.unsupported++; if (st.failed.length < 500) st.failed.push({ path: str(path, 300), reason: 'not an audio file' }); }
+        if (st.found % 50 === 0) report();
+      };
+      const list = Array.from(src || []);
+      const isEntry = x => x && !(x instanceof Blob) && typeof x.fullPath === 'string' && typeof x.isFile === 'boolean';
+      st.current = 'Looking through the folder…'; report();
+      if (list.some(isEntry)) {
+        const r = await walkEntries(list.filter(isEntry), async it => take(it), signal);
+        st.truncated = r.truncated;
+        for (const e of r.errors.slice(0, 50)) st.failed.push({ path: str(e, 300), reason: 'could not be read' });
+      } else {
+        const items = list.map(x => (x instanceof Blob ? { file: x, path: x.webkitRelativePath || x.name || '' } : x))
+          .filter(x => x && x.file instanceof Blob)
+          .sort((a, b) => String(a.path).localeCompare(String(b.path), undefined, { numeric: true }));
+        for (const it of items) take(it);
+      }
+      report();
+      await ensureHashes();
+      let sinceRefresh = 0;
+      for (const { file, path } of audioItems) {
+        if (signal?.aborted) { st.cancelled = true; break; }
+        st.current = str(path || file.name, 300); report();
+        const r = await importOne(file, path);
+        st.processed++;
+        if (r.status === 'added') { st.imported++; st.added.push(r.track); queueAnalysis(r.track.id); if (++sinceRefresh >= 20) { sinceRefresh = 0; changed(); } }
+        else if (r.status === 'duplicate') st.duplicates++;
+        else { st.unsupported++; if (st.failed.length < 500) st.failed.push({ path: str(path || file.name, 300), reason: r.reason }); }
+      }
+      if (st.added.length) changed();
+      if (!st.cancelled) {
+        for (const { file, path } of playlistItems) {
+          if (signal?.aborted) { st.cancelled = true; break; }
+          st.current = str(path, 300); report();
+          try { st.playlistReports.push(await library.importPlaylist(file, { quiet: true })); }
+          catch (e) { if (!/\.xml$/i.test(path)) st.failed.push({ path: str(path, 300), reason: str(e?.message || 'playlist could not be read', 160) }); }
+        }
+      }
+      st.current = ''; st.done = true; report();
+      return st;
+    },
+
+    /**
+     * Import an M3U / M3U8 / PLS playlist or a rekordbox collection XML. Entries are matched to tracks
+     * already in the library (file name + size, folder path as a tie-break, then artist/title). Each
+     * playlist becomes a crate (merged into an existing crate of the same name). rekordbox collection data
+     * (BPM, key, rating, colour, hot cues A-H, memory cue) fills in fields the track doesn't have yet.
+     * Resolves {format, playlists: [{name, crateId, total, matched, unmatched: [{name, title, reason}]}],
+     *           tracksUpdated, cuesImported, collectionSize, collectionMatched}.
+     */
+    async importPlaylist(file, { quiet = false } = {}) {
+      const parsed = await parsePlaylistFile(file);
+      const match = matcher();
+      const out = { format: parsed.format, playlists: [], tracksUpdated: 0, cuesImported: 0, collectionSize: parsed.tracks.size, collectionMatched: 0 };
+      rekordboxApplied.count = 0;
+      for (const info of parsed.tracks.values()) {
+        const m = match({ name: info.name, size: info.size, path: info.location, title: info.title, artist: info.artist });
+        if (!m.track) continue;
+        out.collectionMatched++;
+        if (applyRekordbox(m.track, info)) out.tracksUpdated++;
+      }
+      out.cuesImported = rekordboxApplied.count;
+      for (const pl of parsed.playlists) {
+        const rep = { name: pl.name, crateId: null, total: pl.entries.length, matched: 0, unmatched: [] };
+        const ids = [];
+        for (const e of pl.entries) {
+          const m = match(e);
+          if (m.track) { if (!ids.includes(m.track.id)) ids.push(m.track.id); rep.matched++; }
+          else if (rep.unmatched.length < 1000) rep.unmatched.push({ name: str(e.name || e.path, 300), title: str([e.artist, e.title].filter(Boolean).join(' - '), 300), reason: m.reason });
+        }
+        if (ids.length) {
+          const c = await ensureCrate(pl.name);
+          for (const id of ids) if (!c.trackIds.includes(id)) c.trackIds.push(id);
+          rep.crateId = c.id;
+        }
+        out.playlists.push(rep);
+      }
+      await saveCrates();
+      if (out.tracksUpdated) flush();
+      changed();
+      if (!quiet) {
+        const m = out.playlists.reduce((a, p) => a + p.matched, 0), tot = out.playlists.reduce((a, p) => a + p.total, 0);
+        toast(`Playlist import: ${m} of ${tot} entries found in your library${out.cuesImported ? `, ${out.cuesImported} hot cues imported` : ''}.`, m ? 'ok' : 'warn');
+      }
+      return out;
+    },
+
+    /** Groups of tracks with identical audio content (same size and first/last 64 KB). [[Track, Track, ...], ...] */
+    async findDuplicates() {
+      await ensureHashes();
+      const groups = new Map();
+      for (const t of tracks.values()) {
+        if (!t.contentHash) continue;
+        if (!groups.has(t.contentHash)) groups.set(t.contentHash, []);
+        groups.get(t.contentHash).push(t);
+      }
+      return [...groups.values()].filter(g => g.length > 1).map(g => g.sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0)));
+    },
+
+    /**
+     * Smart crates, computed live: [{id, name, group, trackIds}]. Groups: 'auto' (Recently added,
+     * Unplayed, Generated, Missing files), 'bpm', 'key', 'genre'. Empty crates are left out (except the auto ones).
+     */
+    smartCrates() {
+      const all = [...tracks.values()];
+      const out = [];
+      const add = (id, name, group, list) => out.push({ id, name, group, trackIds: list.map(t => t.id) });
+      const week = Date.now() - 7 * 86400e3;
+      add('recent', 'Recently added', 'auto', all.filter(t => (t.addedAt || 0) >= week).sort((a, b) => b.addedAt - a.addedAt));
+      add('unplayed', 'Unplayed', 'auto', all.filter(t => !t.playCount));
+      add('generated', 'Generated', 'auto', all.filter(t => t.source === 'generated'));
+      add('missing', 'Missing files', 'auto', all.filter(t => t.fileMissing || t.unplayable));
+      const RANGES = [[0, 100, 'Under 100 BPM'], [100, 113, '100–112 BPM'], [113, 118, '113–117 BPM'], [118, 123, '118–122 BPM'],
+        [123, 128, '123–127 BPM'], [128, 133, '128–132 BPM'], [133, 141, '133–140 BPM'], [141, 161, '141–160 BPM'], [161, 999, 'Over 160 BPM']];
+      for (const [lo, hi, name] of RANGES) {
+        const l = all.filter(t => t.bpm > 0 && Math.round(t.bpm) >= lo && Math.round(t.bpm) < hi);
+        if (l.length) add(`bpm${lo}`, name, 'bpm', l);
+      }
+      for (let n = 1; n <= 12; n++) {
+        const l = all.filter(t => camelotParts(t.key?.camelot)?.[0] === n);
+        if (l.length) add(`key${n}`, `Key ${n}A / ${n}B`, 'key', l);
+      }
+      const genres = new Map();
+      for (const t of all) {
+        const g = String(t.genre || '').trim();
+        if (!g) continue;
+        const k = g.toLowerCase();
+        if (!genres.has(k)) genres.set(k, { name: g, list: [] });
+        genres.get(k).list.push(t);
+      }
+      [...genres.entries()].sort((a, b) => b[1].list.length - a[1].list.length).slice(0, 24)
+        .sort((a, b) => a[1].name.localeCompare(b[1].name))
+        .forEach(([k, v]) => add(`genre:${k.slice(0, 60)}`, v.name.slice(0, 60), 'genre', v.list));
       return out;
     },
 

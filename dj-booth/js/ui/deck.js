@@ -112,11 +112,10 @@ function watchSize(root, body) {
     // Platter: as big as the deck body allows once the side columns have their room.
     const two = appEl.dataset.decks === '2', skill = skillOf();
     let jog;
-    if (skill === 'noob') jog = clamp(Math.min(bh - 92, bw - 24), 120, 420);
-    else if (two || skill === 'starter') {
-      const side = skill === 'starter' ? 230 : 330;                     // left + right columns at minimum
-      jog = clamp(Math.min(bh - (skill === 'starter' ? 8 : 70), bw - side), 96, 330);
-    } else jog = clamp(Math.min(bh - 2, bw * 0.3), 52, 150);
+    if (skill === 'noob') jog = clamp(Math.min(bh - 6, bw - 2 * 84 - 36), 120, 440);          // CUE/PLAY | platter | SYNC
+    else if (skill === 'starter') jog = clamp(Math.min(bh - 6, bw - 120 - 112 - 36), 100, 380); // loop+transport | platter | tempo
+    else if (two) jog = clamp(Math.min(bh - 70, bw - 330), 96, 330);
+    else jog = clamp(Math.min(bh - 2, bw * 0.3), 52, 150);
     root.style.setProperty('--jog-fit', `${Math.round(jog)}px`);
   };
   new ResizeObserver(es => {

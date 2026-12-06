@@ -1,0 +1,1421 @@
+{
+ "version": 1,
+ "packs": [
+  {
+   "id": "mainstage",
+   "name": "Mainstage",
+   "genre": "Big Room / Electro House",
+   "bpm": 128,
+   "key": "4A",
+   "cols": [
+    {
+     "name": "Drums",
+     "color": "#ff4d4d",
+     "choke": true
+    },
+    {
+     "name": "Perc & Fills",
+     "color": "#ff9f1c",
+     "choke": true
+    },
+    {
+     "name": "Bass",
+     "color": "#ffd60a",
+     "choke": true
+    },
+    {
+     "name": "Chords",
+     "color": "#2ee66b",
+     "choke": true
+    },
+    {
+     "name": "Lead / Arp",
+     "color": "#18d4ff",
+     "choke": true
+    },
+    {
+     "name": "Vocal Chops",
+     "color": "#b86bff",
+     "choke": true
+    },
+    {
+     "name": "FX",
+     "color": "#3d7bff",
+     "choke": true
+    },
+    {
+     "name": "Drops",
+     "color": "#ff3fa4",
+     "choke": true
+    }
+   ],
+   "cells": [
+    {
+     "col": 0,
+     "row": 0,
+     "file": "mainstage/c1r1-kick.mp3",
+     "name": "Kick",
+     "type": "loop",
+     "bars": 2,
+     "gain": 0.6
+    },
+    {
+     "col": 0,
+     "row": 1,
+     "file": "mainstage/c1r2-kick-clap.mp3",
+     "name": "Kick + Clap",
+     "type": "loop",
+     "bars": 2,
+     "gain": 0.9
+    },
+    {
+     "col": 0,
+     "row": 2,
+     "file": "mainstage/c1r3-full-beat.mp3",
+     "name": "Full Beat",
+     "type": "loop",
+     "bars": 2,
+     "gain": 1.1
+    },
+    {
+     "col": 0,
+     "row": 3,
+     "file": "mainstage/c1r4-ride-beat.mp3",
+     "name": "Ride Beat",
+     "type": "loop",
+     "bars": 2,
+     "gain": 0.8
+    },
+    {
+     "col": 0,
+     "row": 4,
+     "file": "mainstage/c1r5-groove.mp3",
+     "name": "Groove",
+     "type": "loop",
+     "bars": 2,
+     "gain": 1.6
+    },
+    {
+     "col": 0,
+     "row": 5,
+     "file": "mainstage/c1r6-kick-roll.mp3",
+     "name": "Kick Roll",
+     "type": "loop",
+     "bars": 2,
+     "gain": 0.7
+    },
+    {
+     "col": 1,
+     "row": 0,
+     "file": "mainstage/c2r1-top-loop.mp3",
+     "name": "Top Loop",
+     "type": "loop",
+     "bars": 2,
+     "gain": -4.7
+    },
+    {
+     "col": 1,
+     "row": 1,
+     "file": "mainstage/c2r2-perc-loop.mp3",
+     "name": "Perc Loop",
+     "type": "loop",
+     "bars": 2,
+     "gain": -4.5
+    },
+    {
+     "col": 1,
+     "row": 2,
+     "file": "mainstage/c2r3-clap-loop.mp3",
+     "name": "Clap Loop",
+     "type": "loop",
+     "bars": 2,
+     "gain": -4.2
+    },
+    {
+     "col": 1,
+     "row": 3,
+     "file": "mainstage/c2r4-snare-roll.mp3",
+     "name": "Snare Roll",
+     "type": "oneshot",
+     "gain": -4.0
+    },
+    {
+     "col": 1,
+     "row": 4,
+     "file": "mainstage/c2r5-tom-fill.mp3",
+     "name": "Tom Fill",
+     "type": "oneshot",
+     "gain": -4.5
+    },
+    {
+     "col": 1,
+     "row": 5,
+     "file": "mainstage/c2r6-crash.mp3",
+     "name": "Crash",
+     "type": "oneshot",
+     "gain": -3.6
+    },
+    {
+     "col": 2,
+     "row": 0,
+     "file": "mainstage/c3r1-rolling-bass.mp3",
+     "name": "Rolling Bass",
+     "type": "loop",
+     "bars": 4,
+     "gain": -2.4
+    },
+    {
+     "col": 2,
+     "row": 1,
+     "file": "mainstage/c3r2-sub-bass.mp3",
+     "name": "Sub Bass",
+     "type": "loop",
+     "bars": 4,
+     "gain": -2.3
+    },
+    {
+     "col": 2,
+     "row": 2,
+     "file": "mainstage/c3r3-octave-bass.mp3",
+     "name": "Octave Bass",
+     "type": "loop",
+     "bars": 4,
+     "gain": -2.6
+    },
+    {
+     "col": 2,
+     "row": 3,
+     "file": "mainstage/c3r4-reese.mp3",
+     "name": "Reese",
+     "type": "loop",
+     "bars": 4,
+     "gain": -2.6
+    },
+    {
+     "col": 2,
+     "row": 4,
+     "file": "mainstage/c3r5-bass-stabs.mp3",
+     "name": "Bass Stabs",
+     "type": "loop",
+     "bars": 2,
+     "gain": -2.3
+    },
+    {
+     "col": 2,
+     "row": 5,
+     "file": "mainstage/c3r6-pedal-bass.mp3",
+     "name": "Pedal Bass",
+     "type": "loop",
+     "bars": 2,
+     "gain": -2.5
+    },
+    {
+     "col": 3,
+     "row": 0,
+     "file": "mainstage/c4r1-supersaw-chords.mp3",
+     "name": "Supersaw Chords",
+     "type": "loop",
+     "bars": 4,
+     "gain": -4.6
+    },
+    {
+     "col": 3,
+     "row": 1,
+     "file": "mainstage/c4r2-chord-stabs.mp3",
+     "name": "Chord Stabs",
+     "type": "loop",
+     "bars": 4,
+     "gain": -4.5
+    },
+    {
+     "col": 3,
+     "row": 2,
+     "file": "mainstage/c4r3-pad.mp3",
+     "name": "Pad",
+     "type": "loop",
+     "bars": 4,
+     "gain": -4.6
+    },
+    {
+     "col": 3,
+     "row": 3,
+     "file": "mainstage/c4r4-piano.mp3",
+     "name": "Piano",
+     "type": "loop",
+     "bars": 4,
+     "gain": -4.5
+    },
+    {
+     "col": 3,
+     "row": 4,
+     "file": "mainstage/c4r5-pluck-chords.mp3",
+     "name": "Pluck Chords",
+     "type": "loop",
+     "bars": 2,
+     "gain": -4.2
+    },
+    {
+     "col": 3,
+     "row": 5,
+     "file": "mainstage/c4r6-gated-chords.mp3",
+     "name": "Gated Chords",
+     "type": "loop",
+     "bars": 2,
+     "gain": -4.5
+    },
+    {
+     "col": 4,
+     "row": 0,
+     "file": "mainstage/c5r1-hook-lead.mp3",
+     "name": "Hook Lead",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 4,
+     "row": 1,
+     "file": "mainstage/c5r2-pluck-arp.mp3",
+     "name": "Pluck Arp",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 4,
+     "row": 2,
+     "file": "mainstage/c5r3-bell-melody.mp3",
+     "name": "Bell Melody",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 4,
+     "row": 3,
+     "file": "mainstage/c5r4-saw-arp.mp3",
+     "name": "Saw Arp",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 4,
+     "row": 4,
+     "file": "mainstage/c5r5-pluck-riff.mp3",
+     "name": "Pluck Riff",
+     "type": "loop",
+     "bars": 2,
+     "gain": -5.6
+    },
+    {
+     "col": 4,
+     "row": 5,
+     "file": "mainstage/c5r6-chip-arp.mp3",
+     "name": "Chip Arp",
+     "type": "loop",
+     "bars": 2,
+     "gain": -5.5
+    },
+    {
+     "col": 5,
+     "row": 0,
+     "file": "mainstage/c6r1-vox-chop-a.mp3",
+     "name": "Vox Chop A",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 5,
+     "row": 1,
+     "file": "mainstage/c6r2-vox-chop-b.mp3",
+     "name": "Vox Chop B",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.5
+    },
+    {
+     "col": 5,
+     "row": 2,
+     "file": "mainstage/c6r3-vox-chop-high.mp3",
+     "name": "Vox Chop High",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 5,
+     "row": 3,
+     "file": "mainstage/c6r4-vox-stutter.mp3",
+     "name": "Vox Stutter",
+     "type": "loop",
+     "bars": 2,
+     "gain": -5.5
+    },
+    {
+     "col": 5,
+     "row": 4,
+     "file": "mainstage/c6r5-hey.mp3",
+     "name": "Hey!",
+     "type": "oneshot",
+     "gain": -5.5
+    },
+    {
+     "col": 5,
+     "row": 5,
+     "file": "mainstage/c6r6-ohh.mp3",
+     "name": "Ohh",
+     "type": "oneshot",
+     "gain": -5.5
+    },
+    {
+     "col": 6,
+     "row": 0,
+     "file": "mainstage/c7r1-riser-4-bars.mp3",
+     "name": "Riser (4 bars)",
+     "type": "oneshot",
+     "gain": -3.8
+    },
+    {
+     "col": 6,
+     "row": 1,
+     "file": "mainstage/c7r2-downlifter.mp3",
+     "name": "Downlifter",
+     "type": "oneshot",
+     "gain": -3.6
+    },
+    {
+     "col": 6,
+     "row": 2,
+     "file": "mainstage/c7r3-impact.mp3",
+     "name": "Impact",
+     "type": "oneshot",
+     "gain": -1.3
+    },
+    {
+     "col": 6,
+     "row": 3,
+     "file": "mainstage/c7r4-sweep-up-2-bars.mp3",
+     "name": "Sweep Up (2 bars)",
+     "type": "oneshot",
+     "gain": -3.2
+    },
+    {
+     "col": 6,
+     "row": 4,
+     "file": "mainstage/c7r5-reverse-cymbal.mp3",
+     "name": "Reverse Cymbal",
+     "type": "oneshot",
+     "gain": -4.0
+    },
+    {
+     "col": 6,
+     "row": 5,
+     "file": "mainstage/c7r6-laser-zap.mp3",
+     "name": "Laser Zap",
+     "type": "oneshot",
+     "gain": -2.6
+    },
+    {
+     "col": 7,
+     "row": 0,
+     "file": "mainstage/c8r1-drop-main.mp3",
+     "name": "Drop: Main",
+     "type": "loop",
+     "bars": 4,
+     "gain": 0.5
+    },
+    {
+     "col": 7,
+     "row": 1,
+     "file": "mainstage/c8r2-drop-groove.mp3",
+     "name": "Drop: Groove",
+     "type": "loop",
+     "bars": 4,
+     "gain": 1.9
+    },
+    {
+     "col": 7,
+     "row": 2,
+     "file": "mainstage/c8r3-drop-vox.mp3",
+     "name": "Drop: Vox",
+     "type": "loop",
+     "bars": 4,
+     "gain": 0.6
+    },
+    {
+     "col": 7,
+     "row": 3,
+     "file": "mainstage/c8r4-hook-no-drums.mp3",
+     "name": "Hook (no drums)",
+     "type": "loop",
+     "bars": 4,
+     "gain": 0.5
+    },
+    {
+     "col": 7,
+     "row": 4,
+     "file": "mainstage/c8r5-drop-stab.mp3",
+     "name": "Drop: Stab",
+     "type": "loop",
+     "bars": 2,
+     "gain": 1.0
+    },
+    {
+     "col": 7,
+     "row": 5,
+     "file": "mainstage/c8r6-drop-rush.mp3",
+     "name": "Drop: Rush",
+     "type": "loop",
+     "bars": 2,
+     "gain": 2.3
+    }
+   ]
+  },
+  {
+   "id": "future-house",
+   "name": "Future House",
+   "genre": "Future House",
+   "bpm": 126,
+   "key": "8A",
+   "cols": [
+    {
+     "name": "Drums",
+     "color": "#ff4d4d",
+     "choke": true
+    },
+    {
+     "name": "Perc & Fills",
+     "color": "#ff9f1c",
+     "choke": true
+    },
+    {
+     "name": "Bass",
+     "color": "#ffd60a",
+     "choke": true
+    },
+    {
+     "name": "Chords",
+     "color": "#2ee66b",
+     "choke": true
+    },
+    {
+     "name": "Lead / Arp",
+     "color": "#18d4ff",
+     "choke": true
+    },
+    {
+     "name": "Vocal Chops",
+     "color": "#b86bff",
+     "choke": true
+    },
+    {
+     "name": "FX",
+     "color": "#3d7bff",
+     "choke": true
+    },
+    {
+     "name": "Drops",
+     "color": "#ff3fa4",
+     "choke": true
+    }
+   ],
+   "cells": [
+    {
+     "col": 0,
+     "row": 0,
+     "file": "future-house/c1r1-kick.mp3",
+     "name": "Kick",
+     "type": "loop",
+     "bars": 1,
+     "gain": 0.7
+    },
+    {
+     "col": 0,
+     "row": 1,
+     "file": "future-house/c1r2-kick-clap.mp3",
+     "name": "Kick + Clap",
+     "type": "loop",
+     "bars": 2,
+     "gain": 0.7
+    },
+    {
+     "col": 0,
+     "row": 2,
+     "file": "future-house/c1r3-full-beat.mp3",
+     "name": "Full Beat",
+     "type": "loop",
+     "bars": 2,
+     "gain": 0.6
+    },
+    {
+     "col": 0,
+     "row": 3,
+     "file": "future-house/c1r4-ride-beat.mp3",
+     "name": "Ride Beat",
+     "type": "loop",
+     "bars": 2,
+     "gain": 0.9
+    },
+    {
+     "col": 0,
+     "row": 4,
+     "file": "future-house/c1r5-groove.mp3",
+     "name": "Groove",
+     "type": "loop",
+     "bars": 2,
+     "gain": 0.7
+    },
+    {
+     "col": 0,
+     "row": 5,
+     "file": "future-house/c1r6-kick-roll.mp3",
+     "name": "Kick Roll",
+     "type": "loop",
+     "bars": 1,
+     "gain": 0.7
+    },
+    {
+     "col": 1,
+     "row": 0,
+     "file": "future-house/c2r1-top-loop.mp3",
+     "name": "Top Loop",
+     "type": "loop",
+     "bars": 2,
+     "gain": -4.9
+    },
+    {
+     "col": 1,
+     "row": 1,
+     "file": "future-house/c2r2-perc-loop.mp3",
+     "name": "Perc Loop",
+     "type": "loop",
+     "bars": 2,
+     "gain": -4.5
+    },
+    {
+     "col": 1,
+     "row": 2,
+     "file": "future-house/c2r3-clap-loop.mp3",
+     "name": "Clap Loop",
+     "type": "loop",
+     "bars": 1,
+     "gain": -4.4
+    },
+    {
+     "col": 1,
+     "row": 3,
+     "file": "future-house/c2r4-snare-roll.mp3",
+     "name": "Snare Roll",
+     "type": "oneshot",
+     "gain": -4.0
+    },
+    {
+     "col": 1,
+     "row": 4,
+     "file": "future-house/c2r5-tom-fill.mp3",
+     "name": "Tom Fill",
+     "type": "oneshot",
+     "gain": -4.6
+    },
+    {
+     "col": 1,
+     "row": 5,
+     "file": "future-house/c2r6-crash.mp3",
+     "name": "Crash",
+     "type": "oneshot",
+     "gain": -3.4
+    },
+    {
+     "col": 2,
+     "row": 0,
+     "file": "future-house/c3r1-future-bass-line.mp3",
+     "name": "Future Bass Line",
+     "type": "loop",
+     "bars": 4,
+     "gain": -2.6
+    },
+    {
+     "col": 2,
+     "row": 1,
+     "file": "future-house/c3r2-sub-bass.mp3",
+     "name": "Sub Bass",
+     "type": "loop",
+     "bars": 4,
+     "gain": -2.3
+    },
+    {
+     "col": 2,
+     "row": 2,
+     "file": "future-house/c3r3-bass-stabs.mp3",
+     "name": "Bass Stabs",
+     "type": "loop",
+     "bars": 4,
+     "gain": -1.6
+    },
+    {
+     "col": 2,
+     "row": 3,
+     "file": "future-house/c3r4-rolling-bass.mp3",
+     "name": "Rolling Bass",
+     "type": "loop",
+     "bars": 4,
+     "gain": -2.4
+    },
+    {
+     "col": 2,
+     "row": 4,
+     "file": "future-house/c3r5-reese.mp3",
+     "name": "Reese",
+     "type": "loop",
+     "bars": 4,
+     "gain": -2.5
+    },
+    {
+     "col": 2,
+     "row": 5,
+     "file": "future-house/c3r6-pedal-bass.mp3",
+     "name": "Pedal Bass",
+     "type": "loop",
+     "bars": 2,
+     "gain": -2.4
+    },
+    {
+     "col": 3,
+     "row": 0,
+     "file": "future-house/c4r1-chord-stabs.mp3",
+     "name": "Chord Stabs",
+     "type": "loop",
+     "bars": 4,
+     "gain": -4.5
+    },
+    {
+     "col": 3,
+     "row": 1,
+     "file": "future-house/c4r2-piano.mp3",
+     "name": "Piano",
+     "type": "loop",
+     "bars": 4,
+     "gain": -4.5
+    },
+    {
+     "col": 3,
+     "row": 2,
+     "file": "future-house/c4r3-pad.mp3",
+     "name": "Pad",
+     "type": "loop",
+     "bars": 4,
+     "gain": -4.6
+    },
+    {
+     "col": 3,
+     "row": 3,
+     "file": "future-house/c4r4-supersaw-chords.mp3",
+     "name": "Supersaw Chords",
+     "type": "loop",
+     "bars": 4,
+     "gain": -4.6
+    },
+    {
+     "col": 3,
+     "row": 4,
+     "file": "future-house/c4r5-pluck-chords.mp3",
+     "name": "Pluck Chords",
+     "type": "loop",
+     "bars": 2,
+     "gain": -4.4
+    },
+    {
+     "col": 3,
+     "row": 5,
+     "file": "future-house/c4r6-gated-chords.mp3",
+     "name": "Gated Chords",
+     "type": "loop",
+     "bars": 2,
+     "gain": -4.6
+    },
+    {
+     "col": 4,
+     "row": 0,
+     "file": "future-house/c5r1-hook-lead.mp3",
+     "name": "Hook Lead",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 4,
+     "row": 1,
+     "file": "future-house/c5r2-pluck-arp.mp3",
+     "name": "Pluck Arp",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 4,
+     "row": 2,
+     "file": "future-house/c5r3-bell-melody.mp3",
+     "name": "Bell Melody",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 4,
+     "row": 3,
+     "file": "future-house/c5r4-saw-arp.mp3",
+     "name": "Saw Arp",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 4,
+     "row": 4,
+     "file": "future-house/c5r5-pluck-riff.mp3",
+     "name": "Pluck Riff",
+     "type": "loop",
+     "bars": 2,
+     "gain": -5.6
+    },
+    {
+     "col": 4,
+     "row": 5,
+     "file": "future-house/c5r6-chip-arp.mp3",
+     "name": "Chip Arp",
+     "type": "loop",
+     "bars": 2,
+     "gain": -5.6
+    },
+    {
+     "col": 5,
+     "row": 0,
+     "file": "future-house/c6r1-vox-chop-a.mp3",
+     "name": "Vox Chop A",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 5,
+     "row": 1,
+     "file": "future-house/c6r2-vox-chop-b.mp3",
+     "name": "Vox Chop B",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 5,
+     "row": 2,
+     "file": "future-house/c6r3-vox-chop-high.mp3",
+     "name": "Vox Chop High",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 5,
+     "row": 3,
+     "file": "future-house/c6r4-vox-stutter.mp3",
+     "name": "Vox Stutter",
+     "type": "loop",
+     "bars": 2,
+     "gain": -5.6
+    },
+    {
+     "col": 5,
+     "row": 4,
+     "file": "future-house/c6r5-hey.mp3",
+     "name": "Hey!",
+     "type": "oneshot",
+     "gain": -5.6
+    },
+    {
+     "col": 5,
+     "row": 5,
+     "file": "future-house/c6r6-ohh.mp3",
+     "name": "Ohh",
+     "type": "oneshot",
+     "gain": -5.5
+    },
+    {
+     "col": 6,
+     "row": 0,
+     "file": "future-house/c7r1-riser-4-bars.mp3",
+     "name": "Riser (4 bars)",
+     "type": "oneshot",
+     "gain": -2.9
+    },
+    {
+     "col": 6,
+     "row": 1,
+     "file": "future-house/c7r2-downlifter.mp3",
+     "name": "Downlifter",
+     "type": "oneshot",
+     "gain": -3.7
+    },
+    {
+     "col": 6,
+     "row": 2,
+     "file": "future-house/c7r3-impact.mp3",
+     "name": "Impact",
+     "type": "oneshot",
+     "gain": -2.2
+    },
+    {
+     "col": 6,
+     "row": 3,
+     "file": "future-house/c7r4-sweep-up-2-bars.mp3",
+     "name": "Sweep Up (2 bars)",
+     "type": "oneshot",
+     "gain": -3.9
+    },
+    {
+     "col": 6,
+     "row": 4,
+     "file": "future-house/c7r5-reverse-cymbal.mp3",
+     "name": "Reverse Cymbal",
+     "type": "oneshot",
+     "gain": -3.9
+    },
+    {
+     "col": 6,
+     "row": 5,
+     "file": "future-house/c7r6-laser-zap.mp3",
+     "name": "Laser Zap",
+     "type": "oneshot",
+     "gain": -1.2
+    },
+    {
+     "col": 7,
+     "row": 0,
+     "file": "future-house/c8r1-drop-main.mp3",
+     "name": "Drop: Main",
+     "type": "loop",
+     "bars": 4,
+     "gain": 0.7
+    },
+    {
+     "col": 7,
+     "row": 1,
+     "file": "future-house/c8r2-drop-groove.mp3",
+     "name": "Drop: Groove",
+     "type": "loop",
+     "bars": 4,
+     "gain": 2.2
+    },
+    {
+     "col": 7,
+     "row": 2,
+     "file": "future-house/c8r3-drop-vox.mp3",
+     "name": "Drop: Vox",
+     "type": "loop",
+     "bars": 4,
+     "gain": 0.9
+    },
+    {
+     "col": 7,
+     "row": 3,
+     "file": "future-house/c8r4-hook-no-drums.mp3",
+     "name": "Hook (no drums)",
+     "type": "loop",
+     "bars": 4,
+     "gain": 0.5
+    },
+    {
+     "col": 7,
+     "row": 4,
+     "file": "future-house/c8r5-drop-stab.mp3",
+     "name": "Drop: Stab",
+     "type": "loop",
+     "bars": 2,
+     "gain": 1.0
+    },
+    {
+     "col": 7,
+     "row": 5,
+     "file": "future-house/c8r6-drop-rush.mp3",
+     "name": "Drop: Rush",
+     "type": "loop",
+     "bars": 2,
+     "gain": 1.7
+    }
+   ]
+  },
+  {
+   "id": "melodic-bass",
+   "name": "Melodic Bass",
+   "genre": "Future Bass (half-time)",
+   "bpm": 150,
+   "key": "12A",
+   "cols": [
+    {
+     "name": "Drums",
+     "color": "#ff4d4d",
+     "choke": true
+    },
+    {
+     "name": "Perc & Fills",
+     "color": "#ff9f1c",
+     "choke": true
+    },
+    {
+     "name": "Bass",
+     "color": "#ffd60a",
+     "choke": true
+    },
+    {
+     "name": "Chords",
+     "color": "#2ee66b",
+     "choke": true
+    },
+    {
+     "name": "Lead / Arp",
+     "color": "#18d4ff",
+     "choke": true
+    },
+    {
+     "name": "Vocal Chops",
+     "color": "#b86bff",
+     "choke": true
+    },
+    {
+     "name": "FX",
+     "color": "#3d7bff",
+     "choke": true
+    },
+    {
+     "name": "Drops",
+     "color": "#ff3fa4",
+     "choke": true
+    }
+   ],
+   "cells": [
+    {
+     "col": 0,
+     "row": 0,
+     "file": "melodic-bass/c1r1-kick.mp3",
+     "name": "Kick",
+     "type": "loop",
+     "bars": 1,
+     "gain": 2.1
+    },
+    {
+     "col": 0,
+     "row": 1,
+     "file": "melodic-bass/c1r2-kick-clap.mp3",
+     "name": "Kick + Clap",
+     "type": "loop",
+     "bars": 2,
+     "gain": 1.9
+    },
+    {
+     "col": 0,
+     "row": 2,
+     "file": "melodic-bass/c1r3-full-beat.mp3",
+     "name": "Full Beat",
+     "type": "loop",
+     "bars": 2,
+     "gain": 1.2
+    },
+    {
+     "col": 0,
+     "row": 3,
+     "file": "melodic-bass/c1r4-ride-beat.mp3",
+     "name": "Ride Beat",
+     "type": "loop",
+     "bars": 2,
+     "gain": 1.9
+    },
+    {
+     "col": 0,
+     "row": 4,
+     "file": "melodic-bass/c1r5-groove.mp3",
+     "name": "Groove",
+     "type": "loop",
+     "bars": 2,
+     "gain": 1.3
+    },
+    {
+     "col": 0,
+     "row": 5,
+     "file": "melodic-bass/c1r6-kick-roll.mp3",
+     "name": "Kick Roll",
+     "type": "loop",
+     "bars": 1,
+     "gain": 0.5
+    },
+    {
+     "col": 1,
+     "row": 0,
+     "file": "melodic-bass/c2r1-top-loop.mp3",
+     "name": "Top Loop",
+     "type": "loop",
+     "bars": 2,
+     "gain": -4.9
+    },
+    {
+     "col": 1,
+     "row": 1,
+     "file": "melodic-bass/c2r2-perc-loop.mp3",
+     "name": "Perc Loop",
+     "type": "loop",
+     "bars": 2,
+     "gain": -4.5
+    },
+    {
+     "col": 1,
+     "row": 2,
+     "file": "melodic-bass/c2r3-clap-loop.mp3",
+     "name": "Clap Loop",
+     "type": "loop",
+     "bars": 1,
+     "gain": -4.5
+    },
+    {
+     "col": 1,
+     "row": 3,
+     "file": "melodic-bass/c2r4-snare-roll.mp3",
+     "name": "Snare Roll",
+     "type": "oneshot",
+     "gain": -3.3
+    },
+    {
+     "col": 1,
+     "row": 4,
+     "file": "melodic-bass/c2r5-tom-fill.mp3",
+     "name": "Tom Fill",
+     "type": "oneshot",
+     "gain": -4.6
+    },
+    {
+     "col": 1,
+     "row": 5,
+     "file": "melodic-bass/c2r6-crash.mp3",
+     "name": "Crash",
+     "type": "oneshot",
+     "gain": -3.1
+    },
+    {
+     "col": 2,
+     "row": 0,
+     "file": "melodic-bass/c3r1-sub-bass.mp3",
+     "name": "Sub Bass",
+     "type": "loop",
+     "bars": 4,
+     "gain": -2.4
+    },
+    {
+     "col": 2,
+     "row": 1,
+     "file": "melodic-bass/c3r2-wobble.mp3",
+     "name": "Wobble",
+     "type": "loop",
+     "bars": 4,
+     "gain": -2.6
+    },
+    {
+     "col": 2,
+     "row": 2,
+     "file": "melodic-bass/c3r3-reese.mp3",
+     "name": "Reese",
+     "type": "loop",
+     "bars": 4,
+     "gain": -2.6
+    },
+    {
+     "col": 2,
+     "row": 3,
+     "file": "melodic-bass/c3r4-growl-stabs.mp3",
+     "name": "Growl Stabs",
+     "type": "loop",
+     "bars": 4,
+     "gain": -2.2
+    },
+    {
+     "col": 2,
+     "row": 4,
+     "file": "melodic-bass/c3r5-octave-bass.mp3",
+     "name": "Octave Bass",
+     "type": "loop",
+     "bars": 4,
+     "gain": -2.6
+    },
+    {
+     "col": 2,
+     "row": 5,
+     "file": "melodic-bass/c3r6-pedal-bass.mp3",
+     "name": "Pedal Bass",
+     "type": "loop",
+     "bars": 2,
+     "gain": -2.4
+    },
+    {
+     "col": 3,
+     "row": 0,
+     "file": "melodic-bass/c4r1-supersaw-chords.mp3",
+     "name": "Supersaw Chords",
+     "type": "loop",
+     "bars": 4,
+     "gain": -4.6
+    },
+    {
+     "col": 3,
+     "row": 1,
+     "file": "melodic-bass/c4r2-gated-chords.mp3",
+     "name": "Gated Chords",
+     "type": "loop",
+     "bars": 4,
+     "gain": -4.5
+    },
+    {
+     "col": 3,
+     "row": 2,
+     "file": "melodic-bass/c4r3-pad.mp3",
+     "name": "Pad",
+     "type": "loop",
+     "bars": 4,
+     "gain": -4.6
+    },
+    {
+     "col": 3,
+     "row": 3,
+     "file": "melodic-bass/c4r4-piano.mp3",
+     "name": "Piano",
+     "type": "loop",
+     "bars": 4,
+     "gain": -4.6
+    },
+    {
+     "col": 3,
+     "row": 4,
+     "file": "melodic-bass/c4r5-chord-stabs.mp3",
+     "name": "Chord Stabs",
+     "type": "loop",
+     "bars": 4,
+     "gain": -4.5
+    },
+    {
+     "col": 3,
+     "row": 5,
+     "file": "melodic-bass/c4r6-pluck-chords.mp3",
+     "name": "Pluck Chords",
+     "type": "loop",
+     "bars": 2,
+     "gain": -4.6
+    },
+    {
+     "col": 4,
+     "row": 0,
+     "file": "melodic-bass/c5r1-hook-lead.mp3",
+     "name": "Hook Lead",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 4,
+     "row": 1,
+     "file": "melodic-bass/c5r2-pluck-arp.mp3",
+     "name": "Pluck Arp",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 4,
+     "row": 2,
+     "file": "melodic-bass/c5r3-bell-melody.mp3",
+     "name": "Bell Melody",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.5
+    },
+    {
+     "col": 4,
+     "row": 3,
+     "file": "melodic-bass/c5r4-saw-arp.mp3",
+     "name": "Saw Arp",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 4,
+     "row": 4,
+     "file": "melodic-bass/c5r5-pluck-riff.mp3",
+     "name": "Pluck Riff",
+     "type": "loop",
+     "bars": 2,
+     "gain": -5.6
+    },
+    {
+     "col": 4,
+     "row": 5,
+     "file": "melodic-bass/c5r6-chip-arp.mp3",
+     "name": "Chip Arp",
+     "type": "loop",
+     "bars": 2,
+     "gain": -5.6
+    },
+    {
+     "col": 5,
+     "row": 0,
+     "file": "melodic-bass/c6r1-vox-chop-a.mp3",
+     "name": "Vox Chop A",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 5,
+     "row": 1,
+     "file": "melodic-bass/c6r2-vox-chop-b.mp3",
+     "name": "Vox Chop B",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.6
+    },
+    {
+     "col": 5,
+     "row": 2,
+     "file": "melodic-bass/c6r3-vox-chop-high.mp3",
+     "name": "Vox Chop High",
+     "type": "loop",
+     "bars": 4,
+     "gain": -5.5
+    },
+    {
+     "col": 5,
+     "row": 3,
+     "file": "melodic-bass/c6r4-vox-stutter.mp3",
+     "name": "Vox Stutter",
+     "type": "loop",
+     "bars": 2,
+     "gain": -5.6
+    },
+    {
+     "col": 5,
+     "row": 4,
+     "file": "melodic-bass/c6r5-hey.mp3",
+     "name": "Hey!",
+     "type": "oneshot",
+     "gain": -5.4
+    },
+    {
+     "col": 5,
+     "row": 5,
+     "file": "melodic-bass/c6r6-ohh.mp3",
+     "name": "Ohh",
+     "type": "oneshot",
+     "gain": -5.6
+    },
+    {
+     "col": 6,
+     "row": 0,
+     "file": "melodic-bass/c7r1-riser-4-bars.mp3",
+     "name": "Riser (4 bars)",
+     "type": "oneshot",
+     "gain": -3.8
+    },
+    {
+     "col": 6,
+     "row": 1,
+     "file": "melodic-bass/c7r2-downlifter.mp3",
+     "name": "Downlifter",
+     "type": "oneshot",
+     "gain": -3.4
+    },
+    {
+     "col": 6,
+     "row": 2,
+     "file": "melodic-bass/c7r3-impact.mp3",
+     "name": "Impact",
+     "type": "oneshot",
+     "gain": -1.9
+    },
+    {
+     "col": 6,
+     "row": 3,
+     "file": "melodic-bass/c7r4-sweep-up-2-bars.mp3",
+     "name": "Sweep Up (2 bars)",
+     "type": "oneshot",
+     "gain": -3.9
+    },
+    {
+     "col": 6,
+     "row": 4,
+     "file": "melodic-bass/c7r5-reverse-cymbal.mp3",
+     "name": "Reverse Cymbal",
+     "type": "oneshot",
+     "gain": -4.0
+    },
+    {
+     "col": 6,
+     "row": 5,
+     "file": "melodic-bass/c7r6-laser-zap.mp3",
+     "name": "Laser Zap",
+     "type": "oneshot",
+     "gain": -1.7
+    },
+    {
+     "col": 7,
+     "row": 0,
+     "file": "melodic-bass/c8r1-drop-main.mp3",
+     "name": "Drop: Main",
+     "type": "loop",
+     "bars": 4,
+     "gain": 1.1
+    },
+    {
+     "col": 7,
+     "row": 1,
+     "file": "melodic-bass/c8r2-drop-groove.mp3",
+     "name": "Drop: Groove",
+     "type": "loop",
+     "bars": 4,
+     "gain": 1.6
+    },
+    {
+     "col": 7,
+     "row": 2,
+     "file": "melodic-bass/c8r3-drop-vox.mp3",
+     "name": "Drop: Vox",
+     "type": "loop",
+     "bars": 4,
+     "gain": 1.0
+    },
+    {
+     "col": 7,
+     "row": 3,
+     "file": "melodic-bass/c8r4-hook-no-drums.mp3",
+     "name": "Hook (no drums)",
+     "type": "loop",
+     "bars": 4,
+     "gain": 0.5
+    },
+    {
+     "col": 7,
+     "row": 4,
+     "file": "melodic-bass/c8r5-drop-stab.mp3",
+     "name": "Drop: Stab",
+     "type": "loop",
+     "bars": 2,
+     "gain": 1.1
+    },
+    {
+     "col": 7,
+     "row": 5,
+     "file": "melodic-bass/c8r6-drop-rush.mp3",
+     "name": "Drop: Rush",
+     "type": "loop",
+     "bars": 2,
+     "gain": 1.8
+    }
+   ]
+  }
+ ]
+}
