@@ -185,6 +185,7 @@ async function loadTutorials() {
     }
   };
   if (typeof mod.listTutorials === 'function') ctx.listTutorials = mod.listTutorials;
+  if (typeof mod.isTutorialOpen === 'function') ctx.isTutorialOpen = mod.isTutorialOpen;
 }
 
 let padsPromise = null;
@@ -259,9 +260,9 @@ function onTierChosen({ tier }) {
   offerTutorial(tier, () => ctx.startTutorial(tier));
 }
 
-/** First visit to PADS / STUDIO: offer that tour once (not during first-run picking). */
+/** First visit to PADS: offer the EDM pad tour once (not during first-run picking). */
 function offerOnce(name) {
-  if (!ctx.startTutorial || settings.get('tutorialsDone')?.[name] || document.querySelector('.tier-picker, .tier-offer')) return;
+  if (!ctx.startTutorial || settings.get('tutorialsDone')?.[name] || ctx.isTutorialOpen?.() || document.querySelector('.tier-picker, .tier-offer')) return;
   offerTutorial(name, () => ctx.startTutorial(name));
 }
 
@@ -418,7 +419,7 @@ function setView(view) {
   $id('pads').hidden = view !== 'pads';
   if (ctx.studio && (view === 'studio' || prev === 'studio')) { try { view === 'studio' ? ctx.studio.show() : ctx.studio.hide(); } catch (e) { console.error('[studio] show/hide', e); } }
   if (view === 'pads') ensurePads();
-  if ((view === 'pads' || view === 'studio') && prev && prev !== view) offerOnce(view === 'pads' ? 'edmpad' : 'studio');
+  if (view === 'pads' && prev && prev !== view) offerOnce('edmpad');
   if (ctx.edmpad && (view === 'pads' || prev === 'pads')) { try { view === 'pads' ? ctx.edmpad.show?.() : ctx.edmpad.hide?.(); } catch (e) { console.error('[pads] show/hide', e); } }
 }
 
