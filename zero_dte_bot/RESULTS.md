@@ -142,5 +142,6 @@ It wins about 3 trades in 10 and lives off rare big winners. The $1,400
 account gets about 3 trades a week under the day-trade limit and stops at
 the $950 floor after a few losses, so it usually runs out before a big
 winner comes. The +10.8% in the last 60 days comes after it lost money on
-the unseen data, and the runners-up range from -9.6% to +12.3% there: a
-market that suited morning puts, not proof of an edge.
+the unseen data. 14 of the 20 on the leaderboard made money in those 60
+days (from -9.6% to +36.8% a trade), though all 20 lost on the unseen data:
+those weeks suited these trades, which isn't proof of an edge.
