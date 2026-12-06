@@ -147,10 +147,13 @@ async function boot() {
   // Only after the restore, so a half-restored state never overwrites it. In safe mode the saved
   // session is kept until something is loaded.
   if (SAFE) bus.once('deck:loaded', () => startSessionSnapshots(() => ctx)); else startSessionSnapshots(() => ctx);
-  // In the background, so the pad and remix ids exist for keybinds / MIDI in every tier (the remix rack
+  // In the background, so the remix (and later pad) ids exist for keybinds / MIDI in every tier (the remix rack
   // only shows in Best; its effects at 0 are bypassed).
   ensureDeckFx();
-  ensurePads();
+  // The EDM pad decodes a whole sample pack when it mounts: do that on the first PADS visit, or once the
+  // app has been idle a while, so it never competes with booting and loading the first tracks.
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 1));
+  setTimeout(() => idle(() => ensurePads(), { timeout: 10000 }), 20000);
 }
 
 // ------------------------------------------------------------------ guarded optional modules (other teams' files)
