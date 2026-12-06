@@ -78,8 +78,10 @@ export function showTierPicker(host = document.body) {
       resolve(t);
     };
     const choose = t => { close(t); setTier(t); };
+    // "Decide later" / Esc: keep the current tier, don't ask again, and don't offer a tour either.
+    const later = () => { markPicked(currentTier()); close(currentTier()); };
     const onKey = e => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); choose(currentTier()); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); later(); }
     };
     const cards = TIERS.map(t => {
       const i = TIER_INFO[t];
@@ -94,7 +96,7 @@ export function showTierPicker(host = document.body) {
         h('h2', { id: 'tp-h', class: 'tp-h' }, 'Welcome! How much have you DJ’d?'),
         h('p', { class: 'tp-sub' }, 'Pick a level and Afterhours shows just the controls you need. You can change it any time at the top of the screen.'),
         h('div', { class: 'tp-grid' }, ...cards),
-        h('button', { type: 'button', class: 'tp-later', onclick: () => choose(currentTier()) }, 'Decide later (keep Pro)')));
+        h('button', { type: 'button', class: 'tp-later', onclick: later }, 'Decide later (keep Pro)')));
     document.addEventListener('keydown', onKey, true);
     host.append(wrap);
     requestAnimationFrame(() => wrap.querySelector(`[data-pick="${currentTier()}"]`)?.focus());
@@ -106,10 +108,10 @@ export function showTierPicker(host = document.body) {
  */
 export function offerTutorial(tier, onStart, host = document.body) {
   document.querySelector('.tier-offer')?.remove();
-  const i = TIER_INFO[tier] || TIER_INFO.pro;
+  const i = TIER_INFO[tier] || { label: { edmpad: 'the EDM pad', studio: 'the Studio' }[tier] || tier };
   const done = () => { const m = { ...(settings.get('tutorialsDone') || {}) }; m[tier] = true; settings.set('tutorialsDone', m); };
   const card = h('div', { class: 'tier-offer', role: 'dialog', 'aria-label': `${i.label} tutorial` },
-    h('b', null, `New to ${i.label} mode?`),
+    h('b', null, TIER_INFO[tier] ? `New to ${i.label} mode?` : `New to ${i.label}?`),
     h('span', null, 'Take a quick guided tour. It shows you each control and waits while you try it.'),
     h('div', { class: 'to-btns' },
       h('button', { type: 'button', class: 'ctl-btn primary', onclick: () => { card.remove(); onStart(); } }, 'Show me'),

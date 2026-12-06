@@ -259,6 +259,12 @@ function onTierChosen({ tier }) {
   offerTutorial(tier, () => ctx.startTutorial(tier));
 }
 
+/** First visit to PADS / STUDIO: offer that tour once (not during first-run picking). */
+function offerOnce(name) {
+  if (!ctx.startTutorial || settings.get('tutorialsDone')?.[name] || document.querySelector('.tier-picker, .tier-offer')) return;
+  offerTutorial(name, () => ctx.startTutorial(name));
+}
+
 async function firstRunPicker() {
   if (tierPicked() || SAFE) return;
   const t = await showTierPicker(document.body);
@@ -412,6 +418,7 @@ function setView(view) {
   $id('pads').hidden = view !== 'pads';
   if (ctx.studio && (view === 'studio' || prev === 'studio')) { try { view === 'studio' ? ctx.studio.show() : ctx.studio.hide(); } catch (e) { console.error('[studio] show/hide', e); } }
   if (view === 'pads') ensurePads();
+  if ((view === 'pads' || view === 'studio') && prev && prev !== view) offerOnce(view === 'pads' ? 'edmpad' : 'studio');
   if (ctx.edmpad && (view === 'pads' || prev === 'pads')) { try { view === 'pads' ? ctx.edmpad.show?.() : ctx.edmpad.hide?.(); } catch (e) { console.error('[pads] show/hide', e); } }
 }
 
