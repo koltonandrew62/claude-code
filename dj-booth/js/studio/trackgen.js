@@ -45,7 +45,7 @@ const DEF = [
   fromGroove('house', 'House', 'House', { pump: 0.55, lead: 'Pluck', pad: 'Strings', leadStyle: 'motif', hats: HATS44 }),
   fromGroove('deep-house', 'Deep House', 'Deep House', { pump: 0.5, lead: 'Keys', pad: 'Warm Pad', leadStyle: 'motif', hats: ['..2...2...2...2...2...2...2...22', '2.1.2.1.2.1.2.1.2.1.2.1.2.1.2.12'] }),
   fromGroove('tech-house', 'Tech House', 'Tech House', { pump: 0.45, lead: 'Pluck', pad: 'Warm Pad', leadStyle: 'arp', hats: HATS44 }),
-  fromGroove('techno', 'Techno', 'Techno', { pump: 0.4, lead: 'Acid 303', pad: 'Warm Pad', leadStyle: 'arp', chord: 'Pluck', hats: ['..x...x...x...x.', '2121212121212121', 'x.x.x.x.x.x.x.x.'] }),
+  fromGroove('techno', 'Techno', 'Techno', { progs: [[0, 0, 0, 3], [0, 0, 5, 0], [0, 0, 0, 6]], pump: 0.4, lead: 'Acid 303', pad: 'Warm Pad', leadStyle: 'arp', chord: 'Pluck', hats: ['..x...x...x...x.', '2121212121212121', 'x.x.x.x.x.x.x.x.'] }),
   {
     id: 'progressive', label: 'Progressive', bpm: 126, kit: 0, swing: 0, steps: 16, pump: 0.6,
     drums: { kick: FOUR, clap: '....x.......x...', chh: '..x...x...x...x.', ohh: '..2...2...2...2.', shaker: '2121212121212121', rim: '.......1.......1' },
@@ -126,7 +126,7 @@ function plan(G, opts, r) {
   const totalBars = Math.max(64, Math.round(opts.minutes * bpm / 4 / 8) * 8);
   const secs = sections(totalBars);
   const key = opts.keyObj, sc = SCALES[key.scale];
-  const prog = r.pick(key.scale === 'minor' ? PROG_MINOR : PROG_MAJOR);
+  const prog = r.pick(G.progs && key.scale === 'minor' ? G.progs : key.scale === 'minor' ? PROG_MINOR : PROG_MAJOR);
   const chordBars = G.id === 'deep-house' || G.id === 'lo-fi' || G.id === 'drum-and-bass' ? 2 : 1;
   const bassBase = (key.pc >= 8 ? 36 : 48) + key.pc;      // bass presets play an octave down (r: 0.5)
   const chordBase = 60 + key.pc - (key.pc >= 7 ? 12 : 0);
