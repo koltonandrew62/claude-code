@@ -15,6 +15,8 @@ import { fileId } from '../core/util.js';
 import { readTags, artworkUrl, sniffAudio } from './metadata.js';
 import { analyze } from './analyzer.js';
 import { keyFromIndex } from './analysis-worker.js';
+import { contentHash, classify, walkEntries, itemsFromFiles, baseName } from './importer.js';
+import { parsePlaylistFile } from './playlists.js';
 
 const DB_NAME = 'afterhours';
 const STORES = ['tracks', 'files', 'analysis', 'crates', 'meta'];
@@ -102,7 +104,7 @@ const str = (v, max = 1024) => (typeof v === 'string' || typeof v === 'number' ?
 const num = (v, lo, hi, dflt = 0) => { const x = +v; return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : dflt; };
 const optNum = (v, lo, hi) => (v == null || !Number.isFinite(+v) ? null : num(v, lo, hi));
 const color = v => (typeof v === 'string' && /^#[0-9a-f]{3,8}$/i.test(v) ? v : null);
-const SOURCES = ['file', 'demo', 'studio'];
+const SOURCES = ['file', 'demo', 'studio', 'generated'];
 
 function normCues(v) {
   const out = Array(8).fill(null);
@@ -133,6 +135,8 @@ function normalizeTrack(r) {
     duration: num(r.duration, 0, 86400), bpm: num(r.bpm, 0, 400), key: parseKey(r.key), gainDb: num(r.gainDb, -24, 24),
     analyzed: !!r.analyzed, cuePoint: optNum(r.cuePoint, 0, 86400), cues: normCues(r.cues), loops: normLoops(r.loops),
     unplayable: !!r.unplayable, fileMissing: !!r.fileMissing, analysisError: r.analysisError ? str(r.analysisError, 200) : null,
+    contentHash: /^[0-9a-z]{1,12}-[0-9a-f]{16}$/.test(r.contentHash || '') ? r.contentHash : null,  // see importer.js
+    path: str(r.path, 2048),          // where the file came from (folder-relative, or absolute for a watched folder)
   };
 }
 const USER_FIELDS = ['title', 'artist', 'album', 'genre', 'year', 'comment', 'label', 'rating', 'color', 'cuePoint', 'cues', 'loops'];
@@ -285,6 +289,10 @@ export async function openLibrary() {
     for (const t of sorted) tracks.set(t.id, t);
   }
 
+  // Content fingerprint -> track id, for duplicate detection across names and folders.
+  const byHash = new Map();
+  for (const t of tracks.values()) if (t.contentHash && !byHash.has(t.contentHash)) byHash.set(t.contentHash, t.id);
+
   const saveCrates = () => safeWrite([['crates', 'all', crates]]);
   const saveMeta = () => safeWrite([['meta', 'state', metaRecord()]]);
 
@@ -398,6 +406,7 @@ export async function openLibrary() {
     });
     t.artworkUrl = artworkUrl(tags.artwork);
     tracks.set(id, t);
+    if (t.contentHash && !byHash.has(t.contentHash)) byHash.set(t.contentHash, id);
     await storeFile(t, blob);
     await safeWrite([['tracks', id, record(t)]]);
     return t;
@@ -408,6 +417,120 @@ export async function openLibrary() {
     if (blob.size > MAX_FILE) return `too large (${mb(blob.size)}; the limit is ${mb(MAX_FILE)})`;
     if (!(await sniffAudio(blob))) return 'not a supported audio format';
     return null;
+  }
+
+  /** Fill in missing content fingerprints from the stored audio (tracks added before 1.1, demo tracks). */
+  let hashing = null;
+  function ensureHashes() {
+    if (hashing) return hashing;
+    hashing = (async () => {
+      for (const t of [...tracks.values()]) {
+        if (t.contentHash || !tracks.has(t.id)) continue;
+        const blob = files.get(t.id) || (await read('files', t.id));
+        if (!(blob instanceof Blob)) continue;
+        try { t.contentHash = await contentHash(blob); } catch (e) { continue; }
+        if (!byHash.has(t.contentHash)) byHash.set(t.contentHash, t.id);
+        markDirty(t.id);
+      }
+    })().finally(() => { hashing = null; });
+    return hashing;
+  }
+
+  /**
+   * Import one audio file. Duplicates are found by content (size + first and last 64 KB, so a renamed or
+   * moved copy is caught) and by the older name+size+date id. Never throws.
+   * Resolves {status: 'added' | 'duplicate' | 'refused', track?, reason?}.
+   */
+  async function importOne(f, path = '') {
+    try {
+      const why = await refuse(f);
+      if (why) return { status: 'refused', reason: why };
+      const hash = await contentHash(f);
+      const id = fileId(f);
+      const existing = tracks.get(id) || tracks.get(byHash.get(hash));
+      if (existing) {
+        if (existing.fileMissing || !(await getFile(existing.id))) await storeFile(existing, f); // re-attach the audio
+        if (!existing.contentHash) { existing.contentHash = hash; byHash.set(hash, existing.id); markDirty(existing.id); }
+        if (path && !existing.path) { existing.path = str(path, 2048); markDirty(existing.id); }
+        return { status: 'duplicate', track: existing };
+      }
+      const tags = await readTags(f, f.name);
+      const t = await insert(id, f, { fileName: str(f.name, 512), source: 'file', contentHash: hash, path: str(path, 2048) }, tags);
+      return { status: 'added', track: t };
+    } catch (e) {
+      console.warn('[library] import failed', f?.name, e);
+      return { status: 'refused', reason: str(e?.message || 'could not be read', 120) };
+    }
+  }
+
+  // --- crates made by the importers ("Generated", playlist crates)
+  async function ensureCrate(name, id = null) {
+    let c = id ? crates.find(x => x.id === id) : crates.find(x => x.name.toLowerCase() === name.toLowerCase());
+    if (!c) { c = { id: id || uid('c'), name: str(name, 128) || 'Crate', trackIds: [] }; crates.push(c); }
+    return c;
+  }
+
+  const rekordboxApplied = { count: 0 };
+  /** Merge rekordbox collection data into a track without overwriting what the user already has. */
+  function applyRekordbox(t, info) {
+    let n = 0;
+    const set = (k, v) => { if (v != null && v !== '' && (t[k] == null || t[k] === '' || t[k] === 0)) { t[k] = v; n++; } };
+    for (const k of ['title', 'artist', 'album', 'genre', 'comment', 'label', 'year', 'color']) set(k, info[k]);
+    if (info.rating && !t.rating) { t.rating = Math.round(num(info.rating, 0, 5)); n++; }
+    if (info.bpm && !t.analyzed && !t.bpm) { t.bpm = num(info.bpm, 0, 400); n++; }
+    const k = parseKey(info.key);
+    if (k && !t.key) { t.key = k; n++; }
+    let cues = 0;
+    if (Array.isArray(info.cues)) {
+      const next = t.cues.slice();
+      info.cues.forEach((c, i) => {
+        if (c && !next[i] && (!t.duration || c.time < t.duration)) { next[i] = { time: c.time, color: color(c.color), label: str(c.label, 64) }; cues++; }
+      });
+      if (cues) { t.cues = next; n++; }
+    }
+    if (info.memoryCue != null && t.cuePoint == null) { t.cuePoint = num(info.memoryCue, 0, 86400); n++; }
+    if (n) markDirty(t.id);
+    rekordboxApplied.count += cues;
+    return n > 0;
+  }
+
+  const normName = x => String(x || '').normalize('NFC').toLowerCase().trim();
+  const normText = x => normName(x).replace(/\(.*?\)|\[.*?\]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  /**
+   * Find the library track for a playlist entry: by file name (and size when the playlist knows it;
+   * ties broken by the longest matching folder path), then by "artist - title".
+   */
+  function matcher() {
+    const byName = new Map(), byTitle = new Map();
+    for (const t of tracks.values()) {
+      const nm = normName(t.fileName);
+      if (nm) { if (!byName.has(nm)) byName.set(nm, []); byName.get(nm).push(t); }
+      const tt = normText(`${t.artist} ${t.title}`);
+      if (tt && !byTitle.has(tt)) byTitle.set(tt, t);
+      const ti = normText(t.title);
+      if (ti && !byTitle.has('#' + ti)) byTitle.set('#' + ti, t); else if (ti) byTitle.set('#' + ti, null); // ambiguous
+    }
+    const pathScore = (t, p) => {
+      const a = normName(t.path).replace(/\\/g, '/').split('/').reverse(), b = normName(p).replace(/\\/g, '/').split('/').reverse();
+      let k = 0;
+      while (k < a.length && k < b.length && a[k] === b[k]) k++;
+      return k;
+    };
+    return e => {
+      if (e.url) return { track: null, reason: 'a stream or web link, not a file' };
+      const cands = byName.get(normName(e.name)) || [];
+      let pool = cands;
+      if (e.size) { const sized = cands.filter(t => t.fileSize === e.size); if (sized.length) pool = sized; else if (cands.length) return { track: null, reason: 'a file with that name is in the library, but its size differs' }; }
+      if (pool.length) {
+        let best = pool[0], bs = -1;
+        for (const t of pool) { const sc = pathScore(t, e.path); if (sc > bs) { bs = sc; best = t; } }
+        return { track: best, by: 'file' };
+      }
+      const tt = (e.artist || e.title) && byTitle.get(normText(`${e.artist} ${e.title}`));
+      if (tt) return { track: tt, by: 'title' };
+      if (!e.artist && e.title) { const ti = byTitle.get('#' + normText(e.title)); if (ti) return { track: ti, by: 'title' }; }
+      return { track: null, reason: e.name ? 'not in your library yet' : 'no file name in the playlist entry' };
+    };
   }
 
   // --- history / play counts (the library owns these; it listens for deck:played itself)
@@ -436,19 +559,13 @@ export async function openLibrary() {
     /** Add audio files (File objects). Returns the tracks for them, including ones already in the library. */
     async addFiles(list) {
       const out = [], added = [], refused = [];
+      await ensureHashes();
       for (const f of Array.from(list || [])) {
         if (!(f instanceof Blob)) continue;
-        const why = await refuse(f);
-        if (why) { refused.push(`${str(f.name, 80) || 'file'}: ${why}`); continue; }
-        const id = fileId(f);
-        const existing = tracks.get(id);
-        if (existing) {
-          if (existing.fileMissing || !(await getFile(id))) await storeFile(existing, f); // re-attach the audio
-          out.push(existing); continue;
-        }
-        const tags = await readTags(f, f.name);
-        const t = await insert(id, f, { fileName: f.name, source: 'file' }, tags);
-        out.push(t); added.push(t);
+        const r = await importOne(f, f.webkitRelativePath || '');
+        if (r.status === 'refused') { refused.push(`${str(f.name, 80) || 'file'}: ${r.reason}`); continue; }
+        out.push(r.track);
+        if (r.status === 'added') added.push(r.track);
       }
       if (refused.length) {
         toast(refused.length === 1 ? `Skipped ${refused[0]}.` : `Skipped ${refused.length} files (${refused.slice(0, 2).join('; ')}${refused.length > 2 ? '; ...' : ''}).`, 'warn');
@@ -466,8 +583,12 @@ export async function openLibrary() {
       const tags = await readTags(blob, info.title || 'Untitled');
       for (const k of ['title', 'artist', 'genre', 'comment']) if (info[k]) tags[k] = str(info[k]);
       if (info.bpm) tags.bpm = num(info.bpm, 0, 400);
+      if (info.key) tags.key = info.key;
       const ext = (blob.type.split('/')[1] || 'wav').replace('x-', '').split(';')[0].slice(0, 8);
-      const t = await insert(id, blob, { fileName: `${tags.title}.${ext}`, source: SOURCES.includes(info.source) ? info.source : 'studio' }, tags);
+      let hash = null;
+      try { hash = await contentHash(blob); } catch (e) { /* fingerprint is optional */ }
+      const t = await insert(id, blob, { fileName: `${tags.title}.${ext}`, source: SOURCES.includes(info.source) ? info.source : 'studio',
+        contentHash: hash, duration: num(info.duration, 0, 86400) }, tags);
       changed();
       queueAnalysis(id);
       return t;
@@ -528,6 +649,10 @@ export async function openLibrary() {
       const t = tracks.get(id);
       if (!t) return;
       tracks.delete(id); files.delete(id); analysisCache.delete(id); artBlobs.delete(id); dirty.delete(id);
+      if (t.contentHash && byHash.get(t.contentHash) === id) {
+        byHash.delete(t.contentHash);
+        for (const o of tracks.values()) if (o.contentHash === t.contentHash) { byHash.set(o.contentHash, o.id); break; }
+      }
       const bi = backlog.indexOf(id);
       if (bi >= 0) backlog.splice(bi, 1);
       if (t.artworkUrl) URL.revokeObjectURL(t.artworkUrl);

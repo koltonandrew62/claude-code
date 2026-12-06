@@ -84,6 +84,9 @@ export function mountFxPanel(root, beatFx, engine) {
       engagedByPress = false;
     } });
 
+  // Skill tiers (app.css): starter gets the type list, level and ON; pro the beat value and channel.
+  for (const c of [beatDown, beatUp, target]) c.el.dataset.tier = 'pro';
+  for (const c of [level, on]) c.el.dataset.tier = 'starter';
   root.replaceChildren(
     h('div', { class: 'bfx-head' }, h('span', { class: 'bfx-title' }, 'Beat FX'), h('span', { class: 'bfx-spacer' }),
       h('span', { class: 'ctl-label' }, 'Ch'), target.el),

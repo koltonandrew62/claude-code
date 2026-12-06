@@ -27,6 +27,9 @@ const PAD_MODES = [
   { value: 'loop', label: 'Loop', title: 'Beat loops' }, { value: 'jump', label: 'Jump', title: 'Beat jumps' },
   { value: 'roll', label: 'Roll', title: 'Loop rolls (hold)' }, { value: 'sampler', label: 'Sampler', title: 'Sampler pads (current bank)' },
 ];
+const PROG_R = 48, PROG_C = +(2 * Math.PI * PROG_R).toFixed(2);   // platter position ring (SVG units)
+const SVGNS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs, ...kids) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.append(...kids); return e; };
 const PLAY_KEYS = ['A or Space', 'S', 'D', 'F'];
 const CUE_KEYS = ['Q', 'W', 'E', 'R'];
 /** Tooltip text with its keyboard shortcut; overlays.js renders the [keys] part as key caps. */
@@ -92,18 +95,44 @@ const appEl = document.getElementById('app');
 export const deckVisible = i => appEl.dataset.view !== 'studio' && (i < 2 || appEl.dataset.decks !== '2');
 
 // Size tiers for deck.css (classes .ch<N> = content height <= N px, .cw<N> = width <= N px) and the
-// jog diameter that fits. A ResizeObserver only runs when a deck changes size; CSS container queries
+// platter diameter that fits. A ResizeObserver only runs when a deck changes size; CSS container queries
 // would re-resolve the whole deck's styles on every per-frame text update.
 const H_TIERS = [300, 236, 196, 172, 150], W_TIERS = [640, 520, 470, 460];
-function watchSize(root) {
-  const apply = (w, hgt) => {
+/** The skill tier the layout is showing (missing = pro). */
+export const skillOf = () => appEl.dataset.skill || 'pro';
+const skillWatchers = new Set();
+new MutationObserver(() => skillWatchers.forEach(f => f())).observe(appEl, { attributes: true, attributeFilter: ['data-skill', 'data-decks'] });
+
+function watchSize(root, body) {
+  let w = 0, hgt = 0, bw = 0, bh = 0;
+  const apply = () => {
+    if (!w || !hgt) return;
     for (const t of H_TIERS) root.classList.toggle(`ch${t}`, hgt <= t);
     for (const t of W_TIERS) root.classList.toggle(`cw${t}`, w <= t);
-    const jog = appEl.dataset.decks === '2' ? clamp(Math.min(hgt - 250, 0.3 * w), 72, 240) : clamp(hgt - 120, 52, 128);
+    // Platter: as big as the deck body allows once the side columns have their room.
+    const two = appEl.dataset.decks === '2', skill = skillOf();
+    let jog;
+    if (skill === 'noob') jog = clamp(Math.min(bh - 92, bw - 24), 120, 420);
+    else if (two || skill === 'starter') {
+      const side = skill === 'starter' ? 230 : 330;                     // left + right columns at minimum
+      jog = clamp(Math.min(bh - (skill === 'starter' ? 8 : 70), bw - side), 96, 330);
+    } else jog = clamp(Math.min(bh - 2, bw * 0.3), 52, 150);
     root.style.setProperty('--jog-fit', `${Math.round(jog)}px`);
   };
-  new ResizeObserver(es => { const r = es[es.length - 1].contentRect; if (r.width && r.height) apply(r.width, r.height); }).observe(root);
+  new ResizeObserver(es => {
+    for (const e of es) {
+      const r = e.contentRect;
+      if (e.target === root) { w = r.width; hgt = r.height; } else { bw = r.width; bh = r.height; }
+    }
+    apply();
+  }).observe(root);
+  // The body's height does not depend on the platter (it is the flex remainder), so measuring it is stable.
+  new ResizeObserver(es => { const r = es[es.length - 1].contentRect; bw = r.width; bh = r.height; apply(); }).observe(body);
+  skillWatchers.add(apply);
 }
+
+/** Minimum skill tier that shows an element (#app[data-skill] hides the tiers above it; see app.css). */
+const tier = (t, ...els) => { for (const e of els) (e.el || e).dataset.tier = t; };
 
 // Shift state for pads (Shift + pad = delete hot cue), shared by all decks.
 let shiftHeld = false;
@@ -122,7 +151,6 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
   root.replaceChildren();
   root.style.setProperty('--dc', `var(--deck-${n})`);
   root.addEventListener('pointerdown', () => opts.onFocus?.(i), true);
-  watchSize(root);
   acceptDrops(root, i);
 
   // ---------------------------------------------------------------- header
@@ -220,18 +248,24 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
   const tNext = ibtn('tracknext', 'trackNext', 'Track search: load the next track in the library', () => trackSearch(1), 'sq');
 
   const cap = t => h('span', { class: 'grp-cap' }, t);
-  const colL = h('div', { class: 'd-colL' },
-    h('div', { class: 'grp g-loop' }, cap('Loop'), loopIn.el, loopOut.el, reloop.el),
-    h('div', { class: 'grp g-bloop' }, cap('Beat'), halve.el, autoBtn.el, dbl.el, h('i', { class: 'grp-gap' }), jBack.el, jSize.el, jFwd.el),
-    h('div', { class: 'grp g-call' }, cap('Call'), callPrev.el, callNext.el, h('i', { class: 'grp-gap' }), tPrev.el, sBack.el, sFwd.el, tNext.el),
-    trans);
+  const gLoop = h('div', { class: 'grp g-loop', dataset: { tier: 'pro' } }, cap('Loop'), loopIn.el, loopOut.el, reloop.el);
+  const gBloop = h('div', { class: 'grp g-bloop', dataset: { tier: 'starter' } }, cap('Beat'), halve.el, autoBtn.el, dbl.el, h('i', { class: 'grp-gap', dataset: { tier: 'pro' } }), jBack.el, jSize.el, jFwd.el);
+  const gCall = h('div', { class: 'grp g-call', dataset: { tier: 'pro' } }, cap('Call'), callPrev.el, callNext.el, h('i', { class: 'grp-gap' }), tPrev.el, sBack.el, sFwd.el, tNext.el);
+  const colL = h('div', { class: 'd-colL' }, gLoop, gBloop, gCall, trans);
 
-  // ---------------------------------------------------------------- jog area
-  const plat = h('div', { class: 'jog-plat' }, h('i', { class: 'jog-mark' }));
-  const jogLabel = h('span', { class: 'jog-label' });
-  const jogPos = h('span', { class: 'jog-pos num' });
-  const jog = h('div', { class: 'jog', role: 'group', 'aria-label': `Deck ${n} jog wheel`, title: 'Jog: touch the platter to scratch (vinyl mode), the outer ring to nudge. Scroll to nudge' },
-    h('div', { class: 'jog-ring' }), plat, h('div', { class: 'jog-center' }, jogLabel, jogPos));
+  // ---------------------------------------------------------------- platter
+  // Layers, bottom to top: metal rim with ticks · track-position ring (SVG arc in the deck colour) ·
+  // the record (grooves, artwork centre label and a cue mark) which is the only thing that rotates ·
+  // a fixed light reflection · spindle. Rotation is a compositor transform; the ring is one SVG attribute.
+  const label = h('div', { class: 'jog-label' }, h('span', { class: 'jog-label-n num' }, String(n)));
+  const plat = h('div', { class: 'jog-plat' }, h('div', { class: 'jog-vinyl' }), label, h('i', { class: 'jog-mark' }));
+  const progArc = svgEl('circle', { class: 'jog-prog-arc', cx: 50, cy: 50, r: PROG_R, transform: 'rotate(-90 50 50)', 'stroke-dasharray': `0 ${PROG_C}` });
+  const progCue = svgEl('circle', { class: 'jog-prog-cue', cx: 50, cy: 50 - PROG_R, r: 1.6 });
+  const prog = svgEl('svg', { class: 'jog-prog', viewBox: '0 0 100 100', 'aria-hidden': 'true' },
+    svgEl('circle', { class: 'jog-prog-trk', cx: 50, cy: 50, r: PROG_R }), progArc, progCue);
+  const jogLabel = h('span', { class: 'jog-modetag' });
+  const jog = h('div', { class: 'jog', role: 'group', 'aria-label': `Deck ${n} jog wheel`, title: 'Jog: touch the record to scratch (vinyl mode), the outer ring to nudge. Scroll to nudge' },
+    h('div', { class: 'jog-ring' }), prog, plat, h('div', { class: 'jog-sheen' }), h('div', { class: 'jog-hub' }), jogLabel);
   wireJog(jog, deck);
 
   const vinylBtn = tbtn('vinyl', 'Vinyl', 'Jog mode: vinyl (touching the platter scratches) or CDJ (nudge)', () => deck.setVinyl(!s.vinyl), 'outline');
@@ -241,16 +275,16 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
   revBtn.label = 'Reverse';
   const censorBtn = button({ id: id('censor'), label: 'Censor', mode: 'momentary', title: 'Hold: reverse, then carry on where the track would have been', onPress: () => deck.censor(true), onRelease: () => deck.censor(false) });
   const brakeBtn = tbtn('brake', 'Brake', 'Vinyl brake stop (Shift-click: spinback)', () => (shiftHeld ? deck.spinback() : deck.brake()));
+  const jogModes = h('div', { class: 'grp g-jogmode' }, vinylBtn.el, slipBtn.el, quantBtn.el);
+  const jogDir = h('div', { class: 'grp g-dir' }, revBtn.el, censorBtn.el, brakeBtn.el);
   const colC = h('div', { class: 'd-colC' },
-    h('div', { class: 'grp g-jogmode' }, vinylBtn.el, slipBtn.el, quantBtn.el),
-    h('div', { class: 'd-jog' }, jog),
-    h('div', { class: 'grp g-dir' }, revBtn.el, censorBtn.el, brakeBtn.el));
+    jogModes, h('div', { class: 'd-jog' }, jog), jogDir);
 
   // ---------------------------------------------------------------- tempo section (right)
   const rangeBtn = button({ id: id('temporange'), label: '±10', cls: 'd-range num', title: 'Tempo range: ±6 / ±10 / ±16 / wide', onPress: () => deck.setTempoRange(RANGES[(RANGES.indexOf(s.tempoRange) + 1) % RANGES.length]) });
   const lockBtn = button({ id: id('keylock'), html: iconLabel('lock', 'Key'), aria: 'Key lock', title: tip('Master tempo (key lock): keep the pitch when the tempo changes', 'K'), cls: 'outline ico-btn', onPress: () => deck.setKeylock(!s.keylock) });
   lockBtn.label = 'Key lock';
-  const syncBtn = tbtn('sync', 'Sync', tip('Beat sync to the tempo master', 'G'), () => deck.setSync(!s.sync), 'outline');
+  const syncBtn = tbtn('sync', 'Sync', tip('Beat sync to the tempo master', 'G'), () => deck.setSync(!s.sync), 'outline d-sync');
   const masterBtn = tbtn('master', 'Master', 'Make this deck the tempo master', () => deck.setMaster(!s.master), 'outline');
   const keyDn = ibtn('keydown', 'minus', 'Key shift down a semitone', () => deck.setKeyShift(s.keyShift - 1), 'sq');
   const keyUp = ibtn('keyup', 'plus', 'Key shift up a semitone', () => deck.setKeyShift(s.keyShift + 1), 'sq');
@@ -262,13 +296,12 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
   const bendDn = button({ id: id('benddown'), html: ICONS.minus, cls: 'sq ico-btn', mode: 'momentary', aria: 'Pitch bend down', title: 'Pitch bend: slow down while held', onPress: () => deck.pitchBend(-1), onRelease: () => deck.pitchBend(0) });
   const bendUp = button({ id: id('bendup'), html: ICONS.plus, cls: 'sq ico-btn', mode: 'momentary', aria: 'Pitch bend up', title: 'Pitch bend: speed up while held', onPress: () => deck.pitchBend(1), onRelease: () => deck.pitchBend(0) });
   const tempoPct = h('span', { class: 'd-tempo-pct num' });
-  const colR = h('div', { class: 'd-colR' },
-    h('div', { class: 'd-tbtns' },
-      h('div', { class: 'grp g-range' }, rangeBtn.el, lockBtn.el),
-      h('div', { class: 'grp g-sync' }, syncBtn.el, masterBtn.el),
-      h('div', { class: 'grp g-key' }, keyDn.el, keyShiftVal, keyUp.el, keyMatch.el),
-      h('div', { class: 'grp g-bend' }, bendDn.el, resetBtn.el, bendUp.el)),
-    h('div', { class: 'd-tempo' }, tempoPct, tempo.el));
+  const gRange = h('div', { class: 'grp g-range' }, rangeBtn.el, lockBtn.el);
+  const gSync = h('div', { class: 'grp g-sync' }, syncBtn.el, masterBtn.el);
+  const gKey = h('div', { class: 'grp g-key' }, keyDn.el, keyShiftVal, keyUp.el, keyMatch.el);
+  const gBend = h('div', { class: 'grp g-bend' }, bendDn.el, resetBtn.el, bendUp.el);
+  const tempoBox = h('div', { class: 'd-tempo' }, tempoPct, tempo.el);
+  const colR = h('div', { class: 'd-colR' }, h('div', { class: 'd-tbtns' }, gRange, gSync, gKey, gBend), tempoBox);
 
   // ---------------------------------------------------------------- pads (hot cue row)
   const mode = segmented({ id: id('padmode'), aria: `Deck ${n} pad mode`, cls: 'd-padmode', options: PAD_MODES, value: padMode, onChange: v => { padMode = v; padsSig = ''; } });
@@ -285,6 +318,17 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
   const modeCycle = h('button', { type: 'button', class: 'd-modecycle', title: 'Pad mode: click for the next one',
     onclick: () => { const k = PAD_MODES.findIndex(m => m.value === padMode); mode.set(PAD_MODES[(k + 1) % PAD_MODES.length].value); } });
   const padsEl = h('div', { class: 'd-pads' }, mode.el, h('div', { class: 'd-padrow' }, modeCycle, padGrid));
+
+  // ---------------------------------------------------------------- skill tiers
+  // Every control carries the lowest tier that shows it (noob < starter < pro < best). Noob: platter,
+  // CUE, PLAY, SYNC, title / BPM / time. Starter adds 4 hot cues, the 4/8-beat auto loop, the tempo
+  // fader and key. Pro shows everything (the club layout); best adds the remix rack mounted by main.js.
+  tier('starter', padsEl, ...pads.slice(0, 4).map(p => p.b), halve, autoBtn, dbl, tempoBox, tempo, keyEl, bpmSub);
+  tier('pro', mode.el, modeCycle, ...pads.slice(4).map(p => p.b), loopIn, loopOut, reloop, jBack, jSize, jFwd,
+    callPrev, callNext, tPrev, sBack, sFwd, tNext, vinylBtn, slipBtn, quantBtn, revBtn, censorBtn, brakeBtn,
+    rangeBtn, lockBtn, masterBtn, keyDn, keyUp, keyMatch, resetBtn, bendDn, bendUp, jogModes, jogDir, gRange, gKey, gBend,
+    flagMaster, flagSync, elapsed);
+  tier('noob', cueBtn, playBtn, syncBtn, title, artist, bpmVal, remain);
 
   function padDown(k) {
     switch (padMode) {
@@ -330,6 +374,7 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
 
   const body = h('div', { class: 'd-body' }, colL, colC, colR);
   root.append(head, ov, h('div', { class: 'd-main' }, padsEl, body, empty));
+  watchSize(root, body);
 
   // ---------------------------------------------------------------- load events
   let artUrl = null;
@@ -352,11 +397,13 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
     artUrl = url;
     art.replaceChildren(url ? h('img', { src: url, alt: '', draggable: 'false' }) : '');
     art.classList.toggle('has-art', !!url);
+    label.replaceChildren(url ? h('img', { src: url, alt: '', draggable: 'false' }) : h('span', { class: 'jog-label-n num' }, String(n)));
+    label.classList.toggle('has-art', !!url);
   }
 
   // ---------------------------------------------------------------- per frame
   const lit = (btn, on) => { if (btn._lit !== on) { btn._lit = on; btn.setOn(on); } };
-  let padsSig = '', lastKeySig = '';
+  let padsSig = '', lastKeySig = '', lastRot = '', lastArc = '', lastCueA = '';
   onFrame(now => {
     if (!deckVisible(i)) return;
     const blink = (now % 1000) < 500;
@@ -401,8 +448,7 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
     lit(syncBtn, s.sync); lit(masterBtn, s.loaded && s.master); lit(lockBtn, s.keylock);
     lit(quantBtn, s.quantize); lit(slipBtn, s.slip); lit(vinylBtn, s.vinyl); lit(revBtn, s.reverse);
     setText(keyShiftVal, s.keyShift ? `${s.keyShift > 0 ? '+' : ''}${s.keyShift}` : '0');
-    setText(jogLabel, s.vinyl ? 'Vinyl' : 'Nudge');
-    setText(jogPos, s.loaded ? fmtTime(pos).replace(/\.\d$/, '') : '');
+    setText(jogLabel, s.vinyl ? 'Vinyl' : 'CDJ');
     setClass(slipBtn.el, 'is-slipping', s.slip && Math.abs(s.slipPosition - pos) > 0.05);
 
     // loop section
@@ -421,7 +467,14 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
     const t = s.tempoRange ? clamp((s.pitchBend ? s.tempoPct : pct) / s.tempoRange, -1, 1) : 0;
     if (Math.abs(t - tempo.get()) > 1e-4) tempo.set(t, true);
 
-    plat.style.transform = `rotate(${(((pos / SEC_PER_REV) % 1) * 360).toFixed(1)}deg)`;
+    // platter: rotation (written only when it moves), position ring, cue dot
+    const rot = (((pos / SEC_PER_REV) % 1) * 360).toFixed(1);
+    if (rot !== lastRot) { lastRot = rot; plat.style.transform = `rotate(${rot}deg)`; }
+    const frac = s.loaded && s.duration > 0 ? clamp(pos / s.duration, 0, 1) : 0;
+    const arc = (frac * PROG_C).toFixed(1);
+    if (arc !== lastArc) { lastArc = arc; progArc.setAttribute('stroke-dasharray', `${arc} ${PROG_C}`); }
+    const cueA = s.loaded && s.duration > 0 ? (s.cuePoint / s.duration * 360).toFixed(0) : 'x';
+    if (cueA !== lastCueA) { lastCueA = cueA; progCue.setAttribute('transform', `rotate(${cueA === 'x' ? 0 : cueA} 50 50)`); setClass(progCue, 'is-on', cueA !== 'x'); }
     drawPads(active);
     drawOverview(pos);
   });

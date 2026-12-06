@@ -3,15 +3,15 @@
    except deck/hot-cue colours that come from js/core/util.js. */
 
 :root {
-  /* surfaces, darkest to lightest */
-  --bg-0: #0b0c0e;   /* app background */
-  --bg-1: #121316;   /* panels */
-  --bg-2: #181a1e;   /* raised panel sections */
-  --bg-3: #20232a;   /* controls */
-  --bg-4: #2a2e36;   /* hover */
-  --line: #262930;   /* 1px borders */
-  --line-2: #33373f;
-  --screen: #07080a; /* waveform / display background */
+  /* surfaces, darkest to lightest: charcoal with a faint cool cast, like a DJ application's skin */
+  --bg-0: #08090b;   /* app background */
+  --bg-1: #131519;   /* panels */
+  --bg-2: #1a1d22;   /* raised panel sections */
+  --bg-3: #23262d;   /* controls */
+  --bg-4: #2e323b;   /* hover */
+  --line: #24272e;   /* 1px borders */
+  --line-2: #343843;
+  --screen: #050608; /* waveform / display background */
 
   --text-0: #eef0f4;
   --text-1: #c0c5ce;
@@ -22,6 +22,7 @@
   --accent: #ff9f2e;      /* brand: warm amber */
   --accent-dim: #7a4c17;
   --blue: #3b8cff;
+  --cyan: #29c5f6;
   --green: #3ddc84;
   --red: #ff4d4d;
   --yellow: #e8d33a;
@@ -32,7 +33,7 @@
   --deck-4: #d45cff;
 
   --radius: 4px;
-  --radius-lg: 6px;
+  --radius-lg: 7px;
   --gap: 6px;
 
   --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -44,7 +45,16 @@
   --ease: cubic-bezier(.2,.7,.3,1);
   --t-fast: .12s;
 
-  --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 1px 2px rgba(0,0,0,.4);
+  --shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 1px 2px rgba(0,0,0,.5);
+  /* glossy panel: a lit top edge, a soft vertical falloff and a dark base line */
+  --panel: linear-gradient(180deg, #1a1c21 0%, #141619 38%, #111215 100%);
+  --panel-edge: inset 0 1px 0 rgba(255,255,255,.045), inset 0 -1px 0 rgba(0,0,0,.5);
+  /* control body: rubber/plastic button with a light top */
+  --btn-face: linear-gradient(180deg, #2c3038 0%, #22252b 52%, #1d2025 100%);
+  --btn-face-hover: linear-gradient(180deg, #343943 0%, #292d34 52%, #23262c 100%);
+  --btn-edge: inset 0 1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(0,0,0,.6), 0 2px 3px rgba(0,0,0,.35);
+  --lcd: linear-gradient(180deg, #0a0c0f, #050608);
+  --lcd-edge: inset 0 1px 3px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.04);
 }
 
 /* ---------- label ---------- */
@@ -54,42 +64,45 @@
   user-select: none; pointer-events: none;
 }
 
-/* ---------- knob ---------- */
+/* ---------- knob ----------
+   A moulded cap (radial gradient from js/ui/icons.js, knurled edge) inside a dark skirt, with
+   the value lit as an arc in the knob's colour around it. */
 .ctl-knob { --knob-color: var(--text-0); display: inline-flex; flex-direction: column; align-items: center; gap: 3px; cursor: ns-resize; touch-action: none; outline: none; }
-.ctl-knob svg { width: var(--knob-size, 34px); height: var(--knob-size, 34px); display: block; }
+.ctl-knob svg { width: var(--knob-size, 34px); height: var(--knob-size, 34px); display: block; overflow: visible; }
 .ctl-knob.size-sm { --knob-size: 26px; }
 .ctl-knob.size-lg { --knob-size: 44px; }
-.ctl-knob .trk { fill: none; stroke: #30343d; stroke-width: 3; stroke-linecap: round; }
-.ctl-knob .arc { fill: none; stroke: var(--knob-color); stroke-width: 3; stroke-linecap: round; transition: stroke .15s; }
-.ctl-knob .cap { fill: #1f2228; stroke: #3d424c; stroke-width: 1; transition: fill var(--t-fast); }
-.ctl-knob .ptr { stroke: var(--text-0); stroke-width: 2; stroke-linecap: round; }
-.ctl-knob:hover .cap { fill: #23262d; }
-.ctl-knob:focus-visible .cap { stroke: var(--accent); }
+.ctl-knob .trk { fill: #0b0c0e; stroke: #07080a; stroke-width: 3.4; stroke-linecap: round; }
+.ctl-knob .arc { fill: none; stroke: var(--knob-color); stroke-width: 3; stroke-linecap: round; transition: stroke .15s;
+  filter: drop-shadow(0 0 1.6px color-mix(in srgb, var(--knob-color) 70%, transparent)); }
+.ctl-knob .cap { fill: url(#ah-knob-cap) #2a2d34; stroke: #4a505b; stroke-width: 1.2; stroke-dasharray: .7 1.05; transition: stroke var(--t-fast); }
+.ctl-knob .ptr { stroke: #f4f6fa; stroke-width: 2.2; stroke-linecap: round; }
+.ctl-knob:hover .cap { stroke: #6a717d; }
+.ctl-knob:focus-visible .cap { stroke: var(--accent); stroke-dasharray: none; }
 
 /* ---------- fader ---------- */
 .ctl-fader { position: relative; touch-action: none; cursor: pointer; outline: none; flex: none; }
 .ctl-fader.v { width: 30px; height: 140px; }
 .ctl-fader.h { height: 30px; width: 160px; }
-.ctl-fader .rail { position: absolute; background: #050607; border-radius: 2px; box-shadow: 0 0 0 1px var(--line-2); }
-.ctl-fader.v .rail { left: 50%; top: 8px; bottom: 8px; width: 4px; margin-left: -2px; }
-.ctl-fader.h .rail { top: 50%; left: 8px; right: 8px; height: 4px; margin-top: -2px; }
+.ctl-fader .rail { position: absolute; background: #020203; border-radius: 3px; box-shadow: inset 0 1px 2px #000, 0 0 0 1px #2c3038, 0 1px 0 rgba(255,255,255,.05); }
+.ctl-fader.v .rail { left: 50%; top: 8px; bottom: 8px; width: 5px; margin-left: -2.5px; }
+.ctl-fader.h .rail { top: 50%; left: 8px; right: 8px; height: 5px; margin-top: -2.5px; }
 .ctl-fader .cap {
   position: absolute; z-index: 1; border-radius: 3px; border: 1px solid #000;
-  /* grip lines either side of a bright centre line, on a softly lit body */
+  /* grip lines either side of a bright centre line, on a glossy moulded body */
   background:
-    linear-gradient(transparent 46%, #eef0f4 46% 54%, transparent 54%),
-    repeating-linear-gradient(transparent 0 2px, rgba(0,0,0,.45) 2px 3px, rgba(255,255,255,.07) 3px 4px),
-    linear-gradient(#3e434c, #262930 50%, #30343c);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 2px 4px rgba(0,0,0,.6);
+    linear-gradient(transparent 44%, #fafbfd 44% 56%, transparent 56%),
+    repeating-linear-gradient(transparent 0 2px, rgba(0,0,0,.5) 2px 3px, rgba(255,255,255,.09) 3px 4px),
+    linear-gradient(#545a65, #2b2e35 48%, #1f2227 52%, #363a42);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 3px 6px rgba(0,0,0,.7);
   transition: box-shadow var(--t-fast);
 }
-.ctl-fader:hover .cap { box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 2px 6px rgba(0,0,0,.7); }
+.ctl-fader:hover .cap { box-shadow: inset 0 1px 0 rgba(255,255,255,.26), 0 3px 8px rgba(0,0,0,.8); }
 .ctl-fader.v .cap { left: 2px; right: 2px; height: 26px; bottom: calc(var(--t, 0) * (100% - 26px)); }
 .ctl-fader.h .cap { top: 2px; bottom: 2px; width: 26px; left: calc(var(--t, 0) * (100% - 26px));
   background:
-    linear-gradient(90deg, transparent 46%, #eef0f4 46% 54%, transparent 54%),
-    repeating-linear-gradient(90deg, transparent 0 2px, rgba(0,0,0,.45) 2px 3px, rgba(255,255,255,.07) 3px 4px),
-    linear-gradient(#3e434c, #262930 50%, #30343c); }
+    linear-gradient(90deg, transparent 44%, #fafbfd 44% 56%, transparent 56%),
+    repeating-linear-gradient(90deg, transparent 0 2px, rgba(0,0,0,.5) 2px 3px, rgba(255,255,255,.09) 3px 4px),
+    linear-gradient(#545a65, #2b2e35 48%, #1f2227 52%, #363a42); }
 .ctl-fader:focus-visible .cap { outline: 1px solid var(--accent); }
 .ctl-fader .ticks { position: absolute; inset: 8px 0; pointer-events: none;
   background: repeating-linear-gradient(to bottom, var(--text-4) 0 1px, transparent 1px 12.5%); width: 4px; left: 0; }
@@ -98,20 +111,22 @@
 .ctl-btn {
   --lit: var(--accent);
   font: 600 var(--fs-xs)/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase;
-  color: var(--text-1); background: var(--bg-3); border: 1px solid #0a0b0d; border-radius: var(--radius);
-  padding: 6px 8px; min-height: 24px; cursor: pointer; box-shadow: var(--shadow); white-space: nowrap;
+  color: var(--text-1); background: var(--btn-face); border: 1px solid #060708; border-radius: var(--radius);
+  padding: 6px 8px; min-height: 24px; cursor: pointer; box-shadow: var(--btn-edge); white-space: nowrap;
   user-select: none; touch-action: manipulation;
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), transform 60ms;
 }
-.ctl-btn:hover { background: var(--bg-4); color: var(--text-0); }
-.ctl-btn:active, .ctl-btn.is-down { transform: translateY(1px); box-shadow: inset 0 1px 2px rgba(0,0,0,.6); }
-.ctl-btn.is-on { background: var(--lit); color: #0b0c0e; border-color: transparent; }
-.ctl-btn.is-on.outline { background: var(--bg-3); color: var(--lit); box-shadow: inset 0 0 0 1px var(--lit); }
+.ctl-btn:hover { background: var(--btn-face-hover); color: var(--text-0); }
+.ctl-btn:active, .ctl-btn.is-down { transform: translateY(1px); box-shadow: inset 0 1px 3px rgba(0,0,0,.7); }
+.ctl-btn.is-on { background: linear-gradient(180deg, color-mix(in srgb, var(--lit) 100%, #fff 14%), var(--lit) 60%, color-mix(in srgb, var(--lit) 82%, #000)); color: #0b0c0e; border-color: #000;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 10px color-mix(in srgb, var(--lit) 35%, transparent); }
+.ctl-btn.is-on.outline { background: linear-gradient(180deg, color-mix(in srgb, var(--lit) 22%, #23262d), color-mix(in srgb, var(--lit) 12%, #181a1f)); color: color-mix(in srgb, var(--lit) 80%, #fff);
+  box-shadow: inset 0 0 0 1px var(--lit), inset 0 0 8px color-mix(in srgb, var(--lit) 30%, transparent), 0 0 8px color-mix(in srgb, var(--lit) 22%, transparent); }
 .ctl-btn:disabled { opacity: .4; cursor: default; }
 .ctl-btn:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 
 /* ---------- segmented ---------- */
-.ctl-seg { display: flex; background: #0a0b0d; border-radius: var(--radius); padding: 2px; gap: 2px; }
+.ctl-seg { display: flex; background: #060709; border-radius: var(--radius); padding: 2px; gap: 2px; box-shadow: inset 0 1px 2px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.04); }
 .ctl-seg button {
   flex: 1; font: 600 var(--fs-xs)/1 var(--font-ui); letter-spacing: .04em; text-transform: uppercase; color: var(--text-2);
   background: transparent; border: 0; border-radius: 3px; padding: 5px 6px; cursor: pointer; white-space: nowrap;
@@ -119,15 +134,16 @@
 }
 .ctl-seg button:active { transform: translateY(1px); }
 .ctl-seg button:hover { color: var(--text-0); }
-.ctl-seg button.is-on { background: var(--bg-4); color: var(--text-0); }
+.ctl-seg button.is-on { background: var(--btn-face-hover); color: var(--text-0); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 1px 2px rgba(0,0,0,.5); }
 
-/* ---------- meter ---------- */
+/* ---------- meter: LED segments (unlit segments stay faintly visible, like a real ladder) ---------- */
 .ctl-meter { display: flex; gap: 2px; height: 120px; }
-.ctl-meter i { position: relative; width: 5px; background: #050607; border-radius: 1px; overflow: hidden; }
+.ctl-meter i { position: relative; width: 5px; border-radius: 1px; overflow: hidden;
+  background: linear-gradient(to top, #0d2a1a 0 70%, #2c2a0e 70% 88%, #331010 88%); box-shadow: 0 0 0 1px #000; }
 .ctl-meter i::before { content: ""; position: absolute; inset: 0;
-  background: linear-gradient(to top, var(--green) 0 70%, var(--yellow) 70% 88%, var(--red) 88%);
+  background: linear-gradient(to top, #22c96a 0, #3ddc84 45%, #8af06a 70%, #f2dc3a 70% 88%, #ff3b3b 88%);
   clip-path: inset(calc((1 - var(--l, 0)) * 100%) 0 0 0); }
-.ctl-meter i::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, #050607 0 1px, transparent 1px 4px); }
+.ctl-meter i::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, #050607 0 1.5px, transparent 1.5px 4px); }
 
 /* ---------- misc shared ---------- */
 .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }

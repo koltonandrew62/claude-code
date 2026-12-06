@@ -39,3 +39,19 @@ export const ICONS = {
 
 /** A button label with an icon and (optionally) visible text, e.g. iconLabel('loop', 'Reloop'). */
 export const iconLabel = (name, text = '') => `${ICONS[name] || ''}${text ? `<span class="ico-t">${text}</span>` : ''}`;
+
+/**
+ * Shared SVG paint servers (gradients) for the knob caps and platter, referenced from CSS as
+ * fill: url(#ah-knob-cap). Installed once, when this module is first imported.
+ */
+function installSvgDefs() {
+  if (typeof document === 'undefined' || document.getElementById('ah-svg-defs') || !document.body) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `<svg id="ah-svg-defs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
+<radialGradient id="ah-knob-cap" cx="50%" cy="28%" r="78%"><stop offset="0" stop-color="#666c78"/><stop offset=".38" stop-color="#363a43"/><stop offset=".8" stop-color="#1c1e23"/><stop offset="1" stop-color="#121316"/></radialGradient>
+<radialGradient id="ah-knob-cap-hot" cx="50%" cy="28%" r="78%"><stop offset="0" stop-color="#7a6447"/><stop offset=".4" stop-color="#3f3426"/><stop offset="1" stop-color="#17130d"/></radialGradient>
+<linearGradient id="ah-knob-skirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2d34"/><stop offset="1" stop-color="#0c0d10"/></linearGradient>
+</defs></svg>`;
+  document.body.append(wrap.firstChild);
+}
+installSvgDefs();

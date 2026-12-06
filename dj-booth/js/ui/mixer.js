@@ -106,15 +106,21 @@ function channelStrip(i, ch, colorFx) {
     onChange: v => ch.setXfAssign(v) });
 
   // club order, top to bottom; the legend column on the left prints the knob names once.
+  // data-tier = the lowest skill tier that shows the row (see app.css): noob gets the filter (colour)
+  // knob and the volume fader, starter adds the 3-band EQ, pro everything.
   strip.append(
     h('div', { class: 'mx-ch-head num' }, String(n)),
-    h('div', { class: 'mx-row mx-r-trim' }, trim.el),
-    ...bandRows.map(r => h('div', { class: 'mx-row' }, r)),
+    h('div', { class: 'mx-row mx-r-trim', dataset: { tier: 'pro' } }, trim.el),
+    ...bandRows.map((r, k) => h('div', { class: `mx-row mx-r-${BANDS[k][0]}`, dataset: { tier: 'starter' } }, r)),
     h('div', { class: 'mx-row mx-r-color' }, color ? color.el : []),
     cue.el,
     h('div', { class: 'mx-faderrow' }, meter.el, fad.el),
     assign.el,
   );
+  cue.el.dataset.tier = 'pro'; assign.el.dataset.tier = 'pro'; trim.el.dataset.tier = 'pro';
+  bandRows.forEach(r => { r.querySelector('.ctl-knob').dataset.tier = 'starter'; r.querySelector('.mx-kill').dataset.tier = 'pro'; });
+  if (color) color.el.dataset.tier = 'noob';
+  fad.el.dataset.tier = 'noob';
   return { el: strip, meter, ch };
 }
 
@@ -150,6 +156,9 @@ function masterSection(mixer) {
     settings.on('eqMode', v => eqMode.set(v, true)),
   ];
 
+  eqMode.el.dataset.tier = 'pro'; phones.dataset.tier = 'pro'; limit.dataset.tier = 'starter';
+  for (const c of [cueMix, cueLevel, split]) c.el.dataset.tier = 'pro';
+  lvl.el.dataset.tier = 'noob';
   const el = h('div', { class: 'mx-master' },
     h('div', { class: 'mx-ch-head' }, 'Master'),
     eqMode.el,
@@ -192,7 +201,8 @@ function colorFxSelector(colorFx) {
   });
   const render = () => btns.forEach(([t, b]) => b.setOn(colorFx.type === t));
   render();
-  return h('div', { class: 'mx-cfxrow', role: 'group', 'aria-label': 'Sound colour FX type' },
+  btns.forEach(([, b]) => { b.el.dataset.tier = 'pro'; });
+  return h('div', { class: 'mx-cfxrow', role: 'group', 'aria-label': 'Sound colour FX type', dataset: { tier: 'pro' } },
     h('span', { class: 'ctl-label mx-sec' }, 'Color FX'), ...btns.map(([, b]) => b.el));
 }
 
@@ -202,6 +212,7 @@ function crossfaderSection(mixer) {
     onChange: v => mixer.setCrossfader(v) });
   const curve = button({ id: 'mixer.xfcurve', cls: 'mx-curve', title: 'Crossfader curve (click to change)',
     onPress: () => settings.set('xfCurve', XF_CURVES[(XF_CURVES.indexOf(settings.get('xfCurve')) + 1) % XF_CURVES.length]) });
+  xf.el.dataset.tier = 'noob'; curve.el.dataset.tier = 'pro';
   const showCurve = v => { curve.el.textContent = v || 'smooth'; };
   showCurve(settings.get('xfCurve'));
   const off = settings.on('xfCurve', showCurve);
@@ -215,9 +226,13 @@ export function mountMixer(root, engine, colorFx) {
   const master = masterSection(mixer);
   const xf = crossfaderSection(mixer);
 
+  // Legend rows carry the same tiers as the knob rows they name. Noob reads "Filter" (the colour knob
+  // is the filter there); the other tiers read "Color".
   const legend = h('div', { class: 'mx-legend', 'aria-hidden': 'true' },
     h('span', { class: 'mx-ch-head' }, ''),
-    ...['Trim', 'Hi', 'Mid', 'Low', 'Color'].map(t => h('span', { class: 'mx-row' }, t)));
+    h('span', { class: 'mx-row mx-r-trim', dataset: { tier: 'pro' } }, 'Trim'),
+    ...BANDS.map(([band, t]) => h('span', { class: `mx-row mx-r-${band}`, dataset: { tier: 'starter' } }, t)),
+    h('span', { class: 'mx-row mx-r-color' }, h('span', { class: 'mx-lg-color' }, 'Color'), h('span', { class: 'mx-lg-filter' }, 'Filter')));
   root.replaceChildren(
     h('div', { class: 'mx-body' }, h('div', { class: 'mx-chs' }, legend, ...strips.map(s => s.el)), master.el),
     ...(colorFx ? [colorFxSelector(colorFx)] : []),

@@ -440,7 +440,9 @@ export function mountOverlays(el) {
   mountToasts();
   mountTooltips();
   const keys = new Set(SETTINGS_GROUPS.flatMap(g => g.rows.map(r => r.key)));
-  const missing = Object.keys(DEFAULTS).filter(k => !keys.has(k));
+  // Keys with their own editors outside this dialog (tier picker, tutorials, AutoMix, EDM pad, keybinds).
+  const elsewhere = new Set(['skill', 'tutorialsDone', 'automixBars', 'edmPack', 'keyMappings']);
+  const missing = Object.keys(DEFAULTS).filter(k => !keys.has(k) && !elsewhere.has(k));
   if (missing.length) console.error('[settings] keys without a control:', missing);
   return {
     openSettings, openShortcuts, openAbout, firstRunHint, fatal, dialog, openMenu, closeMenu, saveFile, canSave,

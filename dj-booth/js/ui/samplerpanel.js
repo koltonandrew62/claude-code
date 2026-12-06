@@ -66,6 +66,11 @@ export function mountSampler(root, sampler) {
     title: 'Loops follow the master BPM', onToggle: on => { sampler.syncToTempo = on; } });
   const stop = button({ id: 'sampler.stop', label: 'Stop', cls: 'smp-stop', title: 'Stop all sampler pads', onPress: () => sampler.stopAll() });
   const selName = h('span', { class: 'smp-sel' });
+  // Skill tiers (app.css hides tiers above #app[data-skill]): starter gets 4 pads, volume and stop.
+  pads.forEach((p, k) => { p.wrap.dataset.tier = k < 4 ? 'starter' : 'pro'; });
+  for (const c of [bank, padVol, sync]) c.el.dataset.tier = 'pro';
+  for (const c of [vol, stop]) c.el.dataset.tier = 'starter';
+  selName.dataset.tier = 'pro';
 
   root.replaceChildren(
     h('div', { class: 'smp-head' }, h('span', { class: 'smp-title' }, 'Sampler'), bank.el, selName,
