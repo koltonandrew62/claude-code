@@ -53,7 +53,7 @@ const SCHEMA = {
   deckCount: { enum: [2, 4] },
   view: { enum: ['mix', 'studio', 'pads'] },
   skill: { enum: ['noob', 'starter', 'pro', 'best'] },
-  tutorialsDone: { map: v => validFlags(v, ['noob', 'starter', 'pro', 'best']) },
+  tutorialsDone: { map: v => validFlags(v, ['noob', 'starter', 'pro', 'best', 'edmpad', 'studio']) },
   automixBars: { enum: [4, 8, 16, 32] },
   edmPack: { str: 40 },
   waveformStyle: { enum: ['rgb', '3band', 'blue'] },

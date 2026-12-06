@@ -169,6 +169,11 @@ export function createAutoMix({ engine, library, loadTrack, pool }) {
     outI = p0 && p1 ? (mixer.crossfader > 0.5 ? 1 : 0) : p1 ? 1 : 0;
     on = true; phase = 'waiting'; plan = null; transitions = 0; used.clear();
     for (const d of [0, 1]) if (decks[d].state.trackId) used.add(decks[d].state.trackId);
+    // Deck 1 on the A side, deck 2 on B, so the crossfader does the blend.
+    ['A', 'B'].forEach((side, ch) => {
+      const c = registry.get(`mixer.ch${ch + 1}.xf`);
+      if (c?.set) c.set(side); else mixer.channels[ch]?.setXfAssign(side);
+    });
     setXf(sideX(outI));
     setFaderUp(outI);
     const out = decks[outI];

@@ -1103,7 +1103,7 @@ export function mountBrowser(root, library, engine) {
   root.replaceChildren(
     tree,
     h('div', { class: 'br-main' },
-      h('div', { class: 'br-toolbar' }, title, h('div', { class: 'br-searchwrap' }, search), count, status, h('span', { class: 'br-spacer' }), addBtn.el, actions, fileInput),
+      h('div', { class: 'br-toolbar' }, title, h('div', { class: 'br-searchwrap' }, search), count, status, h('span', { class: 'br-spacer' }), addBtn.el, fileInput, actions),
       scroller, progress.el),
     info,
     dropHint,

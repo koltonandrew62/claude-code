@@ -5,7 +5,7 @@
 export const COLS = 8, ROWS = 6;
 const FALLBACK_COLORS = ['#ff4d6d', '#ff9f2e', '#e8d33a', '#3ddc84', '#29c5d6', '#3b8cff', '#9b6bff', '#ff4fa3'];
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
-const CAMELOT = /^(1[0-2]|[1-9])[AB]$/;
+const CAMELOT = /^(1[0-2]|[1-9])([AB])$/;
 
 const str = (v, max = 48) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max) : '');
 const num = (v, lo, hi, d) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };

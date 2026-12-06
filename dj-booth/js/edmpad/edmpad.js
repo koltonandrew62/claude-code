@@ -152,12 +152,12 @@ export function mountEdmPad(rootEl, engine, { library, sampler } = {}) {
     }, () => seq === loadSeq);
     if (seq === loadSeq && failed) status.textContent = `${failed} sound${failed > 1 ? 's' : ''} could not be loaded.`;
   }
-  packSel.addEventListener('change', () => selectPack(packSel.value));
+  packSel.addEventListener('change', () => { selectPack(packSel.value); packSel.blur(); });
   (async () => {
     const r = await loadIndex(indexUrl);
     packs = r.packs; base = r.base;
     packSel.textContent = '';
-    for (const p of packs) { const o = el('option', null, `${p.name}${p.genre ? ' · ' + p.genre : ''}`); o.value = p.id; packSel.append(o); }
+    for (const p of packs) { const o = el('option', null, p.name); o.value = p.id; packSel.append(o); }
     if (!packs.length) { status.textContent = 'No sample packs found (audio/edm/index.json).'; return; }
     selectPack(settings.get('edmPack'));
   })();

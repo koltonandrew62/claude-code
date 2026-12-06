@@ -130,6 +130,7 @@ function plan(G, opts, r) {
   const chordBars = G.id === 'deep-house' || G.id === 'lo-fi' || G.id === 'drum-and-bass' ? 2 : 1;
   const bassBase = (key.pc >= 8 ? 36 : 48) + key.pc;      // bass presets play an octave down (r: 0.5)
   const chordBase = 60 + key.pc - (key.pc >= 7 ? 12 : 0);
+  const tonicPedal = 48 + key.pc - (key.pc >= 7 ? 12 : 0);   // pads hold the tonic underneath every chord (pedal point)
   const chordAt = bar => {
     const deg = prog[Math.floor(bar / chordBars) % prog.length];
     const rootRel = sc[deg % sc.length];
@@ -228,14 +229,14 @@ function plan(G, opts, r) {
       // --- chords
       if (L.chords) {
         if (S.type === 'breakdown' && b < S.bars - 8) {
-          if (inPh % chordBars === 0) for (const n of ch.notes) note(bar, 0, 'pad2', n, 0.6, 16 * chordBars);
+          if (inPh % chordBars === 0) for (const n of [...ch.notes, tonicPedal]) note(bar, 0, 'pad2', n, 0.6, 16 * chordBars);
         } else for (const [s, l] of G.chordR) {
           const cs = steps === 32 ? s - (bar % 2) * 16 : s; if (cs < 0 || cs >= 16) continue;
           for (const n of ch.notes) note(bar, cs, 'chord', n, 0.7, l);
         }
       }
       // --- pad
-      if (L.pad && inPh % chordBars === 0) for (const n of ch.notes) note(bar, 0, 'pad', n - 12 * (n > 64 ? 1 : 0), 0.55, 16 * chordBars);
+      if (L.pad && inPh % chordBars === 0) for (const n of [...ch.notes.map(n => n - 12 * (n > 64 ? 1 : 0)), tonicPedal]) note(bar, 0, 'pad', n, 0.55, 16 * chordBars);
       // --- lead
       if (L.lead) {
         if (G.leadStyle === 'arp') {
@@ -364,6 +365,21 @@ function synthFx(P, fx, key) {
   }
 }
 
+function reverb(inp, out, level) {
+  const combs = [1557, 1617, 1491, 1422, 1277, 1356], aps = [556, 441, 341], fb = 0.84, damp = 0.25;
+  for (let c = 0; c < 2; c++) {
+    const x = inp[c], o = out[c], n = x.length, spread = c ? 23 : 0;
+    const cb = combs.map(d => ({ b: new Float32Array(d + spread), i: 0, s: 0 }));
+    const ab = aps.map(d => ({ b: new Float32Array(d + spread), i: 0 }));
+    for (let i = 0; i < n; i++) {
+      const v = x[i] * 0.06; let acc = 0;
+      for (const C of cb) { const y = C.b[C.i]; C.s = y * (1 - damp) + C.s * damp; C.b[C.i] = v + C.s * fb; if (++C.i >= C.b.length) C.i = 0; acc += y; }
+      for (const A of ab) { const y = A.b[A.i]; const z = -acc + y; A.b[A.i] = acc + y * 0.5; if (++A.i >= A.b.length) A.i = 0; acc = z; }
+      o[i] += acc * level;
+    }
+  }
+}
+
 async function renderTrack(G, P, kitRows, report, signal) {
   const len = P.len, mk = () => [new Float32Array(len), new Float32Array(len)];
   const drums = mk(), bass = mk(), chord = mk(), music = mk(), fx = mk();
@@ -402,18 +418,10 @@ async function renderTrack(G, P, kitRows, report, signal) {
     addAt(b[0], j.buf[0], at, j.gain); addAt(b[1], j.buf[1], at, j.gain);
     if (j.send > 0) { addAt(wet[0], j.buf[0], at, j.gain * j.send); addAt(wet[1], j.buf[1], at, j.gain * j.send); }
   }
-  // The Synth's own reverb (same impulse, same 0.55 return), run once over the whole send.
+  // One shared reverb over the send (a small Schroeder/Freeverb-style room in JS: an offline
+  // ConvolverNode over a whole track is far too slow in Chromium).
   report(0.66, 'Reverb');
-  {
-    const ctx = new OfflineAudioContext(2, len, SR);
-    const conv = ctx.createConvolver(); conv.normalize = true; conv.buffer = new Synth(ctx, ctx.createGain()).conv.buffer;
-    const src = ctx.createBufferSource(), wb = ctx.createBuffer(2, len, SR);
-    wb.copyToChannel(wet[0], 0); wb.copyToChannel(wet[1], 1); src.buffer = wb;
-    const ret = ctx.createGain(); ret.gain.value = 0.55;
-    src.connect(conv).connect(ret).connect(ctx.destination); src.start(0);
-    const rb = await ctx.startRendering();
-    for (let c = 0; c < 2; c++) { const d = rb.getChannelData(c), m = music[c]; for (let i = 0; i < len; i++) m[i] += d[i]; }
-  }
+  reverb(wet, music, 0.55);
   if (signal?.aborted) throw abortErr();
   report(0.7, 'Filters');
   await new Promise(res => setTimeout(res, 0));
@@ -555,9 +563,9 @@ export async function generateTracks(opts = {}, onProgress = () => { }, signal =
     report(k / count, `Composing ${lbl}`);
     const P = plan(G, { bpm, minutes, keyObj }, r);
     const kitRows = KITS[G.kit].v.map(v => ({ variation: v, tune: 0, decay: 0, tone: 0 }));
-    // Tune the kick to the tonic so its harmonics agree with the key (nearest octave, within ±6 st).
+    // Nudge the kick onto the tonic when it is close (within ±3 st), so its harmonics agree with the key.
     { const f = VARIATIONS.kick[kitRows[0].variation].f, st = 12 * Math.log2(f / 440) + 69;
-      let d = (((keyObj.pc - st) % 12) + 12) % 12; if (d > 6) d -= 12; kitRows[0].tune = Math.round(d * 100) / 100; }
+      let d = (((keyObj.pc - st) % 12) + 12) % 12; if (d > 6) d -= 12; if (Math.abs(d) <= 3) kitRows[0].tune = Math.round(d * 100) / 100; }
     await Promise.all(kitRows.map((row, i) => prepareDrum(i, row, SR)));
     const mix = await renderTrack(G, P, kitRows, (x, l) => report((k + 0.85 * x) / count, `${lbl}: ${l}`), signal);
     if (signal?.aborted) throw abortErr();

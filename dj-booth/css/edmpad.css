@@ -83,7 +83,8 @@
   .edm { padding: 8px; gap: 8px; }
   .edm-top, .edm-fx { padding: 6px 8px; gap: 8px; }
   .edm-pack { min-width: 0; flex: 1 1 100%; }
-  .edm-tempo { margin-left: 0; flex-wrap: wrap; }
+  .edm-tempo { margin-left: 0; flex: 1 1 100%; flex-wrap: wrap; }
+  .edm-packinfo { display: none; }
   .edm-bpm { font-size: 20px; }
   .edm-grid { gap: 4px; padding: 6px; }
   .edm-head { flex-direction: column; padding: 3px 2px; gap: 2px; }

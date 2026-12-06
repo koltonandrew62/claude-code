@@ -26,7 +26,10 @@ const PAD_MODES = [
   { value: 'hotcue', label: 'Cues', title: 'Hot cues (Shift + pad deletes, right-click edits)' },
   { value: 'loop', label: 'Loop', title: 'Beat loops' }, { value: 'jump', label: 'Jump', title: 'Beat jumps' },
   { value: 'roll', label: 'Roll', title: 'Loop rolls (hold)' }, { value: 'sampler', label: 'Sampler', title: 'Sampler pads (current bank)' },
+  { value: 'slicer', label: 'Slicer', title: 'Slicer: the current 1, 2 or 4 beats cut into 8 slices; hold a pad to play its slice (Best)' },
 ];
+const SLICER_BEATS = [{ value: 1, label: '1', title: 'Slice 1 beat' }, { value: 2, label: '2', title: 'Slice 2 beats' }, { value: 4, label: '4', title: 'Slice 4 beats' }];
+const SLICE_COLOR = '#ff5ca8';
 const PROG_R = 48, PROG_C = +(2 * Math.PI * PROG_R).toFixed(2);   // platter position ring (SVG units)
 const SVGNS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs, ...kids) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.append(...kids); return e; };
@@ -303,7 +306,21 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
   const colR = h('div', { class: 'd-colR' }, h('div', { class: 'd-tbtns' }, gRange, gSync, gKey, gBend), tempoBox);
 
   // ---------------------------------------------------------------- pads (hot cue row)
-  const mode = segmented({ id: id('padmode'), aria: `Deck ${n} pad mode`, cls: 'd-padmode', options: PAD_MODES, value: padMode, onChange: v => { padMode = v; padsSig = ''; } });
+  // Slicer (Best): the remix rack's slicer for this deck. engine.deckFx only exists once main.js has
+  // created the rack, so every use is guarded.
+  const slicerOf = () => engine.deckFx?.decks?.[i]?.slicer || null;
+  let sliceBeats = 2;
+  const sliceLen = segmented({ id: id('slicerbeats'), aria: `Deck ${n} slicer length (beats)`, cls: 'd-slicebeats', options: SLICER_BEATS, value: sliceBeats,
+    onChange: v => { sliceBeats = v; if (padMode === 'slicer') slicerOf()?.arm(v); padsSig = ''; } });
+  sliceLen.el.title = 'Slicer length: the beats cut into 8 slices';
+  const setPadMode = v => {
+    if (padMode === 'slicer' && v !== 'slicer') slicerOf()?.disarm();
+    padMode = v; padsSig = '';
+    if (v === 'slicer') { const sl = slicerOf(); if (sl) sl.arm(sliceBeats); else toast('Slicer: open Best mode (the remix rack) first.', 'warn'); }
+    setClass(padsEl, 'is-slicer', v === 'slicer');
+  };
+  const mode = segmented({ id: id('padmode'), aria: `Deck ${n} pad mode`, cls: 'd-padmode', options: PAD_MODES, value: padMode, onChange: setPadMode });
+  mode.el.querySelectorAll('button')[PAD_MODES.findIndex(m => m.value === 'slicer')].dataset.tier = 'best';
   const pads = Array.from({ length: 8 }, (_, k) => {
     const lab = h('span', { class: 'pad-lab' }), sub = h('span', { class: 'pad-sub num' });
     const b = button({ id: id(`pad${k + 1}`), cls: 'pad', mode: 'momentary', aria: `Deck ${n} pad ${k + 1}`, title: tip(`Pad ${k + 1}. Hot cues: right-click to colour or label, Shift-click deletes`, `${k + 1}`), onPress: () => padDown(k), onRelease: () => padUp(k) });
@@ -315,14 +332,20 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
   const padGrid = h('div', { class: 'd-padgrid' }, pads.map(p => p.b.el));
   // Short decks hide the tabs; this one button cycles the same pad mode (tabs and MIDI stay in sync).
   const modeCycle = h('button', { type: 'button', class: 'd-modecycle', title: 'Pad mode: click for the next one',
-    onclick: () => { const k = PAD_MODES.findIndex(m => m.value === padMode); mode.set(PAD_MODES[(k + 1) % PAD_MODES.length].value); } });
-  const padsEl = h('div', { class: 'd-pads' }, mode.el, h('div', { class: 'd-padrow' }, modeCycle, padGrid));
+    onclick: () => {
+      const modes = PAD_MODES.filter(m => m.value !== 'slicer' || skillOf() === 'best');
+      const k = modes.findIndex(m => m.value === padMode); mode.set(modes[(k + 1) % modes.length].value);
+    } });
+  const padsEl = h('div', { class: 'd-pads' }, h('div', { class: 'd-padtabs' }, mode.el, sliceLen.el), h('div', { class: 'd-padrow' }, modeCycle, padGrid));
+  // Leaving Best while slicing: back to hot cues (the Slicer tab is hidden below Best).
+  skillWatchers.add(() => { if (padMode === 'slicer' && skillOf() !== 'best') mode.set('hotcue'); });
 
   // ---------------------------------------------------------------- skill tiers
   // Every control carries the lowest tier that shows it (noob < starter < pro < best). Noob: platter,
   // CUE, PLAY, SYNC, title / BPM / time. Starter adds 4 hot cues, the 4/8-beat auto loop, the tempo
   // fader and key. Pro shows everything (the club layout); best adds the remix rack mounted by main.js.
   tier('starter', padsEl, ...pads.slice(0, 4).map(p => p.b), halve, autoBtn, dbl, tempoBox, tempo, keyEl, bpmSub);
+  tier('best', sliceLen);
   tier('pro', mode.el, modeCycle, ...pads.slice(4).map(p => p.b), loopIn, loopOut, reloop, jBack, jSize, jFwd,
     callPrev, callNext, tPrev, sBack, sFwd, tNext, vinylBtn, slipBtn, quantBtn, revBtn, censorBtn, brakeBtn,
     rangeBtn, lockBtn, masterBtn, keyDn, keyUp, keyMatch, resetBtn, bendDn, bendUp, jogModes, jogDir, gRange, gKey, gBend,
@@ -339,6 +362,7 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
         if (!sampler) toast('The sampler is not available.', 'warn');
         else { engine.resume(); sampler.trigger(k); }
         break;
+      case 'slicer': { const sl = slicerOf(); if (sl) { if (!sl.active) sl.arm(sliceBeats); sl.trigger(k, true); } break; }
     }
   }
   function padUp(k) {
@@ -346,6 +370,7 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
       case 'hotcue': deck.hotCueUp(k); break;
       case 'roll': deck.loopRoll(PAD_ROLLS[k], false); break;
       case 'sampler': sampler?.release(k); break;
+      case 'slicer': slicerOf()?.trigger(k, false); break;
     }
   }
 
@@ -483,6 +508,8 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
     let sig = padMode;
     if (padMode === 'hotcue') for (let k = 0; k < 8; k++) { const c = s.cues[k]; sig += c ? `|${c.color}${c.label}` : '|'; }
     else if (padMode === 'sampler') sig += sampler ? `${sampler.bank}` + sampler.slots.map(x => x?.name || '').join('|') : '-';
+    const slicer = padMode === 'slicer' ? slicerOf() : null;
+    if (padMode === 'slicer') sig += slicer ? `${slicer.beats || sliceBeats}` : '-';
     if (sig !== padsSig) {
       padsSig = sig;
       modeCycle.textContent = (PAD_MODES.find(m => m.value === padMode) || PAD_MODES[0]).label;
@@ -494,17 +521,20 @@ export function mountDeck(root, deck, engine, library, opts = {}) {
         else if (padMode === 'jump') { color = 'var(--blue)'; label = `${PAD_JUMPS[k] < 0 ? '◀' : '▶'} ${Math.abs(PAD_JUMPS[k])}`; sub = Math.abs(PAD_JUMPS[k]) > 1 ? 'beats' : 'beat'; }
         else if (padMode === 'roll') { color = '#29c5d6'; label = fmtBeats(PAD_ROLLS[k]); sub = 'roll'; }
         else if (padMode === 'sampler') { const sl = sampler?.slots[k]; color = sl?.loaded ? sl.color || 'var(--accent)' : ''; label = sl?.name || ''; }
+        else if (padMode === 'slicer') { color = slicer ? SLICE_COLOR : ''; label = String(k + 1); sub = slicer ? `${fmtBeats((slicer.beats || sliceBeats) / 8)} beat` : 'Best only'; }
         p.b.el.style.setProperty('--pad', color || 'transparent');
         p.b.el.classList.toggle('is-set', !!color);
         p.lab.textContent = label; p.sub.textContent = sub;
       }
     }
+    const held = slicer ? slicer.held : null;
     for (let k = 0; k < 8; k++) {
       let on = false;
       if (padMode === 'hotcue') on = !!s.cues[k];
       else if (padMode === 'loop') on = active && s.loopBeats === PAD_LOOPS[k];
       else if (padMode === 'roll') on = pads[k].b.el.classList.contains('is-down');
       else if (padMode === 'sampler') on = !!sampler?.slots[k]?.playing;
+      else if (padMode === 'slicer') on = !!held && held.includes(k);
       setClass(pads[k].b.el, 'lit', on);
     }
   }

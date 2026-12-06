@@ -107,3 +107,4 @@
 .tier-offer b { color: var(--text-0); font-size: 14px; }
 .tier-offer .to-btns { display: flex; gap: 8px; margin-top: 4px; }
 .tier-offer .ctl-btn { height: 30px; padding: 0 14px; }
+@media (max-width: 699px) { .tier-offer { top: auto; bottom: 16px; } }
