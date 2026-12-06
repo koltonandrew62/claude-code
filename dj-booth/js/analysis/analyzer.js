@@ -85,10 +85,10 @@ async function spawnWorker() {
 }
 
 /** Run one job on a started worker. Rejects with {crashed:true} on a worker error or timeout. */
-function runInWorker(worker, job) {
+function runInWorker(worker, job, scale = 1) {
   return new Promise((resolve, reject) => {
     const id = ++seq;
-    const budget = config.timeoutMs + config.timeoutPerMinute * (job.buffer.duration / 60);
+    const budget = (config.timeoutMs + config.timeoutPerMinute * (job.buffer.duration / 60)) * scale;
     const finish = () => { clearTimeout(timer); worker.removeEventListener('message', onMsg); worker.removeEventListener('error', onErr); };
     const timer = setTimeout(() => { finish(); reject(Object.assign(new Error('analysis timed out'), { crashed: true })); }, budget);
     const onMsg = ({ data }) => {
@@ -121,7 +121,7 @@ async function execute(job) {
     const worker = idle.pop() || await spawnWorker();
     if (!worker) break; // loading degraded all the way to the main thread
     try {
-      const res = await runInWorker(worker, job);
+      const res = await runInWorker(worker, job, crashes ? 4 : 1);   // a busy/slow machine is not a hung worker: the retry gets 4x the time
       idle.push(worker);
       return res;
     } catch (e) {

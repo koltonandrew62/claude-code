@@ -10,10 +10,10 @@ import { h } from '../core/util.js';
 
 export const TIERS = ['noob', 'starter', 'pro', 'best'];
 export const TIER_INFO = {
-  noob: { label: 'Noob', title: 'Just starting', blurb: 'Two big decks, Play, Sync, a filter and AutoMix. Nothing scary.', icon: '🎧' },
-  starter: { label: 'Starter', title: 'I know the basics', blurb: 'Adds hot cues, loops, tempo, EQ, one easy effect and 4 sampler pads.', icon: '🎚' },
-  pro: { label: 'Pro', title: 'I DJ regularly', blurb: 'The full club layout: 2 or 4 decks, every mixer, FX and sampler control.', icon: '🔊' },
-  best: { label: 'Best', title: 'Give me everything', blurb: 'Pro plus a remix rack on every deck: reverb, echo, quick stems, slicer.', icon: '⚡' },
+  noob: { label: 'Noob', title: 'Just starting', blurb: 'Two big decks, Play, Sync, a filter and AutoMix. Nothing scary.', icon: '' },
+  starter: { label: 'Starter', title: 'I know the basics', blurb: 'Adds hot cues, loops, tempo, EQ, one easy effect and 4 sampler pads.', icon: '' },
+  pro: { label: 'Pro', title: 'I DJ regularly', blurb: 'The full club layout: 2 or 4 decks, every mixer, FX and sampler control.', icon: '' },
+  best: { label: 'Best', title: 'Give me everything', blurb: 'Pro plus a remix rack on every deck: reverb, echo, quick stems, slicer.', icon: '' },
 };
 const PICKED_KEY = 'afterhours.tierPicked.v1';
 
@@ -86,7 +86,7 @@ export function showTierPicker(host = document.body) {
     const cards = TIERS.map(t => {
       const i = TIER_INFO[t];
       return h('button', { type: 'button', class: `tp-card tp-${t}`, dataset: { pick: t }, onclick: () => choose(t) },
-        h('span', { class: 'tp-icon', 'aria-hidden': 'true' }, i.icon),
+        h('span', { class: 'tp-icon', 'aria-hidden': 'true' }, TIERS.map((_, k) => h('i', { class: k <= TIERS.indexOf(t) ? 'on' : '' }))),  // level bars (no emoji)
         h('span', { class: 'tp-name' }, i.label),
         h('span', { class: 'tp-title' }, i.title),
         h('span', { class: 'tp-blurb' }, i.blurb));

@@ -255,6 +255,7 @@ function onTierChange(tier) {
 
 /** The user chose a tier (picker, topbar, Settings): offer its tutorial the first time. */
 function onTierChosen({ tier }) {
+  document.querySelector('.tier-offer')?.remove();   // an unanswered offer for the previous tier is stale now
   if (!TIERS.includes(tier) || settings.get('tutorialsDone')?.[tier]) return;
   if (!ctx.startTutorial) return;
   offerTutorial(tier, () => ctx.startTutorial(tier));

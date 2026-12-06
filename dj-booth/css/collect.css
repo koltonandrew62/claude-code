@@ -12,6 +12,9 @@
 @container browser (max-width: 640px) {
   .cl-folder.ctl-btn, .cl-make.ctl-btn { padding: 6px 6px; }
   .cl-folder.ctl-btn { display: none; }
+  /* phone: let the toolbar wrap instead of pushing Make tracks / More off-screen (integration fix) */
+  .br-toolbar { flex-wrap: wrap; height: auto; min-height: 34px; padding: 4px 8px; row-gap: 4px; }
+  .br-toolbar .br-spacer { display: none; }
 }
 
 /* ---------------- smart crates in the tree */

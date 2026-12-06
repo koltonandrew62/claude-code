@@ -64,7 +64,7 @@ const DEFS = {
       const sum = k(ctx.createGain());
       const COMBS = [0.0297, 0.0371, 0.0411, 0.0437, 0.0313, 0.0479];
       const combs = COMBS.map(D => {
-        const d = k(ctx.createDelay(0.2)), damp = k(bq(ctx, 'lowpass', 5000, 0)), fb = k(ctx.createGain());
+        const d = k(ctx.createDelay(0.2)), damp = k(bq(ctx, 'lowpass', 5000, -3.0103)), fb = k(ctx.createGain()); // Q in dB: Butterworth (no peak > 1), else the loop runs away
         d.delayTime.value = D - cycleLatency(ctx);
         diff.connect(d); d.connect(damp).connect(fb).connect(d); d.connect(sum);
         return { D, fb, damp };

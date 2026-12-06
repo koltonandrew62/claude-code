@@ -73,7 +73,7 @@
 
 /* ------------------------------------------------------------------ first-run tier picker */
 .tier-picker { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 16px;
-  background: color-mix(in srgb, #000 62%, transparent); backdrop-filter: blur(4px); overflow: auto; }
+  background: color-mix(in srgb, #000 72%, transparent); overflow: auto; }  /* no backdrop blur: re-blurring the live decks every frame starved the boot/analysis */
 .tp-box { width: min(920px, 100%); background: var(--bg-1); border: 1px solid var(--line-2); border-radius: 16px; box-shadow: var(--shadow); padding: 28px 28px 20px; text-align: center; }
 .tp-h { margin: 0 0 6px; font-size: 26px; font-weight: 700; color: var(--text-0); }
 .tp-sub { margin: 0 auto 22px; max-width: 560px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
@@ -82,7 +82,11 @@
   border-radius: 12px; border: 1px solid var(--line-2); background: linear-gradient(180deg, var(--bg-3), var(--bg-2)); font: inherit;
   transition: transform .12s var(--ease, ease), border-color .12s, box-shadow .12s; }
 .tp-card:hover, .tp-card:focus-visible { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow); outline: none; }
-.tp-icon { font-size: 30px; line-height: 1.1; }
+.tp-icon { display: inline-flex; align-items: flex-end; gap: 3px; height: 26px; }
+.tp-icon > i { width: 6px; border-radius: 2px; background: var(--line-2); }
+.tp-icon > i:nth-child(1) { height: 25%; } .tp-icon > i:nth-child(2) { height: 50%; } .tp-icon > i:nth-child(3) { height: 75%; } .tp-icon > i:nth-child(4) { height: 100%; }
+.tp-icon > i.on { background: currentColor; }
+.tp-noob .tp-icon { color: var(--green); } .tp-starter .tp-icon { color: var(--cyan); } .tp-pro .tp-icon { color: var(--blue); } .tp-best .tp-icon { color: var(--yellow); }
 .tp-name { font-size: 18px; font-weight: 700; color: var(--text-0); }
 .tp-title { font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
 .tp-blurb { font-size: 13px; line-height: 1.45; color: var(--text-2); }
@@ -97,7 +101,7 @@
   .tp-sub { font-size: 13px; margin-bottom: 14px; }
   .tp-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
   .tp-card { padding: 12px 8px; }
-  .tp-icon { font-size: 24px; }
+  .tp-icon { height: 20px; }
   .tp-blurb { font-size: 12px; }
 }
 
