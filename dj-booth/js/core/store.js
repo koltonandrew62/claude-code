@@ -11,7 +11,11 @@ export const SCHEMA_VERSION = 2;
 export const DEFAULTS = {
   // layout
   deckCount: 4,               // 2 | 4
-  view: 'mix',                // 'mix' | 'studio'
+  view: 'mix',                // 'mix' | 'studio' | 'pads'
+  skill: 'pro',               // deck tier: 'noob' | 'starter' | 'pro' | 'best'
+  tutorialsDone: {},          // { [tier]: true } once that tier's tutorial is finished or skipped
+  automixBars: 16,            // AutoMix transition length in bars
+  edmPack: '',                // last EDM pad pack id ('' = first pack)
   // waveforms
   waveformStyle: 'rgb',       // 'rgb' (3-band blended) | '3band' (stacked lows/mids/highs) | 'blue'
   waveformZoom: 8,            // beats visible either side of the playhead... total visible = 2 * zoom beats
@@ -39,14 +43,19 @@ export const DEFAULTS = {
   studioBpm: 124,
   synthPreset: 'Keys',
   // misc
-  midiMappings: {},           // { [controlId]: {type:'cc'|'note', channel, number} }
+  midiMappings: {},
+  keyMappings: {},            // { 'Shift+KeyR': {id: controlId, action:'press'|'up'|'down'|'set'|'toggle', step, value} }           // { [controlId]: {type:'cc'|'note', channel, number} }
   showTips: true,
 };
 
 // Allowed values. enum: one of; num: finite, clamped; bool; str: string up to max chars; map: validator.
 const SCHEMA = {
   deckCount: { enum: [2, 4] },
-  view: { enum: ['mix', 'studio'] },
+  view: { enum: ['mix', 'studio', 'pads'] },
+  skill: { enum: ['noob', 'starter', 'pro', 'best'] },
+  tutorialsDone: { map: v => validFlags(v, ['noob', 'starter', 'pro', 'best']) },
+  automixBars: { enum: [4, 8, 16, 32] },
+  edmPack: { str: 40 },
   waveformStyle: { enum: ['rgb', '3band', 'blue'] },
   waveformZoom: { enum: [2, 4, 8, 16, 32] },
   showPhaseMeter: { bool: true },
@@ -70,10 +79,39 @@ const SCHEMA = {
   studioBpm: { num: [40, 300] },
   synthPreset: { str: 40 },
   midiMappings: { map: v => validMappings(v) },
+  keyMappings: { map: v => validKeyMappings(v) },
   showTips: { bool: true },
 };
 
 const MAX_MAPPINGS = 512;
+
+const KEY_ACTIONS = ['press', 'up', 'down', 'set', 'toggle'];
+const COMBO_RE = /^(Ctrl\+)?(Alt\+)?(Shift\+)?(Meta\+)?[A-Za-z0-9]{1,20}$/;
+
+/** {combo: {id, action, step 0..1, value 0..1}} for user keyboard shortcuts; drops anything malformed. */
+export function validKeyMappings(v) {
+  const out = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  let n = 0;
+  for (const [combo, m] of Object.entries(v)) {
+    if (n >= 256) break;
+    if (typeof combo !== 'string' || !COMBO_RE.test(combo) || !m || typeof m !== 'object') continue;
+    if (typeof m.id !== 'string' || !m.id || m.id.length > 80 || /[\u0000-\u001f]/.test(m.id)) continue;
+    if (!KEY_ACTIONS.includes(m.action)) continue;
+    const step = Number(m.step), value = Number(m.value);
+    out[combo] = { id: m.id, action: m.action, step: Number.isFinite(step) ? Math.min(1, Math.max(0.001, step)) : 0.05, value: Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0.5 };
+    n++;
+  }
+  return out;
+}
+
+/** {key: true} restricted to the allowed keys; anything else is dropped. */
+export function validFlags(v, keys) {
+  const out = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  for (const k of keys) if (v[k] === true) out[k] = true;
+  return out;
+}
 
 /** {id: {type:'cc'|'note', channel 0-15, number 0-127}}: drops anything malformed. */
 export function validMappings(v) {
@@ -189,7 +227,7 @@ export const settings = {
     subs.get(k).add(fn);
     return () => subs.get(k).delete(fn);
   },
-  reset() { for (const k of Object.keys(DEFAULTS)) settings.set(k, k === 'midiMappings' ? {} : DEFAULTS[k]); },
+  reset() { for (const k of Object.keys(DEFAULTS)) settings.set(k, (k === 'midiMappings' || k === 'keyMappings' || k === 'tutorialsDone') ? {} : DEFAULTS[k]); },
   /** false while localStorage refuses writes (settings live in memory only). */
   get persistent() { return storageOk; },
   /** Remove the stored blob (used by "Start fresh"). In-memory values are left alone. */
