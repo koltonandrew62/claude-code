@@ -77,6 +77,8 @@
 .d-slicebeats.ctl-seg button { padding: 3px 8px; font-size: 10px; min-width: 0; }
 .d-slicebeats.ctl-seg button.is-on { color: #ff8cc4; }
 .d-pads.is-slicer .d-slicebeats.ctl-seg { display: flex; }
+.d-pads.is-slicer .pad-num { display: none; }
+.d-pads.is-slicer .pad-lab { font-weight: 700; }
 .d-pads.is-slicer .pad.lit { box-shadow: inset 0 0 0 1px #ff5ca8, inset 0 1px 0 rgba(255,255,255,.14), 0 0 12px rgba(255,92,168,.45); }
 .d-padmode button { padding: 3px 8px; font-size: 10px; letter-spacing: .02em; text-transform: none; font-weight: 500; min-width: 0; }
 .d-padmode button.is-on { color: var(--text-0); background: var(--bg-4); }
