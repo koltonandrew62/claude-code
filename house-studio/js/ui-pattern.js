@@ -63,6 +63,22 @@
     bar.style.setProperty('--c', HS.COLORS[st.track]);
     if (st.track === 'drums') renderDrums(bar, body);
     else renderPiano(bar, body);
+    UI.updEmpty();
+  };
+  /* calm hint while the current pattern is still empty */
+  UI.updEmpty = function () {
+    const app = A(), st = app.st, body = $('#edbody');
+    if (!body) return;
+    const tr = st.track, slot = app.proj.sel.slot[tr] || 0, has = HS.patHas(app.proj, tr, slot);
+    const cur = body.querySelector('.ed-empty');
+    if (cur) cur.remove();
+    if (has) return;
+    const msg = tr === 'drums'
+      ? ['Pattern ' + SL[slot] + ' is empty.', 'Click steps to place hits, drag up or down on a hit for velocity, right-click to erase. Play the A–K keys to audition voices.']
+      : tr === 'vox' && !app.proj.synths.vox.sample
+        ? ['No vocal loaded yet.', 'Pick a voice in Browser → Vocals or in the Vocal sampler panel, then click in the grid to draw notes.']
+        : ['Pattern ' + SL[slot] + ' is empty.', 'Click in the grid to draw notes, drag a note’s end to change its length, right-click to delete. Or play the QWERTY keys with Record armed.'];
+    body.prepend(h('div', { class: 'ed-empty', role: 'note' }, h('b', { text: msg[0] }), h('span', { text: msg[1] })));
   };
   const tbtn = (label, hint, fn, cls) => h('button', { class: 'tb' + (cls ? ' ' + cls : ''), 'data-hint': hint, onclick: fn }, label);
   const lenSeg = (len, fn) => HS.seg([[16, '1 bar'], [32, '2 bars'], [64, '4 bars']], len, fn, 'len');
@@ -204,6 +220,7 @@
         grid.removeEventListener('pointercancel', up);
         app.end();
         UI.renderRack();
+        UI.updEmpty();
       };
       grid.addEventListener('pointermove', mv);
       grid.addEventListener('pointerup', up);
@@ -471,6 +488,7 @@
         pr.mq.hidden = true;
         app.end();
         UI.renderRack();
+        UI.updEmpty();
         drawGrid(); drawVel();
       };
       pr.grid.addEventListener('pointermove', mv);

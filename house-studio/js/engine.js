@@ -295,10 +295,18 @@
           this.voxKey = k;
           HS.voxBuffer(P).then((b) => { if (this.voxKey === k && b) this.setVox(b); });
         }
+      } else if (this.voxKey) {
+        /* sample removed: the vocal track goes silent */
+        this.voxKey = '';
+        this.setVox(null);
       }
     }
     /* the vocal sampler plays from this buffer */
-    setVox(buf) { if (this.inst.vox) this.inst.vox.setBuffer(buf || null); }
+    setVox(buf) {
+      /* ignore a buffer decoded for a sample that is no longer selected */
+      if (buf && buf._vk != null && this.voxKey && buf._vk !== this.voxKey) return;
+      if (this.inst.vox) this.inst.vox.setBuffer(buf || null);
+    }
     applyFilter(x, t) {
       const [lp, hp, q] = HS.djFilter(x), M = this.M;
       if (t != null) {
@@ -937,7 +945,7 @@
 
   /* ---------- sample storage: base64 16-bit mono WAV inside the project ---------- */
   const VCACHE = new Map();
-  HS.voxKey = (s) => (!s ? '' : s.src === 'gen' ? 'gen:' + s.kind : 'dat:' + (s.data || '').length + ':' + (s.data || '').slice(60, 120) + (s.data || '').slice(-60));
+  HS.voxKey = (s) => (!s ? '' : s.src === 'gen' ? 'gen:' + s.kind : s.src === 'lib' ? 'lib:' + s.id : 'dat:' + (s.data || '').length + ':' + (s.data || '').slice(60, 120) + (s.data || '').slice(-60));
   function b64ToBytes(b64) {
     const bin = atob(b64), u = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -980,12 +988,43 @@
     for (let i = 0; i < n; i++) { const v = clamp(f32[i], -1, 1); dv.setInt16(44 + i * 2, v < 0 ? v * 32768 : v * 32767, true); }
     return new Uint8Array(ab);
   }
-  const cachePut = (k, b) => { VCACHE.delete(k); VCACHE.set(k, b); while (VCACHE.size > 10) VCACHE.delete(VCACHE.keys().next().value); };
+  const cachePut = (k, b) => { if (b) b._vk = k; VCACHE.delete(k); VCACHE.set(k, b); while (VCACHE.size > 24) VCACHE.delete(VCACHE.keys().next().value); };
+  /* library clips are MP3: decode once, drop the encoder's leading silence, keep mono */
+  let decCtx = null;
+  const VPEND = new Map();
+  async function decodeLib(id) {
+    const e = HS.libEntry && HS.libEntry(id);
+    if (!e) throw new Error('Unknown library clip ' + id);
+    if (!decCtx) decCtx = new OfflineAudioContext(1, 1, 48000);
+    const bytes = b64ToBytes(e.data);
+    const dec = await decCtx.decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    const d = dec.getChannelData(0), sr = dec.sampleRate, thr = Math.pow(10, -50 / 20);
+    let i0 = 0;
+    while (i0 < d.length && Math.abs(d[i0]) < thr) i0++;
+    i0 = Math.max(0, i0 - Math.floor(sr * 0.002));
+    let i1 = d.length - 1;
+    while (i1 > i0 && Math.abs(d[i1]) < thr) i1--;
+    const n = Math.max(1, i1 + 1 - i0), out = new Float32Array(n), fi = Math.min(n, Math.floor(sr * 0.002));
+    out.set(d.subarray(i0, i0 + n));
+    for (let i = 0; i < fi; i++) out[i] *= i / fi;
+    const buf = new AudioBuffer({ length: n, sampleRate: sr, numberOfChannels: 1 });
+    buf.copyToChannel(out, 0);
+    return buf;
+  }
   HS.voxBuffer = function (P) {
     const s = P && P.synths && P.synths.vox && P.synths.vox.sample;
     if (!s) return Promise.resolve(null);
     const key = HS.voxKey(s);
     if (VCACHE.has(key)) return Promise.resolve(VCACHE.get(key));
+    if (VPEND.has(key)) return VPEND.get(key);
+    if (s.src === 'lib') {
+      const pr = decodeLib(s.id)
+        .then((buf) => { cachePut(key, buf); return buf; })
+        .catch((e) => { console.warn('Library vocal could not be decoded', e); return null; })
+        .finally(() => VPEND.delete(key));
+      VPEND.set(key, pr);
+      return pr;
+    }
     let buf = null;
     try { buf = s.src === 'gen' ? HS.makeVox(s.kind) : wavToBuffer(b64ToBytes(s.data)); }
     catch (e) { console.warn('Vocal sample could not be read, using the generated one', e); buf = HS.makeVox('ohyeah'); }

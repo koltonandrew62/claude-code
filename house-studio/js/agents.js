@@ -121,8 +121,7 @@
   function laneText(arr) { return arr.map((s) => (s < 0 ? '-' : SL[s])).join(''); }
   function stateText(P, ag) {
     const L = [];
-    const T = HS.TEMPLATES.find((t) => t.id === P.tpl);
-    L.push(`PROJECT "${P.name}" · style ${T ? T.name : 'custom'} · ${P.bpm} BPM · key ${HS.NOTE_NAMES[P.key]} ${P.scale} · swing ${P.swing}% · playback mode ${P.mode}`);
+    L.push(`PROJECT "${P.name}" · the user's own song · ${P.bpm} BPM · key ${HS.NOTE_NAMES[P.key]} ${P.scale} · swing ${P.swing}% · playback mode ${P.mode}`);
     const notesFor = ag.id === 'harmony' || ag.id === 'topline' || ag.id === 'producer';
     const drumsFor = ag.id === 'drums' || ag.id === 'producer';
     const params = ag.id === 'designer';

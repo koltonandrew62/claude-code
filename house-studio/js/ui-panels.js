@@ -266,12 +266,27 @@
     }, { 'aria-label': 'Vocal preset', class: 'dv-preset' });
     el.append(h('div', { class: 'dv-h' }, h('span', { class: 'dv-dot' }), h('h2', { text: 'Vocal sampler' }), presetSel));
     const sm = S0.sample || {};
-    const kinds = HS.VOX_KINDS || [];
-    const genSel = HS.select([['', sm.src === 'gen' ? 'Generated phrase' : 'Generate a phrase…']].concat(kinds.map((k) => [k.id, k.name])), sm.src === 'gen' ? sm.kind : '', (v) => {
+    /* voice library: free spoken clips grouped by voice, then the formant-synth phrases */
+    const lib = HS.VOX_LIB || [], kinds = HS.VOX_KINDS || [];
+    const curV = sm.src === 'lib' ? 'lib:' + sm.id : sm.src === 'gen' ? 'gen:' + sm.kind : '';
+    const order = lib.map((e) => 'lib:' + e.id).concat(kinds.map((k) => 'gen:' + k.id));
+    const groups = (HS.VOX_LIB_VOICES || []).map((v) => ({ group: v, items: lib.filter((e) => e.voice === v).map((e) => ['lib:' + e.id, e.name + (e.tags[0] === 'vowel' ? '  · vowel' : e.tags[0] === 'count' ? '  · count' : '')]) }));
+    if (kinds.length) groups.push({ group: 'Synth vox (formant)', items: kinds.map((k) => ['gen:' + k.id, k.name.replace(/ \(gen\)$/, '')]) });
+    const pick = (v) => {
       if (!v) return;
-      app.edit(() => (S0.sample = HS.genSample ? HS.genSample(v) : { src: 'gen', kind: v, name: v }), 'device');
-      setTimeout(() => app.preview('vox', p.root, 100, 1.2), 120);
-    }, { 'aria-label': 'Generated vocal phrase', class: 'tb-sel' });
+      const ns = v.startsWith('lib:') ? HS.libSample(v.slice(4)) : HS.genSample ? HS.genSample(v.slice(4)) : { src: 'gen', kind: v.slice(4), name: v.slice(4) };
+      if (!ns) return;
+      app.edit(() => (S0.sample = ns), 'device');
+      HS.voxBuffer(app.proj).then((b) => { if (b) setTimeout(() => app.preview('vox', S0.p.root, 105, Math.min(2, b.duration + 0.1)), 20); });
+    };
+    const ph = curV ? null : sm.src === 'file' || sm.src === 'mic' ? 'Your audio (choose to replace)' : 'Choose a voice…';
+    const genSel = HS.select((ph ? [['', ph]] : []).concat(groups), curV, pick, { 'aria-label': 'Voice library', class: 'tb-sel vx-lib', style: 'flex:1 1 auto;min-width:0', 'data-hint': 'Free vocal library: spoken club phrases and one-shots in six voices. Choosing one loads it and plays it' });
+    const step = (d) => {
+      const i = order.indexOf(curV), n = order.length;
+      if (n) pick(order[i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n]);
+    };
+    const prevB = h('button', { class: 'tb vx-step', style: 'flex:0 0 26px;padding:0', 'aria-label': 'Previous voice', 'data-hint': 'Previous clip in the library', text: '‹', onclick: () => step(-1) });
+    const nextB = h('button', { class: 'tb vx-step', style: 'flex:0 0 26px;padding:0', 'aria-label': 'Next voice', 'data-hint': 'Next clip in the library', text: '›', onclick: () => step(1) });
     const fileIn = $('#audioIn');
     fileIn.onchange = async () => {
       const f = fileIn.files && fileIn.files[0];
@@ -286,9 +301,12 @@
       } catch (e) { HS.toast('Could not read that audio file', 'err'); }
     };
     const recB = h('button', { class: 'tb' + (rec ? ' rec-on' : ''), text: rec ? 'Stop recording' : 'Record mic', 'data-hint': 'Record up to 8 seconds from your microphone', onclick: () => toggleRec() });
-    el.append(h('div', { class: 'vx-src' }, genSel,
-      h('button', { class: 'tb', text: 'Load file…', 'data-hint': 'Load a WAV, MP3 or other audio file as the vocal (trimmed to 8 s)', onclick: () => fileIn.click() }), recB));
-    el.append(h('div', { class: 'vx-name', text: (sm.src === 'gen' ? 'Generated · ' : sm.src === 'mic' ? 'Mic · ' : 'File · ') + (sm.name || 'vocal').replace(/ \(gen\)$/, '') }));
+    el.append(h('div', { class: 'vx-src vx-libRow', style: 'flex-wrap:nowrap' }, prevB, genSel, nextB));
+    el.append(h('div', { class: 'vx-src' },
+      h('button', { class: 'tb', text: 'Load file…', 'data-hint': 'Load a WAV, MP3 or other audio file as the vocal (trimmed to 8 s)', onclick: () => fileIn.click() }), recB,
+      S0.sample ? h('button', { class: 'tb', text: 'Clear', 'data-hint': 'Unload the sample; the vocal track goes silent', onclick: () => app.edit(() => (S0.sample = null), 'device') }) : null));
+    const srcName = { lib: 'Library', gen: 'Synth vox', mic: 'Mic', file: 'File' };
+    el.append(h('div', { class: 'vx-name', text: S0.sample ? (srcName[sm.src] || 'Sample') + ' · ' + (sm.name || 'vocal').replace(/ \(gen\)$/, '') : 'No sample loaded' }));
     const cv = h('canvas', { class: 'vx-wave', 'aria-label': 'Vocal sample waveform' });
     el.append(h('div', { class: 'dv-vis vx' }, cv, h('button', { class: 'dv-play', 'aria-label': 'Play the vocal', html: HS.icon.audition, onclick: () => app.preview('vox', p.root, 110, p.mode === 'pitch' ? 1.6 : 0.5) })));
     const redraw = () => UI.drawVox && UI.drawVox();
@@ -307,7 +325,11 @@
   UI.drawVox = function () {
     const cv = document.querySelector('#device .vx-wave');
     if (!cv || !cv.isConnected) return;
-    const app = A(), p = app.proj.synths.vox.p, buf = app.voxBuf;
+    const app = A(), p = app.proj.synths.vox.p, sample = app.proj.synths.vox.sample;
+    if (!sample) return drawVoxBuf(cv, p, null, true);
+    HS.voxBuffer(app.proj).then((buf) => { if (cv.isConnected && app.proj.synths.vox.sample === sample) drawVoxBuf(cv, p, buf, false); });
+  };
+  function drawVoxBuf(cv, p, buf, empty) {
     const w = cv.clientWidth, hh = cv.clientHeight;
     if (!w) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -316,6 +338,16 @@
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, hh);
     const col = getComputedStyle(cv).color, mid = hh / 2;
+    if (empty) {
+      g.fillStyle = col; g.globalAlpha = 0.18; g.fillRect(0, mid, w, 1);
+      g.globalAlpha = 0.9; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '600 12px Inter, system-ui, sans-serif';
+      g.fillText('No sample loaded', w / 2, mid - 10);
+      g.globalAlpha = 0.55; g.font = '11px Inter, system-ui, sans-serif';
+      g.fillText('Pick a voice from the library, load a file or record', w / 2, mid + 9);
+      g.globalAlpha = 1;
+      return;
+    }
     if (!buf || typeof HS.voxPeaks !== 'function') { g.fillStyle = col; g.globalAlpha = 0.4; g.fillRect(0, mid, w, 1); return; }
     const pk = HS.voxPeaks(buf, w);
     let mx = 0;
@@ -338,7 +370,7 @@
       for (let i = 1; i < p.slices; i++) g.fillRect(x0 + ((x1 - x0) * i) / p.slices, 0, 1, hh);
       g.globalAlpha = 1;
     }
-  };
+  }
   async function toggleRec() {
     const app = A();
     if (rec) { rec.stop(); return; }

@@ -1,6 +1,6 @@
 # Warehouse — house music studio in the browser
 
-Warehouse is a pattern-and-song DAW for house and club music that runs in one web page with no install and no build step. It ships genre templates for festival tech house, melodic vocal house, dance-pop house, big room, deep, tech, Chicago piano, acid and garage, and an **AI Crew** of eight Claude Opus 5.5 agents that can write, arrange, design and mix.
+Warehouse is a pattern-and-song DAW for house and club music that runs in one web page with no install and no build step. Every project starts empty: blank patterns, an empty arrangement, plain Init sounds and no vocal, so the song is yours from the first kick. An optional **AI Crew** of eight Claude Opus 5.5 agents can help write, arrange, design and mix when you ask.
 
 Open `index.html` in Chrome, Edge, Firefox or Safari and click anywhere to start the audio.
 
@@ -10,12 +10,12 @@ Open `index.html` in Chrome, Edge, Firefox or Safari and click anywhere to start
 | --- | --- |
 | **Drum machine** | 8 synthesized voices (kick, clap, snare, closed/open hat with choke, shaker, rim, conga) and 4 kits. Per-step velocity, probability and ratchets. 16/32/64-step patterns, swing, humanize. |
 | **Synths** | Bass, keys, pad and lead. Each has 2 oscillators with unison/detune/width, a sub, FM, a 12/24 dB multimode filter with its own envelope, an amp ADSR, an LFO, mono/legato glide, chorus and drive. Includes 25+ presets (rolling subs, reese, acid, organ and piano stabs, supersaws, plucks). |
-| **Vocal sampler** | Generated sung phrases ("oh yeah", "ahh", "hey!", …) built by formant synthesis, or your own audio: load a file, or record from the microphone in a normal browser tab. Pitch, Slice and Cycle chop modes, gate or one-shot, reverse, filter and envelope. |
+| **Vocal sampler** | Starts empty. A free voice library of 53 trimmed club vocal clips in six voices (phrases like "oh yeah", "let's go", "turn it up", shouts, vowels and a count-in), generated with the open Kokoro-82M speech model (Apache-2.0), plus formant-synthesized phrases. Or use your own audio: load a file, or record from the microphone in a normal browser tab. Pitch, Slice and Cycle chop modes, gate or one-shot, reverse, filter and envelope. |
 | **Piano roll** | Scale lock, chord tool, ghost notes, velocity lane, slides, marquee select, transpose, legato. |
-| **Song arranger** | 8 patterns per track painted into bars as clips with live miniatures of their notes and hits, sections, a loop range, an FX lane (risers, impacts, downlifters) and DJ-filter automation. |
+| **Song arranger** | 8 patterns per track painted into bars as clips with live miniatures of their notes and hits, sections you add, rename and delete, a loop range, an FX lane (risers, impacts, downlifters) and DJ-filter automation. |
 | **Mixer** | Each channel strip has low cut, 3-band EQ, pan, reverb and delay sends, a sidechain pump amount, mute and solo, and meters. The device panel shows the channel EQ as a real filter-response curve you can drag. The returns are a generated-IR reverb and a ping-pong delay. The master has a DJ filter, glue compressor, tape warmth and limiter ceiling, with a gain-reduction readout. |
 | **Analyzer** | Goniometer, tilted master spectrum and phase correlation, plus BS.1770-style K-weighted loudness: momentary, short-term and gated integrated LUFS, loudness range, peak and PLR. The top bar shows short-term LUFS and a CPU/DSP load meter. |
-| **Browser** | One searchable list of project templates, synth presets, vocal presets and phrases, and drum kits. Click or press Enter to load onto the right track with a preview. |
+| **Browser** | One searchable list of synth sounds, the free vocal library, sampler playback modes and drum kits. Nothing loads until you pick it; click or press Enter to load onto the right track with a preview. |
 | **Export** | Full song, loop range or pattern loop as 24/16-bit WAV (dithered), stems (zip) and MIDI. |
 | **Play live** | Tap tempo, bar/beat and time clock. QWERTY keyboard (`A`–`K` row plus `W E T Y U O P`), MIDI controllers and step recording. Undo/redo throughout. Autosaves in the browser, and projects save and open as `.warehouse.json` files. |
 
@@ -56,11 +56,12 @@ Warehouse checks each command against that agent's permissions and the parameter
 ```
 index.html          page skeleton
 css/studio.css      studio theme
-js/presets.js       theory helpers, presets, kits, genre templates, project model
+js/presets.js       theory helpers, sound presets, kits, blank project model
+js/voices.js        free vocal sample library
 js/engine.js        Web Audio engine: drums, synths, vocal sampler, FX, mixer, master
 js/transport.js     lookahead scheduler, offline render, WAV/MIDI/zip encoders
 js/widgets.js       knobs, faders, selects, dialogs, toasts
-js/browser.js       sound browser (templates, presets, vocals, kits)
+js/browser.js       sound browser (synth sounds, vocal library, kits)
 js/ui-pattern.js    track rack, drum grid, piano roll
 js/ui-panels.js     instrument devices and mixing console
 js/ui-song.js       arranger
@@ -68,4 +69,3 @@ js/agents.js        AI Crew
 js/app.js           app shell: state, undo, transport bar, keyboard/MIDI, meters, export
 ```
 
-The templates are genre styles only. They don't reproduce any artist's songs or signature parts.

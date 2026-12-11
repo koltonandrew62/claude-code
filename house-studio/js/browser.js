@@ -1,20 +1,16 @@
-/* Warehouse — sound browser: templates, synth presets, vocal presets and phrases, drum kits */
+/* Warehouse — sound browser: synth sounds, vocal library and playback modes, drum kits */
 (function () {
   'use strict';
   const HS = window.HS, h = HS.h, $ = HS.$;
   const A = () => HS.app;
 
-  const CATS = [['all', 'All'], ['tpl', 'Projects'], ['syn', 'Synths'], ['vox', 'Vocals'], ['kit', 'Kits']];
+  const CATS = [['all', 'All'], ['syn', 'Synths'], ['vox', 'Vocals'], ['kit', 'Kits']];
   const W = { sawtooth: 'SAW', square: 'SQR', sine: 'SIN', triangle: 'TRI', pulse: 'PLS', fm: 'FM', organ: 'ORG', supersaw: 'SSW', noise: 'NSE' };
   const st = { cat: 'all', q: '' };
 
   /* every loadable thing as a flat list of entries */
   function entries() {
     const P = A().proj, out = [];
-    for (const T of HS.TEMPLATES) {
-      out.push({ cat: 'tpl', grp: 'Project templates', name: T.name, tag: T.id === 'empty' ? '—' : T.bpm + ' bpm', c: '#8d9199',
-        on: P.tpl === T.id, hint: T.desc || 'Blank project', load: () => A().newFromTemplate(T.id) });
-    }
     for (const tr of ['bass', 'keys', 'pad', 'lead']) {
       const list = (HS.PRESETS && HS.PRESETS[tr]) || {};
       for (const n of Object.keys(list)) {
@@ -25,19 +21,29 @@
           on: P.synths[tr] && P.synths[tr].preset === n, hint: 'Load onto ' + HS.SYNTH_NAMES[tr] + ' and preview', load: () => loadSynth(tr, n) });
       }
     }
+    const VS = P.synths.vox && P.synths.vox.sample;
+    const GRP = { phrase: 'Vocal phrases', shout: 'Vocal shouts', vowel: 'Vocal vowels', count: 'Vocal counts' };
+    const ORD = ['phrase', 'shout', 'vowel', 'count'];
+    const lib = (HS.VOX_LIB || []).slice().sort((x, y) => {
+      const tx = ORD.indexOf((x.tags && x.tags[0]) || 'phrase'), ty = ORD.indexOf((y.tags && y.tags[0]) || 'phrase');
+      return tx - ty || x.name.localeCompare(y.name) || (x.voice || '').localeCompare(y.voice || '');
+    });
+    for (const v of lib) {
+      const t = (v.tags && v.tags[0]) || 'phrase', short = (v.voice || '').replace(/^Voice\s*/, '').replace(/[()]/g, '').trim();
+      out.push({ cat: 'vox', grp: GRP[t] || 'Vocal library', tr: 'vox', name: v.name, tag: short, c: HS.COLORS.vox,
+        on: !!(VS && VS.src === 'lib' && VS.id === v.id), hint: 'Free vocal sample (' + (v.voice || 'voice') + '): loads into the vocal sampler and plays', load: () => loadLib(v.id) });
+    }
+    for (const k of HS.VOX_KINDS || []) {
+      out.push({ cat: 'vox', grp: 'Synth vox (formant)', tr: 'vox', name: k.name.replace(/ \(gen\)$/, ''), tag: 'SYN', c: HS.COLORS.vox,
+        on: !!(VS && VS.src === 'gen' && VS.kind === k.id), hint: 'Formant-synthesized phrase, loads into the vocal sampler', load: () => loadPhrase(k.id) });
+    }
+    if (VS && (VS.src === 'file' || VS.src === 'mic')) out.push({ cat: 'vox', grp: 'Your audio', tr: 'vox', name: VS.name || 'Imported audio', tag: VS.src === 'mic' ? 'MIC' : 'FILE', c: HS.COLORS.vox, on: true, hint: 'Your loaded audio', load: () => A().selectTrack('vox') });
     if (HS.VOX_PRESETS) {
       for (const n of Object.keys(HS.VOX_PRESETS)) {
         const p = HS.VOX_PRESETS[n];
-        out.push({ cat: 'vox', grp: 'Vocal sampler presets', tr: 'vox', name: n, tag: (p.mode || 'pitch').toUpperCase() + (p.slices ? ' /' + p.slices : ''), c: HS.COLORS.vox,
-          on: P.synths.vox && P.synths.vox.preset === n, hint: 'Playback mode for the vocal sampler', load: () => loadVoxPreset(n) });
+        out.push({ cat: 'vox', grp: 'Sampler playback modes', tr: 'vox', name: n, tag: (p.mode || 'pitch').toUpperCase() + (p.slices ? ' /' + p.slices : ''), c: HS.COLORS.vox,
+          on: P.synths.vox && P.synths.vox.preset === n, hint: 'How the vocal sampler plays the sample: pitched, sliced or cycled', load: () => loadVoxPreset(n) });
       }
-      for (const k of HS.VOX_KINDS || []) {
-        const S = P.synths.vox && P.synths.vox.sample;
-        out.push({ cat: 'vox', grp: 'Vocal phrases', tr: 'vox', name: k.name.replace(/ \(gen\)$/, ''), tag: 'GEN', c: HS.COLORS.vox,
-          on: !!(S && S.src === 'gen' && S.kind === k.id), hint: 'Generated vocal phrase, loads into the vocal sampler', load: () => loadPhrase(k.id) });
-      }
-      const S = P.synths.vox && P.synths.vox.sample;
-      if (S && S.src !== 'gen') out.push({ cat: 'vox', grp: 'Vocal phrases', tr: 'vox', name: S.name || 'Imported audio', tag: S.src === 'mic' ? 'MIC' : 'FILE', c: HS.COLORS.vox, on: true, hint: 'Your loaded audio', load: () => A().selectTrack('vox') });
     }
     for (const key of Object.keys(HS.KITS)) {
       out.push({ cat: 'kit', grp: 'Drum kits', tr: 'drums', name: HS.KITS[key].name, tag: '8 PCS', c: HS.COLORS.drums,
@@ -68,6 +74,13 @@
     app.edit(() => { S.sample = HS.genSample(kind); }, 'device');
     focusTrack('vox');
     setTimeout(() => app.preview('vox', 12 * ((app.st.oct.vox || 4) + 1), 100, 0.9), 120);
+  }
+  function loadLib(id) {
+    const app = A(), S = app.proj.synths.vox, v = (HS.VOX_LIB || []).find((x) => x.id === id);
+    if (!v) return;
+    app.edit(() => { S.sample = HS.libSample ? HS.libSample(id) : { src: 'lib', id, name: v.name }; if (!S.preset) { S.preset = 'Pitched chop'; S.p = HS.voxPresetParams('Pitched chop'); } }, 'device');
+    focusTrack('vox');
+    setTimeout(() => app.preview('vox', 12 * ((app.st.oct.vox || 4) + 1), 100, 1.2), 160);
   }
   function loadKit(key) {
     const app = A(), P = app.proj;

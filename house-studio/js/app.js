@@ -3,7 +3,7 @@
   'use strict';
   const HS = window.HS, h = HS.h, $ = HS.$, $$ = HS.$$, F = HS.fmt;
   const UI = (HS.ui = HS.ui || {});
-  const LS_P = 'warehouse.project.v1', LS_U = 'warehouse.ui.v1';
+  const LS_P = 'warehouse.project.v2', LS_U = 'warehouse.ui.v2';
 
   /* ---------- state ---------- */
   const app = (HS.app = {
@@ -82,8 +82,8 @@
     if (app.engine) app.engine.sync();
     switch (what) {
       case 'pattern': UI.renderEditor(); UI.renderRack(); if (app.st.view === 'song') UI.renderSong(); break;
-      case 'notes': UI.redrawNotes(); UI.renderRack(); break;
-      case 'device': UI.renderDevice(); UI.renderRack(); loadVox(); break;
+      case 'notes': UI.redrawNotes(); UI.renderRack(); if (UI.updEmpty) UI.updEmpty(); break;
+      case 'device': UI.renderDevice(); UI.renderRack(); loadVox(); if (UI.updEmpty && app.st.view === 'pattern') UI.updEmpty(); break;
       case 'mix': UI.renderRack(); if (app.st.view === 'mixer') UI.renderMixer(); if (app.st.track === 'drums' && app.st.view === 'pattern') UI.renderEditor(); break;
       case 'song': UI.renderSong(); break;
       case 'top': renderTop(); break;
@@ -134,7 +134,7 @@
   function loadVox() {
     const S = app.proj.synths.vox;
     if (!S || typeof HS.voxBuffer !== 'function') return;
-    const k = S.sample ? (S.sample.src + ':' + (S.sample.kind || '') + ':' + (S.sample.data ? S.sample.data.length + S.sample.data.slice(-32) : '')) : '';
+    const k = HS.voxKey ? HS.voxKey(S.sample) : '';
     if (k === voxKey && app.voxBuf) { if (app.engine && app.engine.setVox) app.engine.setVox(app.voxBuf); return; }
     voxKey = k;
     HS.voxBuffer(app.proj).then((b) => {
@@ -200,8 +200,7 @@
     $('#key').value = String(P.key);
     $('#scale').value = P.scale;
     $('#projName').value = P.name || 'Untitled';
-    const T = HS.TEMPLATES.find((t) => t.id === P.tpl);
-    $('#tplTag').textContent = T ? T.name + ' · ' + P.bpm + ' BPM' : P.bpm + ' BPM';
+    renderTag();
     const ms = $('#modeSw');
     ms.innerHTML = '';
     ms.append(HS.seg([['pattern', 'Pattern', 'Loop the selected pattern of each track'], ['song', 'Song', 'Play the arrangement from the Song view']], P.mode, (v) => {
@@ -210,6 +209,10 @@
       if (was) play();
     }));
     updTransport();
+  }
+  function renderTag() {
+    const P = app.proj;
+    $('#tplTag').textContent = HS.NOTE_NAMES[P.key] + ' ' + P.scale + ' · ' + P.bpm + ' BPM · ' + P.arr.len + ' bars';
   }
   function updTransport() {
     const P = app.proj, pl = app.playing();
@@ -268,7 +271,7 @@
         window.addEventListener('pointerup', up);
       });
     };
-    num($('#bpm'), 60, 200, (v) => { app.proj.bpm = v; if (app.engine) app.engine.sync(); $('#tplTag').textContent = $('#tplTag').textContent.replace(/\d+ BPM/, v + ' BPM'); });
+    num($('#bpm'), 60, 200, (v) => { app.proj.bpm = v; if (app.engine) app.engine.sync(); renderTag(); });
     num($('#swing'), 50, 75, (v) => { app.proj.swing = v; });
     $('#projName').addEventListener('change', (e) => app.edit(() => (app.proj.name = e.target.value.trim() || 'Untitled'), 'none'));
     $('#fileIn').addEventListener('change', openProject);
@@ -324,13 +327,13 @@
   app.showSide = showSide;
   app.showView = showView;
   app.showLeft = showLeft;
-  app.newFromTemplate = function (id) {
-    const T = HS.TEMPLATES.find((t) => t.id === id) || HS.TEMPLATES[0];
-    const was = app.playing();
-    if (was) stop();
-    setProject(HS.newProject(T.id));
-    if (T.id !== 'empty') { app.st.view = 'song'; app.st.track = 'drums'; app.saveUi(); renderAll(); }
-    HS.toast('New ' + T.name + ' project', 'ok');
+  app.newProject = function (opts) {
+    if (app.playing()) stop();
+    setProject(HS.newProject(opts));
+    app.st.view = 'pattern'; app.st.track = 'drums'; app.st.voice = 'kick'; app.st.side = 'device';
+    app.saveUi();
+    renderAll();
+    HS.toast('New project “' + app.proj.name + '”: start with a beat', 'ok');
   };
   function renderAll() {
     renderTop();
@@ -690,18 +693,40 @@
   }
 
   /* ---------- dialogs ---------- */
-  const TPL_C = { festival: '#c8664b', melodic: '#8a78c8', dance: '#c86a98', bigroom: '#4aa3c8', deep: '#4fb59c', tech: '#9fbf4a', chicago: '#d0a948', acid: '#b8c240', garage: '#c8864b', empty: '#5c6068' };
   function newDialog() {
-    const grid = h('div', { class: 'tpl-grid' });
+    const P = app.proj;
+    const row = (label, el, hint) => h('div', { class: 'np-row', 'data-hint': hint || '' }, h('label', {}, h('span', { text: label }), el));
+    const name = h('input', { type: 'text', value: 'Untitled', maxlength: 80, spellcheck: 'false', 'aria-label': 'Project name' });
+    const bpm = h('input', { type: 'number', min: 60, max: 200, step: 1, value: P.bpm || 124, 'aria-label': 'Tempo' });
+    const key = h('select', { 'aria-label': 'Key' });
+    HS.NOTE_NAMES.forEach((n, i) => key.append(h('option', { value: i, text: n })));
+    key.value = String(P.key);
+    const scale = h('select', { 'aria-label': 'Scale' });
+    Object.keys(HS.SCALES).forEach((sc) => scale.append(h('option', { value: sc, text: sc })));
+    scale.value = P.scale;
+    const swing = h('input', { type: 'number', min: 50, max: 75, step: 1, value: 54, 'aria-label': 'Swing' });
+    const bars = h('select', { 'aria-label': 'Song length' });
+    [16, 32, 48, 64, 96, 128].forEach((n) => bars.append(h('option', { value: n, text: n + ' bars' })));
+    bars.value = '64';
     let close;
-    for (const T of HS.TEMPLATES) {
-      grid.append(h('button', {
-        class: 'tpl', style: '--c:' + (TPL_C[T.id] || '#ff5a36'),
-        onclick: () => { close(); app.newFromTemplate(T.id); }
-      }, h('b', { text: T.name }), h('span', { text: T.desc || 'Start from a blank grid.' }),
-      h('div', { class: 'tpl-meta', text: T.id === 'empty' ? '—' : T.bpm + ' BPM · ' + HS.NOTE_NAMES[T.key] + ' ' + T.scale })));
-    }
-    close = HS.dialog('New project', h('div', {}, h('p', { class: 'note', text: 'Pick a genre template. Each one comes with drums, bass, chords, a vocal chop, FX and a full arrangement you can rebuild or edit. Your current project stays in Undo.' }), grid), { wide: true });
+    const form = h('form', { class: 'np-form' },
+      row('Name', name),
+      h('div', { class: 'np-grid' },
+        row('Tempo (BPM)', bpm, 'House usually sits between 118 and 130 BPM'),
+        row('Swing %', swing, '50 is straight; 54 to 58 gives a classic house shuffle'),
+        row('Key', key), row('Scale', scale, 'The piano roll highlights and locks to this scale'),
+        row('Length', bars, 'You can change the song length later in the Song view')),
+      h('p', { class: 'note', text: 'Everything starts empty: blank patterns, an empty arrangement, plain Init sounds and no vocal sample. Your current project stays in Undo.' }),
+      h('div', { class: 'np-actions' },
+        h('button', { type: 'button', class: 'tb', text: 'Cancel', onclick: () => close() }),
+        h('button', { type: 'submit', class: 'tb pri', text: 'Create project' })));
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      close();
+      app.newProject({ name: name.value.trim() || 'Untitled', bpm: +bpm.value, swing: +swing.value, key: +key.value, scale: scale.value, bars: +bars.value });
+    });
+    close = HS.dialog('New project', form);
+    setTimeout(() => { name.focus(); name.select(); }, 30);
   }
   function fileBase() { return (app.proj.name || 'warehouse').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'warehouse'; }
   async function saveProject() {
@@ -810,12 +835,11 @@
   function boot() {
     let P = loadJSON(LS_P);
     try { P = P ? HS.normalize(P) : null; } catch (e) { P = null; }
-    app.proj = P || HS.newProject(HS.TEMPLATES[0].id);
+    app.proj = P || HS.newProject();
     const st = loadJSON(LS_U) || {};
     app.st = Object.assign({}, UI_DEF, st, { oct: Object.assign({}, UI_DEF.oct, st.oct) });
     if (!HS.TRACKS.includes(app.st.track)) app.st.track = 'drums';
     if (!HS.DRUMS.includes(app.st.voice)) app.st.voice = 'kick';
-    if (!P && !st.view) app.st.view = 'song';
     bindTop();
     UI.bindRack();
     bindKeys();

@@ -1,4 +1,4 @@
-/* Warehouse — music theory, sound presets, kits and genre templates */
+/* Warehouse — music theory, sound presets, drum kits and the project model */
 (function () {
   'use strict';
   const HS = (window.HS = window.HS || {});
@@ -175,372 +175,6 @@
     return { len: len || 16, d };
   };
   HS.emptyNotes = (len) => ({ len: len || 16, n: [] });
-  const VCH = { '.': 0, '-': 0, g: 38, o: 70, x: 100, X: 124 };
-  const fill = (arr, str, len, map) => {
-    const s = str.replace(/[\s|]/g, '');
-    for (let i = 0; i < len; i++) arr[i] = map(s[i % s.length]);
-  };
-  function D(len, rows, prob, rat) {
-    const P = HS.emptyDrum(len);
-    for (const id in rows) fill(P.d[id].v, rows[id], len, (c) => VCH[c] || 0);
-    if (prob) for (const id in prob) fill(P.d[id].p, prob[id], len, (c) => (c === '.' ? 100 : +c * 10));
-    if (rat) for (const id in rat) fill(P.d[id].r, rat[id], len, (c) => (c === '.' ? 1 : +c));
-    return P;
-  }
-  function N(len, str) {
-    const n = [];
-    str.trim().split(/\s+/).forEach((tok) => {
-      const a = tok.split(':');
-      const o = { p: HS.parseNote(a[2]), s: +a[0], l: +a[1], v: 100, sl: false };
-      for (const f of a.slice(3)) { if (f === '~') o.sl = true; else if (f === '!') o.v = 124; else o.v = +f; }
-      n.push(o);
-    });
-    return { len, n };
-  }
-  const perBar = (r, i) => (Array.isArray(r[0][0]) ? r[i % r.length] : r);
-  function BL(roots, rhythm) {
-    const n = [];
-    roots.forEach((r, bi) => {
-      const root = HS.parseNote(r);
-      perBar(rhythm, bi).forEach((x) => n.push({ p: root + x[2], s: bi * 16 + x[0], l: x[1], v: x[3] || 100, sl: x[4] === '~' }));
-    });
-    return { len: roots.length * 16, n };
-  }
-  function CR(prog, rhythm, center) {
-    let prev = null;
-    const n = [];
-    prog.forEach((c, bi) => {
-      if (!c) return;
-      const notes = HS.voiceChord(c, center, prev);
-      prev = notes;
-      perBar(rhythm, bi).forEach((x) => notes.forEach((p) => n.push({ p, s: bi * 16 + x[0], l: x[1], v: x[2] || 96, sl: false })));
-    });
-    return { len: prog.length * 16, n };
-  }
-  /* arpeggiate a progression: `order` indexes into the voiced chord stacked over two octaves */
-  function ARP(prog, center, order, rate, vel) {
-    let prev = null;
-    const n = [];
-    rate = rate || 2;
-    prog.forEach((c, bi) => {
-      const notes = HS.voiceChord(c, center, prev);
-      prev = notes;
-      const ext = notes.concat(notes.map((x) => x + 12));
-      for (let k = 0, st = 0; st < 16; k++, st += rate) {
-        const o = order[k % order.length];
-        if (o == null || o < 0) continue;
-        n.push({ p: ext[o % ext.length], s: bi * 16 + st, l: Math.max(1, rate - (rate > 1 ? 1 : 0)), v: (vel || 92) + (st % 4 === 0 ? 8 : 0), sl: false });
-      }
-    });
-    return { len: prog.length * 16, n };
-  }
-
-  /* ---------- genre templates ---------- */
-  HS.TEMPLATES = [
-    {
-      id: 'festival', name: 'Festival Tech House', bpm: 128, swing: 54, key: 5, scale: 'minor', kit: 'tech',
-      desc: 'Grimy rolling bass, chopped vocal hooks, big claps, risers and impacts for the main stage.',
-      presets: { bass: 'Grimy roller', keys: 'Organ stab', pad: 'Dark pad', lead: 'Festival pluck', vox: 'Chop cycle' }, voxKind: 'ohyeah',
-      build() {
-        const r1 = [[2, 1, 0, 114], [3, 1, 0, 80], [6, 1, 0, 114], [7, 1, 12, 92], [10, 1, 0, 114], [11, 1, 0, 80], [14, 1, 0, 114], [15, 1, 12, 94]];
-        const r2 = [[2, 1, 0, 114], [3, 1, 0, 80], [6, 1, 0, 114], [7, 1, 12, 92], [10, 1, 0, 114], [12, 1, 3, 98], [13, 1, 5, 102], [14, 1, 7, 112]];
-        const brk = ['Fm9', 'Dbmaj7', 'Ebadd9', 'Cm7'];
-        return {
-          drums: [
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', snare: '....g.......g..g', chh: '.gxg.gxg.gxg.gxg', ohh: '..x...x...x...x.', shk: 'gogogogogogogogo', rim: '...o..o....o..o.', perc: '..........o..g..' }, { chh: '.8.9.8.9.8.9.8.7', perc: '..........7..5..' }, { chh: '...............2' }),
-            D(16, { kick: 'x...x...x...x...', chh: '.gxg.gxg.gxg.gxg', ohh: '..x...x...x...x.' }),
-            D(16, { clap: '....x.......x...', shk: 'gogogogogogogogo', ohh: '..o.......o.....', rim: '...o..o....o..o.', perc: '..........o..g..' }),
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', chh: '.gxg.gxg.gxg....', snare: '........xoxoxxXX' }, null, { snare: '............2234' }),
-            D(16, { kick: 'x...x...x...x...', clap: 'x...x...x...x...', snare: 'o.o.o.o.o.o.o.o.', chh: '.gxg.gxg.gxg.gxg' }),
-            D(16, { kick: 'x...x...x...x...', clap: 'x...x...x...x...', snare: 'oooooooxxxxxXXXX' }, null, { snare: '............2222' })
-          ],
-          bass: [BL(['F1', 'F1'], [r1, r2]), BL(['F1'], [[2, 2, 0, 110], [6, 2, 0, 104], [10, 2, 0, 110], [14, 2, 0, 104]])],
-          keys: [CR(['Fm7', 'Fm7'], [[[3, 1, 104], [10, 1, 92]], [[3, 1, 104], [8, 1, 90], [14, 1, 96]]], 62), CR(brk, [[0, 14, 84]], 62)],
-          pad: [CR(brk, [[0, 16, 78]], 58)],
-          lead: [N(32, '0:1:C5 2:1:C5 3:2:G#4 6:1:A#4 8:2:C5 11:1:D#5 12:2:C5 14:2:A#4 16:1:C5 18:1:C5 19:2:G#4 22:1:A#4 24:3:F4 28:2:G4')],
-          vox: [
-            N(16, '0:1:F4 3:1:F4 6:1:G#4 8:1:F4 10:2:C5 14:1:D#4'),
-            N(32, '0:2:F4 3:1:F4 6:2:G#4 10:1:A#4 12:2:C5 16:2:F4 19:1:D#4 22:2:C#4 26:3:C4')
-          ]
-        };
-      },
-      sections: [
-        ['Intro', 8, { drums: 'B', pad: 'A' }, [0.3, 0.5]],
-        ['Groove', 16, { drums: 'AAAAAAAAAAAAAAAD', bass: 'A', keys: 'A', vox: '--------AAAAAAAA' }],
-        ['Break', 8, { drums: 'C', keys: 'B', pad: 'A', vox: 'B' }, null, 'D'],
-        ['Build', 8, { drums: 'BBBBEEEF', bass: 'B', pad: 'A', vox: 'A' }, [0.5, 0.78], '......RR'],
-        ['Drop', 16, { drums: 'AAAAAAAAAAAAAAAD', bass: 'A', keys: 'A', lead: 'A', vox: 'A' }, null, 'I'],
-        ['Outro', 8, { drums: 'B', bass: 'B' }, [0.5, 0.3], 'D']
-      ]
-    },
-    {
-      id: 'melodic', name: 'Melodic Vocal House', bpm: 124, swing: 52, key: 2, scale: 'minor', kit: 'deep',
-      desc: 'Arpeggiated plucks, airy strings, a rolling sub and a soaring held vocal line.',
-      presets: { bass: 'Rolling sub', keys: 'Big piano', pad: 'Airy strings', lead: 'Soft pluck', vox: 'Vocal hold' }, voxKind: 'ahh',
-      build() {
-        const prog = ['Dm9', 'Bbmaj7', 'Fadd9', 'C6'];
-        const roll = [[2, 1, 0, 108], [3, 1, 0, 80], [6, 1, 0, 108], [7, 1, 12, 86], [10, 1, 0, 108], [11, 1, 0, 80], [14, 1, 0, 108], [15, 1, 12, 86]];
-        return {
-          drums: [
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', chh: 'g.g.g.g.g.g.g.g.', ohh: '..x...x...x...x.', shk: 'gogogogogogogogo', rim: '......o......o..' }, { shk: '.9.9.9.9.9.9.9.8' }),
-            D(16, { kick: 'x...x...x...x...', shk: 'gogogogogogogogo', ohh: '..o...o...o...o.' }),
-            D(16, { shk: 'gogogogogogogogo', perc: '...o.....o..o...', rim: '......o......o..' }),
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', shk: 'gogogogogogo....', snare: '........g.o.xxXX' }, null, { snare: '............2222' }),
-            D(16, { kick: 'x...x...x...x...', clap: 'x...x...x...x...', shk: 'gogogogogogogogo', ohh: '..x...x...x...x.' }),
-            D(16, { kick: 'x...x...x...x...', snare: 'o.o.o.o.xoxoxxXX', clap: 'x...x...x...x...' }, null, { snare: '............2222' })
-          ],
-          bass: [BL(['D2', 'A#1', 'F1', 'C2'], roll), BL(['D2', 'A#1', 'F1', 'C2'], [[0, 8, 0, 100], [8, 6, 0, 96]])],
-          keys: [CR(prog, [[0, 3, 96], [6, 2, 84], [10, 3, 90]], 64), CR(prog, [[0, 15, 82]], 64)],
-          pad: [CR(prog, [[0, 16, 78]], 60)],
-          lead: [ARP(prog, 72, [0, 2, 1, 3, 2, 4, 3, 5], 2, 88)],
-          vox: [N(64, '0:6:A4 6:2:G4 8:8:F4 16:6:D5 22:2:C5 24:8:A4 32:6:A4 38:2:G4 40:6:F4 46:2:E4 48:12:D4')]
-        };
-      },
-      sections: [
-        ['Intro', 8, { drums: 'B', pad: 'A', lead: 'A' }, [0.25, 0.5]],
-        ['Groove', 16, { drums: 'AAAAAAAAAAAAAAAD', bass: 'A', lead: 'A', keys: 'A' }],
-        ['Break', 8, { drums: 'C', keys: 'B', pad: 'A', vox: 'A' }, null, 'D'],
-        ['Build', 8, { drums: 'BBBBEEEF', lead: 'A', pad: 'A', vox: 'A', bass: 'B' }, [0.5, 0.76], '......RR'],
-        ['Drop', 16, { drums: 'AAAAAAAAAAAAAAAD', bass: 'A', keys: 'A', pad: 'A', lead: 'A', vox: 'A' }, null, 'I'],
-        ['Outro', 8, { drums: 'B', lead: 'A', pad: 'A' }, [0.5, 0.25], 'D']
-      ]
-    },
-    {
-      id: 'dance', name: 'Dance-Pop House', bpm: 123, swing: 55, key: 6, scale: 'minor', kit: 'club',
-      desc: 'Funky octave bass, syncopated piano, disco strings and a pitched vocal hook for the radio.',
-      presets: { bass: 'Funk bass', keys: 'House piano', pad: 'Disco strings', lead: 'Supersaw', vox: 'Pitched chop' }, voxKind: 'ohyeah',
-      build() {
-        const prog = ['F#m7', 'Dmaj7', 'Aadd9', 'E'];
-        const pr = [[0, 2, 104], [3, 2, 92], [6, 2, 98], [10, 1, 90], [12, 2, 100], [14, 2, 88]];
-        return {
-          drums: [
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', chh: 'x.x.x.x.x.x.x.x.', ohh: '..x...x...x...x.', shk: 'g.g.g.g.g.g.g.g.', perc: '...o..o....o.o..' }),
-            D(16, { kick: 'x...x...x...x...', chh: 'x.x.x.x.x.x.x.x.', ohh: '..x...x...x...x.' }),
-            D(16, { clap: '....x.......x...', shk: 'g.g.g.g.g.g.g.g.', perc: 'x..o..x...o.x...' }),
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', chh: 'x.x.x.x.x.x.....', snare: '........xoxoXxXX', perc: '..........o.o.oo' }),
-            D(16, { kick: 'x...x...x...x...', clap: 'x...x...x...x...', chh: 'x.x.x.x.x.x.x.x.', snare: '....o.......o.o.' }),
-            D(16, { kick: 'x...x...x...x...', clap: 'x...x...x...x...', snare: 'o.o.o.o.xxxxXXXX' }, null, { snare: '............2222' })
-          ],
-          bass: [
-            BL(['F#1', 'D2', 'A1', 'E1'], [[0, 2, 0, 110], [2, 1, 12, 88], [4, 2, 0, 104], [6, 1, 12, 90], [8, 2, 0, 108], [10, 1, 12, 88], [11, 1, 10, 84], [12, 2, 0, 104], [14, 1, 12, 94]]),
-            BL(['F#1', 'D2', 'A1', 'E1'], [[2, 2, 0, 100], [6, 2, 0, 96], [10, 2, 0, 100], [14, 2, 0, 96]])
-          ],
-          keys: [CR(prog, [pr, pr, pr, [[0, 2, 104], [3, 2, 92], [6, 4, 100], [12, 1, 90], [14, 2, 96]]], 66), CR(prog, [[0, 15, 86]], 66)],
-          pad: [CR(prog, [[0, 16, 78]], 64)],
-          lead: [N(64, '0:2:C#6 3:1:B5 4:2:A5 8:2:F#5 12:4:A5 16:2:A5 19:1:B5 20:4:F#5 28:2:E5 32:2:C#6 35:1:B5 36:2:A5 40:2:F#5 44:4:A5 48:2:B5 51:1:A5 52:6:G#5')],
-          vox: [N(32, '0:2:C#5 2:2:C#5 4:1:B4 6:2:A4 10:2:F#4 14:2:A4 16:3:C#5 20:2:E5 22:2:C#5 26:4:B4')]
-        };
-      },
-      sections: [
-        ['Intro', 8, { drums: 'B', bass: 'B', pad: 'A' }, [0.3, 0.5]],
-        ['Verse', 16, { drums: 'AAAAAAAAAAAAAAAD', bass: 'A', keys: 'A', vox: '--------A' }],
-        ['Pre', 8, { drums: 'EEEEEEEF', keys: 'B', pad: 'A', vox: 'A' }, [0.5, 0.72], '......RR'],
-        ['Chorus', 16, { drums: 'AAAAAAAAAAAAAAAD', bass: 'A', keys: 'A', pad: 'A', lead: 'A', vox: 'A' }, null, 'I'],
-        ['Break', 8, { drums: 'C', keys: 'B', pad: 'A', vox: 'A' }, null, 'D'],
-        ['Outro', 8, { drums: 'B', bass: 'B', keys: 'A' }, [0.5, 0.3]]
-      ]
-    },
-    {
-      id: 'bigroom', name: 'Big Room', bpm: 128, swing: 50, key: 4, scale: 'minor', kit: 'tech',
-      desc: 'A long snare-roll build, supersaw stabs, shouted vocal hits and a huge impact on the drop.',
-      presets: { bass: 'Deep sub', keys: 'Chord stab', pad: 'Supersaw pad', lead: 'Supersaw', vox: 'Pitched chop' }, voxKind: 'hey',
-      build() {
-        const prog = ['Em', 'Cmaj7', 'G', 'D'];
-        return {
-          drums: [
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', snare: '....o.......o...', ohh: '..x...x...x...x.', chh: 'g.g.g.g.g.g.g.g.' }),
-            D(16, { kick: 'x...x...x...x...', ohh: '..o...o...o...o.' }),
-            D(16, { clap: '....x.......x...', chh: 'g.g.g.g.g.g.g.g.' }),
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', snare: '........xxxxXXXX' }, null, { snare: '........22224444' }),
-            D(16, { kick: 'x...x...x...x...', snare: 'x...x...x...x...' }),
-            D(16, { kick: 'x...x...x...x...', snare: 'x.x.x.x.x.x.x.x.' }),
-            D(16, { snare: 'xxxxxxxxxxxxXXXX' }, null, { snare: '2222222244444444' })
-          ],
-          bass: [BL(['E2', 'E2', 'C2', 'D2'], [[2, 2, 0, 112], [6, 2, 0, 108], [10, 2, 0, 112], [14, 2, 0, 108]])],
-          keys: [CR(prog, [[2, 1, 100], [6, 1, 96], [10, 1, 100], [14, 1, 96]], 64)],
-          pad: [CR(prog, [[0, 16, 80]], 62)],
-          lead: [
-            N(32, '0:1:E5 1:1:E5 3:1:E5 4:2:G5 6:1:E5 8:2:D5 10:1:E5 12:2:B4 14:2:D5 16:1:E5 17:1:E5 19:1:E5 20:2:G5 22:1:A5 24:2:B5 26:1:A5 28:2:G5 30:2:F#5'),
-            N(64, '0:8:E5 8:8:G5 16:8:E5 24:8:D5 32:8:E5 40:8:G5 48:8:B5 56:8:A5')
-          ],
-          vox: [N(16, '0:2:C4 8:2:C4'), N(16, '12:3:C4')]
-        };
-      },
-      sections: [
-        ['Intro', 8, { drums: 'B', bass: 'A' }, [0.3, 0.5]],
-        ['Breakdown', 16, { drums: '--------CCCCCCCC', pad: 'A', lead: 'B' }, [0.5, 0.5], 'D'],
-        ['Build', 8, { drums: 'EEEFFFGG', pad: 'A', lead: 'B', vox: '---B---B' }, [0.5, 0.82], '.....RRR'],
-        ['Drop', 16, { drums: 'AAAAAAAAAAAAAAAD', bass: 'A', keys: 'A', lead: 'A', vox: 'A' }, null, 'I.......I'],
-        ['Break', 8, { drums: 'C', pad: 'A', keys: 'A' }, null, 'D'],
-        ['Outro', 8, { drums: 'B', bass: 'A' }, [0.5, 0.3]]
-      ]
-    },
-    {
-      id: 'deep', name: 'Deep House', bpm: 122, swing: 56, key: 9, scale: 'minor', kit: 'deep',
-      desc: 'Warm e-piano chords, a rounded sub, shuffled shakers and congas.',
-      presets: { bass: 'Deep sub', keys: 'Deep e-piano', pad: 'Warm pad', lead: 'Soft pluck', vox: 'Pitched chop' }, voxKind: 'ooh',
-      build() {
-        const prog = ['Am9', 'Fmaj9', 'G69', 'Em7'];
-        const kr = [[0, 3, 100], [6, 2, 86], [10, 4, 92]];
-        return {
-          drums: [
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', ohh: '..x...x...x...x.', shk: 'goxogoxogoxogoxo', rim: '...o.....o....g.', perc: '.......o..o...g.' }, { perc: '..............6.' }),
-            D(16, { kick: 'x...x...x...x...', ohh: '..x...x...x...x.', shk: 'goxogoxogoxogoxo' }),
-            D(16, { clap: '............x...', ohh: '..o.......o.....', shk: 'goxogoxogoxogoxo', rim: '...o.....o....g.', perc: '.......o..o...g.' }),
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', ohh: '..x...x...x.....', shk: 'goxogoxogoxogoxo', snare: '........g.o.xxXX', perc: '.......o..o.....' }, null, { snare: '..............22' })
-          ],
-          bass: [
-            BL(['A1', 'F1', 'G1', 'E1'], [[0, 3, 0, 104], [3, 2, 0, 92], [6, 2, 12, 96], [10, 3, 0, 104], [14, 2, 7, 90]]),
-            BL(['A1', 'F1', 'G1', 'E1'], [[2, 2, 0, 100], [6, 2, 0, 96], [10, 2, 0, 100], [14, 2, 0, 96]])
-          ],
-          keys: [CR(prog, [kr, kr, kr, [[0, 3, 100], [6, 2, 86], [10, 2, 90], [13, 3, 94]]], 64), CR(prog, [[0, 15, 84]], 64)],
-          pad: [CR(prog, [[0, 16, 80]], 60)],
-          lead: [N(64, '0:2:E5 3:1:G5 4:2:A5 8:2:G5 11:3:E5 16:2:D5 19:1:E5 20:4:C5 26:2:D5 32:2:E5 35:1:G5 36:2:A5 40:2:C6 43:3:B5 48:2:A5 51:1:G5 52:4:E5 60:2:D5')],
-          vox: [N(32, '4:2:E4 8:4:C4 14:1:D4 20:2:D4 24:6:E4')]
-        };
-      },
-      sections: [
-        ['Intro', 8, { drums: 'B', pad: 'A' }, [0.22, 0.5]],
-        ['Groove', 16, { drums: 'AAAAAAAAAAAAAAAD', bass: 'A', keys: 'A', vox: '--------AAAAAAAA' }],
-        ['Break', 8, { drums: 'C', keys: 'B', pad: 'A', lead: 'A' }, null, 'D'],
-        ['Build', 8, { drums: 'BBBBBBBD', bass: 'B', keys: 'A', pad: 'A', vox: 'A' }, [0.5, 0.74], '.......R'],
-        ['Drop', 16, { drums: 'AAAAAAAAAAAAAAAD', bass: 'A', keys: 'A', pad: 'A', lead: 'A', vox: 'A' }, null, 'I'],
-        ['Outro', 8, { drums: 'B', keys: 'B' }, [0.5, 0.25]]
-      ]
-    },
-    {
-      id: 'tech', name: 'Tech House', bpm: 126, swing: 54, key: 7, scale: 'minor', kit: 'tech',
-      desc: 'Rolling sub bass, dub stabs, busy hats with chance and ratchets.',
-      presets: { bass: 'Rolling sub', keys: 'Dub chord', pad: 'Dark pad', lead: 'Hollow vox', vox: 'Stutter' }, voxKind: 'hey',
-      build() {
-        const r1 = [[2, 1, 0, 112], [3, 1, 0, 78], [6, 1, 0, 112], [7, 1, 12, 92], [10, 1, 0, 112], [11, 1, 0, 78], [14, 1, 0, 112], [15, 1, 10, 92]];
-        const r2 = [[2, 1, 0, 112], [3, 1, 0, 78], [6, 1, 0, 112], [7, 1, 12, 92], [10, 1, 0, 112], [12, 1, 3, 96], [14, 1, 5, 110], [15, 1, 7, 100]];
-        const brk = ['Gm9', 'Ebmaj7', 'Cm9', 'Dm7'];
-        return {
-          drums: [
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', snare: '....g.......g..g', chh: 'xgxgxgxgxgxgxgxx', ohh: '..x...x...x...x.', rim: '..o..o....o.....', perc: '......o.......o.' }, { chh: '.8.8.8.8.8.8.8.7', perc: '......7.......5.' }, { chh: '...............2' }),
-            D(16, { kick: 'x...x...x...x...', chh: 'xgxgxgxgxgxgxgxg', ohh: '..x...x...x...x.' }),
-            D(16, { clap: '....x.......x...', chh: 'xgxgxgxgxgxgxgxg', ohh: '..o...o...o...o.', rim: '..o..o....o.....', perc: '......o.......o.' }),
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', chh: 'xgxgxgxgxgxgxgxg', ohh: '..x...x.........', snare: '........xoxoxxXX' }, null, { snare: '............2234' })
-          ],
-          bass: [BL(['G1', 'G1'], [r1, r2]), BL(['G1'], [[2, 2, 0, 110], [6, 2, 0, 104], [10, 2, 0, 110], [14, 2, 0, 104]])],
-          keys: [CR(['Gm9', 'Gm9'], [[[3, 1, 104], [10, 1, 92]], [[3, 1, 104], [8, 1, 90], [14, 1, 96]]], 62), CR(brk, [[0, 14, 84]], 62)],
-          pad: [CR(brk, [[0, 16, 78]], 58)],
-          lead: [N(32, '0:1:D5 2:1:F5 3:2:G5 7:1:F5 10:2:D5 16:1:D5 18:1:F5 19:1:G5 20:2:A#5 23:1:A5 26:3:G5')],
-          vox: [N(16, '0:1:C4 1:1:C4 6:1:C4 10:1:C#4 11:1:C#4 14:1:C4')]
-        };
-      },
-      sections: [
-        ['Intro', 8, { drums: 'B' }, [0.3, 0.5]],
-        ['Groove', 16, { drums: 'AAAAAAAD', bass: 'A', keys: 'A', vox: '---A' }],
-        ['Break', 8, { drums: 'C', pad: 'A', keys: 'B' }, null, 'D'],
-        ['Build', 8, { drums: 'BBBBBBBD', bass: 'B', pad: 'A', vox: '----AAAA' }, [0.5, 0.76], '......RR'],
-        ['Drop', 16, { drums: 'AAAAAAAD', bass: 'A', keys: 'A', lead: 'A', vox: '-A-A' }, null, 'I'],
-        ['Outro', 8, { drums: 'B', bass: 'B' }, [0.5, 0.3]]
-      ]
-    },
-    {
-      id: 'chicago', name: 'Chicago Piano', bpm: 120, swing: 52, key: 0, scale: 'major', kit: 'club',
-      desc: 'Syncopated piano stabs, octave organ bass and a bell hook.',
-      presets: { bass: 'Organ bass', keys: 'House piano', pad: 'Airy strings', lead: 'Bell' },
-      build() {
-        const prog = ['Am7', 'Fmaj7', 'C', 'G'];
-        const pr = [[0, 2, 104], [3, 2, 92], [6, 2, 98], [10, 1, 90], [12, 2, 100], [14, 2, 88]];
-        return {
-          drums: [
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', snare: '....o.......o...', chh: 'x.xgx.xgx.xgx.xg', ohh: '..x...x...x...x.' }),
-            D(16, { kick: 'x...x...x...x...', chh: 'x.xgx.xgx.xgx.xg', ohh: '..x...x...x...x.' }),
-            D(16, { clap: '....x.......x...', chh: 'x.xgx.xgx.xgx.xg', ohh: '..o...o...o...o.', perc: 'x..o..x...o.x...' }),
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', chh: 'x.xgx.xgx.xg....', snare: '....o...xoxoXxXX', perc: '..........o.o.oo' })
-          ],
-          bass: [
-            BL(['A1', 'F1', 'C2', 'G1'], [[0, 2, 0, 110], [2, 1, 12, 90], [4, 2, 0, 104], [6, 1, 12, 90], [8, 2, 0, 108], [10, 1, 12, 90], [12, 2, 0, 104], [14, 1, 12, 92]]),
-            BL(['A1', 'F1', 'C2', 'G1'], [[2, 2, 0, 100], [6, 2, 0, 96], [10, 2, 0, 100], [14, 2, 0, 96]])
-          ],
-          keys: [CR(prog, [pr, pr, pr, [[0, 2, 104], [3, 2, 92], [6, 4, 100], [12, 1, 90], [14, 2, 96]]], 67), CR(prog, [[0, 15, 86]], 67)],
-          pad: [CR(prog, [[0, 16, 78]], 64)],
-          lead: [N(64, '0:2:E5 2:2:D5 4:4:C5 10:2:G4 12:4:A4 16:2:C5 18:2:A4 20:4:G4 28:2:E4 32:2:E5 34:2:D5 36:4:C5 42:2:D5 44:4:E5 48:2:D5 50:2:C5 52:6:G4')]
-        };
-      },
-      sections: [
-        ['Intro', 8, { drums: 'B', bass: 'B' }, [0.3, 0.5]],
-        ['Piano', 16, { drums: 'AAAAAAAD', bass: 'A', keys: 'A' }],
-        ['Break', 8, { drums: 'C', keys: 'B', pad: 'A' }],
-        ['Build', 8, { drums: 'BBBBBBBD', keys: 'A', pad: 'A' }, [0.5, 0.72]],
-        ['Anthem', 16, { drums: 'AAAAAAAD', bass: 'A', keys: 'A', pad: 'A', lead: 'A' }],
-        ['Outro', 8, { drums: 'B', bass: 'A' }, [0.5, 0.3]]
-      ]
-    },
-    {
-      id: 'acid', name: 'Acid House', bpm: 124, swing: 52, key: 9, scale: 'minor', kit: 'raw',
-      desc: 'A squelchy acid line with slides and accents over a raw kit.',
-      presets: { bass: 'Acid line', keys: 'Dub chord', pad: 'Dark pad', lead: 'Saw lead' },
-      build() {
-        return {
-          drums: [
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', chh: 'xgogxgogxgogxgog', ohh: '..x...x...x...x.', rim: '.......o......o.' }),
-            D(16, { kick: 'x...x...x...x...', chh: 'xgogxgogxgogxgog' }),
-            D(16, { clap: '....x.......x...', chh: 'xgogxgogxgogxgog', ohh: '..x...x...x...x.', rim: '.......o......o.' }),
-            D(16, { kick: 'x...x...x...x...', clap: '....x.......x...', chh: 'xgogxgogxgog....', snare: 'g.g.o.o.x.x.xxXX' }, null, { snare: '............2233' })
-          ],
-          bass: [
-            N(16, '0:1:A1:! 1:1:A1 2:1:A2 3:1:A1:~ 4:1:C2 5:1:A1 6:1:D#2:! 7:1:E2:~ 8:1:A1 10:1:G2:! 11:1:A2:~ 12:1:A1 13:1:C2 14:1:A2:! 15:1:G2:~'),
-            N(32, '0:1:A1:! 2:1:A1 3:1:C2:~ 4:1:A1 6:1:A2:! 8:1:A1 9:1:G1 10:1:A1:~ 12:1:E2:! 13:1:D2:~ 14:1:C2 16:1:A1:! 17:1:A1 18:1:A2 19:1:G2:~ 20:1:E2 22:1:A1:! 24:1:C2 25:1:D2:~ 26:1:D#2 27:1:E2:~ 28:1:A1:! 30:1:G2 31:1:A2:~')
-          ],
-          keys: [CR(['Am7', 'Am7'], [[[0, 1, 100], [3, 1, 80]], [[6, 1, 92]]], 62)],
-          pad: [CR(['Am', 'Am', 'F', 'G'], [[0, 16, 76]], 57)],
-          lead: []
-        };
-      },
-      sections: [
-        ['Intro', 8, { drums: 'B', bass: 'B' }, [0.2, 0.5]],
-        ['Acid', 16, { drums: 'AAAAAAAD', bass: 'A' }],
-        ['Break', 8, { drums: 'C', pad: 'A', keys: 'A' }],
-        ['Build', 8, { drums: 'BBBBBBBD', bass: 'B', pad: 'A' }, [0.5, 0.75]],
-        ['Peak', 16, { drums: 'AAAAAAAD', bass: 'B', keys: 'A', pad: 'A' }],
-        ['Outro', 8, { drums: 'B', bass: 'A' }, [0.5, 0.25]]
-      ]
-    },
-    {
-      id: 'garage', name: 'UK Garage', bpm: 132, swing: 64, key: 0, scale: 'minor', kit: 'club',
-      desc: 'Shuffled two-step drums, a Reese bass and minor-ninth e-piano.',
-      presets: { bass: 'Reese', keys: 'Deep e-piano', pad: 'Warm pad', lead: 'Hollow vox', vox: 'Chop cycle' }, voxKind: 'ooh',
-      build() {
-        const prog = ['Cm9', 'Abmaj7', 'Fm9', 'G7sus4'];
-        return {
-          drums: [
-            D(32, { kick: 'x.........x.....x......x..x.....', snare: '....x.......x.......x.......x...', clap: '....x.......x.......x.......x...', chh: 'x.gxx.g.x.gxx.g.', shk: 'g.g.g.g.g.g.g.g.', rim: '...g......g....g...g......g..g..' }),
-            D(32, { kick: 'x.........x.....x......x..x.....', chh: 'x.gxx.g.x.gxx.g.' }),
-            D(16, { snare: '....x.......x...', clap: '....x.......x...', chh: 'x.gxx.g.x.gxx.g.', shk: 'g.g.g.g.g.g.g.g.', rim: '...g......g....g' }),
-            D(16, { kick: 'x.........x.....', snare: '....x.......xoxx', clap: '....x.......x...', chh: 'x.gxx.g.x.gxx.g.' }, null, { snare: '.............23.' })
-          ],
-          bass: [
-            BL(['C2', 'G#1', 'F1', 'G1'], [[0, 3, 0, 110], [5, 1, 0, 86], [6, 2, 12, 100], [10, 2, 0, 104], [13, 3, 7, 94]]),
-            BL(['C2', 'G#1', 'F1', 'G1'], [[0, 6, 0, 100], [8, 6, 0, 100]])
-          ],
-          keys: [CR(prog, [[0, 3, 100], [6, 1, 84], [7, 2, 92], [11, 3, 96]], 64), CR(prog, [[0, 15, 84]], 64)],
-          pad: [CR(prog, [[0, 16, 78]], 60)],
-          lead: [N(32, '0:1:G5 1:1:G5 3:2:D#5 6:1:F5 8:2:G5 11:1:A#5 12:2:G5 16:1:C6 18:2:A#5 22:1:G5 24:3:F5 28:2:D#5')],
-          vox: [N(16, '0:1:G4 3:1:D#4 6:2:F4 10:1:G4 12:2:A#4')]
-        };
-      },
-      sections: [
-        ['Intro', 8, { drums: 'B', pad: 'A' }, [0.3, 0.5]],
-        ['Verse', 16, { drums: 'AAAAAAAD', bass: 'A', keys: 'A' }],
-        ['Break', 8, { drums: 'C', keys: 'B', pad: 'A', lead: 'A' }],
-        ['Build', 8, { drums: 'BBBBBBBD', bass: 'B', pad: 'A' }, [0.5, 0.74]],
-        ['Drop', 16, { drums: 'AAAAAAAD', bass: 'A', keys: 'A', lead: 'A', vox: 'A' }, null, 'I'],
-        ['Outro', 8, { drums: 'B', keys: 'B' }, [0.5, 0.28]]
-      ]
-    },
-    {
-      id: 'empty', name: 'Empty project', bpm: 124, swing: 54, key: 9, scale: 'minor', kit: 'club',
-      desc: 'A four-to-the-floor kick and blank patterns to start from scratch.',
-      presets: { bass: 'Deep sub', keys: 'Chord stab', pad: 'Warm pad', lead: 'Soft pluck' },
-      build() { return { drums: [D(16, { kick: 'x...x...x...x...' })], bass: [], keys: [], pad: [], lead: [], vox: [] }; },
-      sections: [['Loop', 16, { drums: 'A' }]]
-    }
-  ];
 
   /* ---------- mixer & project defaults ---------- */
   HS.defaultMixer = function (over) {
@@ -560,42 +194,28 @@
   };
   HS.defaultFx = () => ({ revSize: 0.55, revDamp: 0.5, revPre: 0.02, revRet: -4, delDiv: 1, delFb: 0.38, delTone: 0.55, delRet: -7 });
 
-  function buildArr(T) {
-    const len = T.sections.reduce((a, s) => a + s[1], 0);
+  /* ---------- blank project: every song starts from nothing ---------- */
+  HS.blankArr = function (len) {
+    len = Math.max(4, Math.min(256, len || 32));
     const arr = { len, tracks: {}, filt: new Array(len).fill(null), fx: new Array(len).fill(''), sections: [], loop: [0, Math.min(8, len)], start: 0, brush: {} };
     HS.TRACKS.forEach((t) => { arr.tracks[t] = new Array(len).fill(-1); arr.brush[t] = 0; });
-    let b = 0;
-    for (const [name, bars, map, auto, fx] of T.sections) {
-      if (fx) for (let i = 0; i < Math.min(bars, fx.length); i++) arr.fx[b + i] = /^[RID]$/.test(fx[i]) ? fx[i] : '';
-      arr.sections.push({ name, start: b, bars });
-      for (const t of HS.TRACKS) {
-        const s = map[t];
-        if (!s) continue;
-        for (let i = 0; i < bars; i++) { const c = s[i % s.length]; arr.tracks[t][b + i] = c === '-' ? -1 : c.charCodeAt(0) - 65; }
-      }
-      if (auto) for (let i = 0; i < bars; i++) arr.filt[b + i] = +(auto[0] + (auto[1] - auto[0]) * (bars > 1 ? i / (bars - 1) : 0)).toFixed(3);
-      b += bars;
-    }
     return arr;
-  }
-  HS.buildArrangement = (tid) => buildArr(HS.TEMPLATES.find((t) => t.id === tid) || HS.TEMPLATES[0]);
-
-  HS.newProject = function (tid) {
-    const T = HS.TEMPLATES.find((t) => t.id === tid) || HS.TEMPLATES[0];
-    const built = T.build();
+  };
+  HS.PROJECT_DEF = { name: 'Untitled', bpm: 124, swing: 54, key: 9, scale: 'minor', bars: 32 };
+  HS.newProject = function (opts) {
+    const o = Object.assign({}, HS.PROJECT_DEF, typeof opts === 'object' && opts ? opts : {});
     const P = {
-      v: 1, name: T.id === 'empty' ? 'Untitled' : T.name + ' sketch', tpl: T.id, bpm: T.bpm, swing: T.swing, key: T.key, scale: T.scale,
-      kitName: T.kit, kit: clone(HS.KITS[T.kit].v), drums: { pats: [] }, synths: {}, mixer: HS.defaultMixer(), fx: HS.defaultFx(),
-      sc: { depth: 0.72, rel: 0.2, src: 'kick' }, arr: buildArr(T), sel: { slot: {} }, mode: 'pattern', loopOn: false, metro: false
+      v: 2, name: String(o.name || 'Untitled').slice(0, 80), bpm: Math.min(200, Math.max(60, Math.round(+o.bpm) || 124)),
+      swing: Math.min(75, Math.max(50, Math.round(+o.swing) || 54)), key: ((+o.key % 12) + 12) % 12, scale: HS.SCALES[o.scale] ? o.scale : 'minor',
+      kitName: 'club', kit: clone(HS.KITS.club.v), drums: { pats: [] }, synths: {}, mixer: HS.defaultMixer(), fx: HS.defaultFx(),
+      sc: { depth: 0.72, rel: 0.2, src: 'kick' }, arr: HS.blankArr(o.bars), sel: { slot: {} }, mode: 'pattern', loopOn: false, metro: false
     };
-    for (let i = 0; i < 8; i++) P.drums.pats.push(built.drums[i] ? clone(built.drums[i]) : HS.emptyDrum(16));
+    for (let i = 0; i < 8; i++) P.drums.pats.push(HS.emptyDrum(16));
     for (const s of HS.SYNTHS) {
       const pats = [];
-      for (let i = 0; i < 8; i++) pats.push(built[s] && built[s][i] ? clone(built[s][i]) : HS.emptyNotes(16));
-      if (s === 'vox') {
-        const pr = T.presets.vox || 'Pitched chop';
-        P.synths.vox = { preset: pr, p: HS.voxPresetParams(pr), pats, sample: HS.genSample(T.voxKind || 'ohyeah') };
-      } else P.synths[s] = { preset: T.presets[s], p: HS.presetParams(T.presets[s]), pats };
+      for (let i = 0; i < 8; i++) pats.push(HS.emptyNotes(16));
+      if (s === 'vox') P.synths.vox = { preset: '', p: Object.assign({}, HS.VOX_DEF), pats, sample: null };
+      else P.synths[s] = { preset: 'Init', p: Object.assign({}, HS.SYNTH_DEF, s === 'bass' ? { mono: 1 } : {}), pats };
     }
     HS.TRACKS.forEach((t) => (P.sel.slot[t] = 0));
     return P;
@@ -603,8 +223,8 @@
 
   /* repair projects loaded from storage or files */
   HS.normalize = function (P) {
-    const D0 = HS.newProject('empty');
-    if (!P || typeof P !== 'object' || !P.drums || !P.synths) return HS.newProject(HS.TEMPLATES[0].id);
+    const D0 = HS.newProject();
+    if (!P || typeof P !== 'object' || !P.drums || !P.synths) return D0;
     for (const k of ['bpm', 'swing', 'key', 'scale', 'kitName', 'mode', 'loopOn', 'metro', 'name']) if (P[k] == null) P[k] = D0[k];
     P.bpm = Math.min(200, Math.max(60, +P.bpm || 124));
     P.kit = Object.assign(clone(HS.KITS.club.v), P.kit || {});
@@ -626,8 +246,10 @@
       for (let i = 0; i < 8; i++) S.pats[i] = S.pats[i] || HS.emptyNotes(16);
       if (s === 'vox') {
         const sm = S.sample;
-        const ok = sm && typeof sm === 'object' && (sm.src === 'gen' ? HS.VOX_KINDS.some((k) => k.id === sm.kind) : typeof sm.data === 'string' && sm.data.length > 64);
-        if (!ok) S.sample = HS.genSample('ohyeah');
+        const ok = sm && typeof sm === 'object' && (sm.src === 'gen' ? HS.VOX_KINDS.some((k) => k.id === sm.kind)
+          : sm.src === 'lib' ? typeof sm.id === 'string' && (!HS.VOX_LIB || HS.VOX_LIB.some((v) => v.id === sm.id))
+          : typeof sm.data === 'string' && sm.data.length > 64);
+        if (!ok) S.sample = null;
         else if (!S.sample.name) S.sample.name = S.sample.src === 'gen' ? HS.voxKindName(S.sample.kind) : 'Sample';
       }
     }

@@ -29,7 +29,7 @@
       h('button', { class: 'tb tog' + (P.loopOn ? ' on' : ''), 'aria-pressed': P.loopOn ? 'true' : 'false', 'data-hint': 'Loop the range marked on the ruler (drag across the ruler to set it)', onclick: () => ed(() => (P.loopOn = !P.loopOn)) },
         'Loop bars ' + (arr.loop[0] + 1) + '–' + arr.loop[1]),
       h('div', { class: 'tb-sp' }),
-      P.tpl && P.tpl !== 'empty' ? h('button', { class: 'tb', 'data-hint': 'Rebuild the arrangement from this genre template’s sections', onclick: () => ed(() => (P.arr = HS.buildArrangement(P.tpl))) }, 'Rebuild from template') : null,
+      h('button', { class: 'tb', 'data-hint': 'Mark the loop range as a named section (double-click a section to rename it, right-click to delete it)', onclick: () => ed(() => addSection(arr, arr.loop[0], arr.loop[1] - arr.loop[0])) }, 'Add section'),
       h('button', { class: 'tb', 'data-hint': 'Remove every clip and automation point', onclick: () => ed(() => { for (const t of HS.TRACKS) arr.tracks[t].fill(-1); arr.filt.fill(null); arr.sections = []; }) }, 'Clear song'));
     el.append(bar);
 
@@ -39,9 +39,19 @@
     heads.append(h('div', { class: 'sg-h sec', text: 'Sections' }), h('div', { class: 'sg-h ruler', text: 'Bar' }));
     const secRow = h('div', { class: 'sg-row sec' });
     for (const s of arr.sections) {
-      secRow.append(h('button', { class: 'sg-sec', style: `left:${s.start * BW}px;width:${s.bars * BW - 2}px`, 'data-hint': 'Click to loop ' + s.name + ' and start playback there', text: s.name,
-        onclick: () => { ed(() => { arr.loop = [s.start, s.start + s.bars]; arr.start = s.start; P.loopOn = true; }); if (app.playing() && P.mode === 'song') app.play(); } }));
+      const btn = h('button', { class: 'sg-sec' + (P.loopOn && arr.loop[0] === s.start && arr.loop[1] === s.start + s.bars ? ' sel' : ''), style: `left:${s.start * BW}px;width:${s.bars * BW - 2}px`, 'data-hint': 'Click to loop ' + s.name + ' · double-click to rename · right-click to delete', text: s.name,
+        onclick: () => { ed(() => { arr.loop = [s.start, s.start + s.bars]; arr.start = s.start; P.loopOn = true; }); if (app.playing() && P.mode === 'song') app.play(); } });
+      btn.addEventListener('dblclick', (e) => { e.stopPropagation(); renameSection(btn, s); });
+      btn.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); ed(() => (arr.sections = arr.sections.filter((x) => x !== s))); HS.toast('Removed section ' + s.name + ' (Undo brings it back)'); });
+      secRow.append(btn);
     }
+    secRow.setAttribute('data-hint', 'Double-click an empty spot to add an 8-bar section there');
+    secRow.addEventListener('dblclick', (e) => {
+      if (e.target !== secRow) return;
+      const b0 = Math.max(0, Math.min(arr.len - 1, Math.floor((e.clientX - secRow.getBoundingClientRect().left) / BW)));
+      const next = arr.sections.filter((x) => x.start > b0).reduce((m, x) => Math.min(m, x.start), arr.len);
+      ed(() => addSection(arr, b0, Math.max(1, Math.min(8, next - b0))));
+    });
     const ruler = h('div', { class: 'sg-row ruler', 'data-hint': 'Click to set the start position, drag to set the loop range' });
     for (let b = 0; b < arr.len; b++) ruler.append(h('span', { class: b % 4 === 0 ? 'mk' : '', text: b % 4 === 0 ? String(b + 1) : '' }));
     ruler.append(h('div', { class: 'sg-loop' + (P.loopOn ? ' on' : ''), style: `left:${arr.loop[0] * BW}px;width:${(arr.loop[1] - arr.loop[0]) * BW}px` }));
@@ -92,7 +102,14 @@
     auto.innerHTML = `<svg width="${W}" height="${AH}" viewBox="0 0 ${W} ${AH}" aria-hidden="true"><line x1="0" x2="${W}" y1="${AH / 2}" y2="${AH / 2}" class="mid"/>${path}</svg>`;
     body.append(auto);
     body.append(h('div', { class: 'sg-ph', id: 'songPh' }));
-    el.append(h('div', { class: 'sg' }, heads, scroller));
+    const sg = h('div', { class: 'sg' }, heads, scroller);
+    if (!HS.TRACKS.some((t) => arr.tracks[t].some((x) => x >= 0)) && !arr.sections.length) {
+      sg.append(h('div', { class: 'sg-empty' },
+        h('b', { text: 'Your arrangement is empty' }),
+        h('p', { text: 'Build patterns in the Pattern view first. Then pick a pattern letter on a track header and click or drag across the bars to paint clips.' }),
+        h('p', { html: 'Drag the ruler to set a loop, use <kbd>Add section</kbd> to name parts of the song, and switch the transport to <kbd>Song</kbd> to hear it.' })));
+    }
+    el.append(sg);
     UI.song = { scroller, body, ph: body.querySelector('#songPh'), last: -1 };
     bindSong(ruler, auto, body);
     for (const [lane, tr] of lanes) buildClips(lane, tr);
@@ -168,6 +185,43 @@
       redrawAuto(auto);
     });
   }
+  /* sections: add over a range (trimming anything it overlaps) and rename in place */
+  const SEC_NAMES = ['Intro', 'Groove', 'Build', 'Drop', 'Break', 'Build 2', 'Drop 2', 'Outro'];
+  function addSection(arr, start, bars) {
+    start = Math.max(0, Math.min(arr.len - 1, start));
+    bars = Math.max(1, Math.min(arr.len - start, bars || 8));
+    const end = start + bars, out = [];
+    for (const x of arr.sections) {
+      const x1 = x.start + x.bars;
+      if (x1 <= start || x.start >= end) { out.push(x); continue; }
+      if (x.start < start) out.push(Object.assign({}, x, { bars: start - x.start }));
+      if (x1 > end) out.push(Object.assign({}, x, { start: end, bars: x1 - end }));
+    }
+    const used = new Set(out.map((x) => x.name));
+    const name = SEC_NAMES.find((n) => !used.has(n)) || 'Section ' + (out.length + 1);
+    out.push({ name, start, bars });
+    arr.sections = out.sort((p, q) => p.start - q.start);
+  }
+  function renameSection(btn, sec) {
+    const app = A();
+    const inp = h('input', { class: 'sg-sec-in', value: sec.name, maxlength: 24, spellcheck: 'false', 'aria-label': 'Section name' });
+    btn.textContent = '';
+    btn.append(inp);
+    inp.focus(); inp.select();
+    let done = false;
+    const commit = (keep) => {
+      if (done) return;
+      done = true;
+      const v = inp.value.trim();
+      if (keep && v && v !== sec.name) app.edit(() => (sec.name = v), 'song');
+      else UI.renderSong();
+    };
+    inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') commit(true); else if (e.key === 'Escape') commit(false); });
+    inp.addEventListener('blur', () => commit(true));
+    inp.addEventListener('click', (e) => e.stopPropagation());
+    inp.addEventListener('pointerdown', (e) => e.stopPropagation());
+  }
+
   /* clip overlays: one block per run of the same pattern, with a miniature of its content */
   function buildClips(lane, tr) {
     const P = A().proj, a = P.arr.tracks[tr];
