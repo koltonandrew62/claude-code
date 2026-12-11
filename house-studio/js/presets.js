@@ -12,7 +12,7 @@
   HS.TRACKS = ['drums'].concat(HS.SYNTHS);
   HS.TRACK_NAMES = Object.assign({ drums: 'Drums' }, HS.SYNTH_NAMES);
   HS.CHANNELS = HS.DRUMS.concat(HS.SYNTHS, ['fx']);
-  HS.COLORS = { drums: '#ff6a4d', bass: '#c6e85c', keys: '#5ec8ff', pad: '#a68cff', lead: '#ff7ab8', vox: '#ffcf5c', fx: '#62e6c4' };
+  HS.COLORS = { drums: '#c8664b', bass: '#9fbf4a', keys: '#4aa3c8', pad: '#8a78c8', lead: '#c86a98', vox: '#d0a948', fx: '#4fb59c' };
   HS.chColor = (id) => (HS.DRUMS.includes(id) ? HS.COLORS.drums : HS.COLORS[id]);
   HS.chName = (id) => (id === 'fx' ? 'FX' : HS.DRUM_NAMES[id] || HS.SYNTH_NAMES[id] || id);
   HS.FX_NAMES = { R: 'Riser', I: 'Impact', D: 'Downlifter' };

@@ -367,7 +367,7 @@
       roundRect(g, x + 1, y + 1, w, RH - 2, 3);
       g.fill();
       g.globalAlpha = 1;
-      if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; roundRect(g, x + 1.5, y + 1.5, w - 1, RH - 3, 3); g.stroke(); }
+      if (sel) { g.strokeStyle = '#f0a030'; g.lineWidth = 1.5; roundRect(g, x + 1.5, y + 1.5, w - 1, RH - 3, 3); g.stroke(); }
       if (n.sl) { g.fillStyle = '#111'; g.beginPath(); g.moveTo(x + 1, y + 1); g.lineTo(x + 7, y + RH / 2); g.lineTo(x + 1, y + RH - 1); g.fill(); }
       if (w > 30) { g.fillStyle = 'rgba(10,10,12,.82)'; g.fillText(HS.noteName(n.p), x + (n.sl ? 9 : 5), y + RH / 2 + 0.5); }
       g.fillStyle = 'rgba(0,0,0,.35)';
@@ -395,7 +395,7 @@
     for (const n of notePat().n) {
       const x = n.s * cw - sx + 3, hh = (n.v / 127) * (H - 8);
       if (x < -6 || x > W) continue;
-      g.fillStyle = app.sel.has(n) ? '#fff' : col;
+      g.fillStyle = app.sel.has(n) ? '#f0a030' : col;
       g.fillRect(x, H - hh, 2, hh);
       g.fillRect(x - 2, H - hh - 1, 6, 3);
     }

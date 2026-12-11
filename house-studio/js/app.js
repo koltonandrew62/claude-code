@@ -690,7 +690,7 @@
   }
 
   /* ---------- dialogs ---------- */
-  const TPL_C = { festival: '#ff5a36', melodic: '#a68cff', dance: '#ff7ab8', bigroom: '#5ec8ff', deep: '#62e6c4', tech: '#c6e85c', chicago: '#ffcf5c', acid: '#d6ff3a', garage: '#ff9a5c', empty: '#636a75' };
+  const TPL_C = { festival: '#c8664b', melodic: '#8a78c8', dance: '#c86a98', bigroom: '#4aa3c8', deep: '#4fb59c', tech: '#9fbf4a', chicago: '#d0a948', acid: '#b8c240', garage: '#c8864b', empty: '#5c6068' };
   function newDialog() {
     const grid = h('div', { class: 'tpl-grid' });
     let close;
