@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Warehouse — House Music Studio</title>
+<meta name="claude:search" content="Warehouse house music studio: browser DAW with drum machine, synths, vocal chop sampler, piano roll, song arranger, mixing console, WAV/MIDI export and eight AI crew agents for festival tech house, melodic vocal house, dance-pop and big room">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/studio.css">
+</head>
+<body>
+<div id="app" class="app">
+  <header class="top" id="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9l9-5 9 5v11" class="lg-roof"/><path d="M7.5 20v-4M10.5 20v-7M13.5 20v-5M16.5 20v-3" class="lg-bars"/></svg>
+      <div class="brand-t"><b>Warehouse</b><span>v1.0</span></div>
+    </div>
+
+    <div class="transport" role="group" aria-label="Transport">
+      <button id="bHome" class="tp" aria-label="Back to start" data-hint="Back to the start"></button>
+      <button id="bPlay" class="tp play" aria-label="Play" data-hint="Play / stop (Space)"></button>
+      <button id="bStop" class="tp" aria-label="Stop" data-hint="Stop and reset"></button>
+      <button id="bRec" class="tp rec" aria-label="Record" aria-pressed="false" data-hint="Record notes you play on the keyboard or a MIDI controller (R)"></button>
+      <div id="modeSw" class="modesw"></div>
+      <button id="bLoop" class="tp tog" aria-label="Loop" aria-pressed="false" data-hint="Loop the marked song range"></button>
+      <button id="bMetro" class="tp tog" aria-label="Metronome" aria-pressed="false" data-hint="Metronome click"></button>
+    </div>
+
+    <div class="lcd" id="lcd">
+      <div class="lcd-pos"><span id="pos">1.1.1</span><small>Bars</small></div>
+      <div class="lcd-time"><span id="clock">0:00.000</span><small>Time</small></div>
+      <label class="lcd-f" data-hint="Tempo. Drag up/down or type"><input id="bpm" type="number" min="60" max="200" step="1" inputmode="numeric" aria-label="Tempo in BPM"><small>BPM</small></label>
+      <button id="bTap" class="lcd-tap" data-hint="Tap tempo: click on each beat">Tap</button>
+      <div class="lcd-f lcd-sig" data-hint="Time signature"><span>4 / 4</span><small>Sig</small></div>
+      <label class="lcd-f" data-hint="Swing on the off-beat 16ths"><input id="swing" type="number" min="50" max="75" step="1" inputmode="numeric" aria-label="Swing percent"><small>Swing %</small></label>
+      <div class="lcd-f lcd-key" data-hint="Project key and scale"><span class="lcd-sel"><select id="key" aria-label="Key"></select><select id="scale" aria-label="Scale"></select></span><small>Key</small></div>
+    </div>
+
+    <div class="top-meter" aria-hidden="true">
+      <canvas id="topSpec" class="spec"></canvas>
+      <div class="mtr" id="topMeter"><i class="l"></i><i class="r"></i></div>
+      <span id="lufs" class="lufs">−∞</span>
+      <div class="cpu" id="cpu" data-hint="Audio engine load (scheduler and UI)"><i></i><span>CPU 0%</span></div>
+    </div>
+
+    <div class="top-r">
+      <button id="bUndo" class="ib" aria-label="Undo" data-hint="Undo (Ctrl+Z)"></button>
+      <button id="bRedo" class="ib" aria-label="Redo" data-hint="Redo (Ctrl+Shift+Z)"></button>
+      <span class="top-div"></span>
+      <button id="bNew" class="tb" data-hint="Start from a genre template">New</button>
+      <button id="bOpen" class="tb" data-hint="Open a .warehouse.json project">Open</button>
+      <button id="bSave" class="tb" data-hint="Save the project as a file">Save</button>
+      <button id="bExport" class="tb pri" data-hint="Bounce to WAV, export stems or MIDI">Export</button>
+      <button id="bCrew" class="tb crew-btn" data-hint="Eight Claude Opus 5.5 agents that can write, arrange, design and mix"><span class="crew-dot"></span>AI Crew</button>
+      <button id="bHelp" class="ib" aria-label="Help and shortcuts"></button>
+      <claude-share></claude-share>
+    </div>
+  </header>
+
+  <div class="body">
+    <aside class="left" id="left">
+      <div class="left-tabs" role="tablist" aria-label="Left panel">
+        <button role="tab" data-left="tracks">Tracks</button>
+        <button role="tab" data-left="browser">Browser</button>
+      </div>
+      <div class="rack" id="rack" aria-label="Tracks"></div>
+      <div class="browser" id="browser" hidden></div>
+    </aside>
+
+    <main class="center">
+      <nav class="views" role="tablist" aria-label="Views">
+        <button role="tab" data-view="pattern">Pattern</button>
+        <button role="tab" data-view="song">Song</button>
+        <button role="tab" data-view="mixer">Mixer</button>
+        <span class="views-sp"></span>
+        <input id="projName" class="proj-name" aria-label="Project name" spellcheck="false">
+        <span id="tplTag" class="tpl-tag"></span>
+      </nav>
+      <section id="vPattern" class="view">
+        <div id="edbar" class="ed-bar"></div>
+        <div id="edbody" class="ed-body"></div>
+      </section>
+      <section id="vSong" class="view" hidden></section>
+      <section id="vMixer" class="view" hidden></section>
+    </main>
+
+    <aside class="side" id="side">
+      <div class="side-tabs" role="tablist" aria-label="Side panel">
+        <button role="tab" data-side="device">Instrument</button>
+        <button role="tab" data-side="crew"><span class="crew-dot"></span>AI Crew</button>
+      </div>
+      <div id="device" class="device"></div>
+      <div id="crew" class="crew" hidden></div>
+    </aside>
+  </div>
+
+  <footer class="status">
+    <span id="stMsg" class="st-msg">Ready</span>
+    <span class="st-sp"></span>
+    <span id="stCpu" class="st-chip"></span>
+    <span id="stMidi" class="st-chip"></span>
+    <span id="stAudio" class="st-chip"></span>
+    <span class="st-keys"><kbd>Space</kbd> play <kbd>A</kbd>–<kbd>K</kbd> play notes <kbd>Z</kbd>/<kbd>X</kbd> octave <kbd>1</kbd>–<kbd>8</kbd> pattern</span>
+  </footer>
+</div>
+
+<div id="modal" class="modal" hidden></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="hint" class="hint" hidden></div>
+<input type="file" id="fileIn" accept=".json,.warehouse,application/json" hidden>
+<input type="file" id="audioIn" accept="audio/*" hidden>
+
+<script src="js/presets.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/transport.js"></script>
+<script src="js/widgets.js"></script>
+<script src="js/ui-pattern.js"></script>
+<script src="js/ui-panels.js"></script>
+<script src="js/ui-song.js"></script>
+<script src="js/browser.js"></script>
+<script src="js/agents.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
