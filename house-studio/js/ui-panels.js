@@ -306,7 +306,7 @@
       h('button', { class: 'tb', text: 'Load file…', 'data-hint': 'Load a WAV, MP3 or other audio file as the vocal (trimmed to 8 s)', onclick: () => fileIn.click() }), recB,
       S0.sample ? h('button', { class: 'tb', text: 'Clear', 'data-hint': 'Unload the sample; the vocal track goes silent', onclick: () => app.edit(() => (S0.sample = null), 'device') }) : null));
     const srcName = { lib: 'Library', gen: 'Synth vox', mic: 'Mic', file: 'File' };
-    el.append(h('div', { class: 'vx-name', text: S0.sample ? (srcName[sm.src] || 'Sample') + ' · ' + (sm.name || 'vocal').replace(/ \(gen\)$/, '') : 'No sample loaded' }));
+    el.append(h('div', { class: 'vx-name' + (S0.sample ? '' : ' empty'), text: S0.sample ? (srcName[sm.src] || 'Sample') + ' · ' + (sm.name || 'vocal').replace(/ \(gen\)$/, '') : 'Empty sampler' }));
     const cv = h('canvas', { class: 'vx-wave', 'aria-label': 'Vocal sample waveform' });
     el.append(h('div', { class: 'dv-vis vx' }, cv, h('button', { class: 'dv-play', 'aria-label': 'Play the vocal', html: HS.icon.audition, onclick: () => app.preview('vox', p.root, 110, p.mode === 'pitch' ? 1.6 : 0.5) })));
     const redraw = () => UI.drawVox && UI.drawVox();

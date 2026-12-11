@@ -20,8 +20,8 @@
   /* text */
   --ink: #d7d9dd;
   --ink-hi: #eceef0;
-  --dim: #8d9199;
-  --faint: #5c6068;
+  --dim: #9a9ea6;
+  --faint: #80848c;       /* 4.6:1 on bg1: still AA for small secondary text */
   /* signal colours */
   --amber: #f0a030;
   --amber-ink: #1b1305;
@@ -906,12 +906,23 @@ claude-share { display: inline-flex; align-items: center; }
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  justify-content: flex-end;
+  gap: 4px;
   padding: 4px 8px;
   min-height: 31px;
   flex: none;
   background: var(--bg1);
   border-bottom: 1px solid var(--line0);
+  box-shadow: var(--hl);
+  container-type: inline-size;
+}
+.ed-bar > .ed-title { margin-right: auto; }
+.ed-bar > .tb { padding-left: 7px; padding-right: 7px; }
+.ed-bar > .tb.ic { padding: 0; }
+.ed-bar > .tb-sp { flex: 0 0 2px; }
+.ed-bar .seg button { padding: 0 7px; }
+@container (max-width: 1000px) {
+  .ed-bar:not(.song-bar) .tb-f > span:first-child { display: none; }
 }
 .ed-title { display: flex; align-items: center; gap: 7px; margin-right: 6px; }
 .ed-title b {
@@ -943,12 +954,34 @@ claude-share { display: inline-flex; align-items: center; }
   flex-direction: column;
   background: var(--bg0);
 }
+/* empty pattern / no sample: one calm line above the editor */
+.ed-empty {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 28px;
+  margin: 8px 10px 0;
+  padding: 6px 12px 6px 11px;
+  border-radius: var(--r);
+  background: var(--bg1);
+  border: 1px solid var(--line-soft);
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--c, var(--amber)) 70%, #000);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--faint);
+}
+.ed-empty b { flex: none; font-weight: 600; color: var(--dim); }
+.ed-empty span { min-width: 0; }
 
 /* ==========================================================================
    8. Drum step sequencer
    ========================================================================== */
-.dg-wrap { padding: 8px 10px 14px; overflow: auto; flex: 1; }
-.dg { min-width: calc(124px + var(--n) * 19px); }
+.dg-wrap { padding: 8px 10px 14px; overflow: auto; flex: 1; min-height: 0; container-type: size; }
+.dg {
+  --row: clamp(28px, calc((100cqh - 58px) / 8 - 2px), 46px);
+  min-width: calc(124px + var(--n) * 19px);
+}
 .dg-row {
   display: grid;
   grid-template-columns: 116px minmax(0, 1fr);
@@ -961,7 +994,7 @@ claude-share { display: inline-flex; align-items: center; }
   display: flex;
   align-items: center;
   gap: 2px;
-  height: 28px;
+  height: var(--row, 28px);
   padding: 0 4px 0 7px;
   border-radius: var(--r);
   background: var(--bg1);
@@ -992,14 +1025,14 @@ claude-share { display: inline-flex; align-items: center; }
 }
 .dg-ruler span {
   font: 500 9px/16px var(--mono);
-  color: #3d4046;
+  color: #4a4d54;
   text-align: center;
 }
 .dg-ruler span.beat { color: var(--dim); }
 .dg-ruler span.barst { color: var(--amber); }
 .c {
   position: relative;
-  height: 28px;
+  height: var(--row, 28px);
   border-radius: var(--r);
   background: #2d2f34;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 0 0 1px rgba(0, 0, 0, .35);
@@ -2172,6 +2205,27 @@ claude-share { display: inline-flex; align-items: center; }
 .form label.chk { flex-direction: row; align-items: center; gap: 7px; }
 .form label.chk input { accent-color: var(--amber); height: auto; box-shadow: none; }
 .note { font-size: 10.5px; color: var(--faint); line-height: 1.5; }
+
+/* new project */
+.np-form { display: flex; flex-direction: column; gap: 12px; }
+.np-row label { display: flex; flex-direction: column; gap: 4px; }
+.np-row label > span { font-size: 10.5px; font-weight: 500; color: var(--dim); }
+.np-row input, .np-row select { width: 100%; height: 26px; padding: 0 8px; font-size: 11.5px; }
+.np-row select { padding-right: 22px; }
+.np-row input[type=number] { font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.np-form > .np-row input { height: 28px; font-size: 12.5px; font-weight: 600; color: var(--ink-hi); }
+.np-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; }
+.np-form .note { margin: 0; color: var(--faint); }
+.np-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 0 -12px;
+  padding: 10px 12px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.np-actions .tb { height: 26px; padding: 0 14px; }
+.np-actions .tb.pri { min-width: 112px; }
 .note a { color: var(--amber); }
 .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .row.end, .dlg .row:last-child { justify-content: flex-end; }
@@ -2280,30 +2334,38 @@ claude-share { display: inline-flex; align-items: center; }
 /* ==========================================================================
    19. Responsive
    ========================================================================== */
-@media (max-width: 1560px) {
+/* the top bar sheds its least important readouts first so Help never falls off the edge */
+@media (max-width: 1700px) {
   .spec { display: none; }
 }
-@media (max-width: 1440px) {
+@media (max-width: 1560px) {
   .brand-t span { display: none; }
   .lcd-sig { display: none; }
   .lcd-tap + .lcd-f { border-left: 0; }
 }
-@media (max-width: 1360px) {
+@media (max-width: 1480px) {
   .cpu { display: none; }
-  .lufs { min-width: 0; }
+}
+@media (max-width: 1400px) {
+  .brand-t { display: none; }
+}
+@media (max-width: 1340px) {
+  .lufs { display: none; }
 }
 @media (max-width: 1280px) {
   .body { grid-template-columns: 210px minmax(0, 1fr) 316px; }
-  .lufs { display: none; }
   .proj-name { width: 160px; }
-  .brand-t { display: none; }
+}
+@media (max-width: 1240px) {
+  .top-meter { display: none; }
+}
+@media (max-width: 1180px) {
+  .lcd-time { display: none; }
 }
 @media (max-width: 1100px) {
   .body { grid-template-columns: 190px minmax(0, 1fr) 290px; }
   .top { overflow-x: auto; overflow-y: hidden; }
-  .top-meter { display: none; }
   .st-keys { display: none; }
-  .lcd-time { display: none; }
   .trk-n small { display: none; }
 }
 @media (max-width: 900px) {
@@ -2341,3 +2403,6 @@ claude-share { display: inline-flex; align-items: center; }
     transition-duration: .001ms !important;
   }
 }
+
+/* vocal sampler: dim the name line while no sample is loaded */
+.vx-name.empty { color: var(--faint, #80848c); }
