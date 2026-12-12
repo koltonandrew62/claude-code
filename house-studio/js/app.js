@@ -448,7 +448,7 @@
       if (i < 0) return;
       e.preventDefault();
       if (held.has('k' + k)) return;
-      if (tr === 'drums') { const di = 'asdfghjk'.indexOf(k); if (di >= 0) noteOn('k' + k, HS.DRUMS[di], e.shiftKey ? 124 : 100); return; }
+      if (tr === 'drums') { const di = 'asdfghjkl;'.indexOf(k); if (di >= 0) noteOn('k' + k, HS.DRUMS[di], e.shiftKey ? 124 : 100); return; }
       noteOn('k' + k, 12 * (app.st.oct[tr] + 1) + i, e.shiftKey ? 124 : 100);
     });
     document.addEventListener('keyup', (e) => {
@@ -469,7 +469,7 @@
           names.push(inp.name);
           inp.onmidimessage = (m) => {
             const [s, d1, d2] = m.data, cmd = s & 0xf0;
-            if (cmd === 0x90 && d2 > 0) noteOn('m' + d1, app.st.track === 'drums' ? HS.DRUMS[(d1 - 36 + 80) % 8] : d1, d2);
+            if (cmd === 0x90 && d2 > 0) noteOn('m' + d1, app.st.track === 'drums' ? HS.DRUMS[(d1 - 36 + 120) % HS.DRUMS.length] : d1, d2);
             else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) noteOff('m' + d1);
           };
         });
@@ -749,7 +749,7 @@
   }
   function helpDialog() {
     const rows = [
-      ['Space', 'Play / stop'], ['A W S E D F T G Y H U J K', 'Play notes on the selected track (drums: A S D F G H J K)'],
+      ['Space', 'Play / stop'], ['A W S E D F T G Y H U J K', 'Play notes on the selected track (drums: A S D F G H J K L ;)'],
       ['Shift + key', 'Accent (louder) note'], ['Z / X', 'Keyboard octave down / up'], ['1 – 8', 'Select pattern A–H on the selected track'],
       ['R', 'Arm recording, then play along while the pattern runs'], ['Ctrl+Z / Ctrl+Shift+Z', 'Undo / redo'], ['Ctrl+S', 'Save project file'],
       ['Piano roll: drag', 'Draw a note; drag a note to move it, its right edge to resize'], ['Piano roll: Shift-drag', 'Select several notes'],
@@ -759,7 +759,7 @@
     const grid = h('dl', { class: 'help-grid' });
     rows.forEach(([k, v]) => grid.append(h('dt', {}, ...k.split(' / ').flatMap((p, i) => (i ? [' / ', h('kbd', { text: p })] : [h('kbd', { text: p })]))), h('dd', { text: v })));
     HS.dialog('Warehouse — quick guide', h('div', {},
-      h('p', { class: 'note', text: 'Build loops in the Pattern view (8 patterns per track), arrange them in Song, balance in Mixer, then Export a WAV. The AI Crew panel has eight Claude agents: five studio agents that write and arrange, and three tech agents for the sound board, sound design and mastering. Every AI change is one Undo step.' }),
+      h('p', { class: 'note', text: 'Build loops in the Pattern view (8 patterns per track; start a drum pattern from scratch or from Browser → Beats), arrange them in Song, balance in Mixer, then Export a WAV. The AI Crew panel has eight Claude agents: five studio agents that write and arrange, and three tech agents for the sound board, sound design and mastering. Every AI change is one Undo step.' }),
       grid), { wide: true });
   }
 

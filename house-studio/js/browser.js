@@ -1,16 +1,25 @@
-/* Warehouse — sound browser: synth sounds, vocal library and playback modes, drum kits */
+/* Warehouse — browser: house beats and fills, drum kits, synth sounds, vocal library and playback modes */
 (function () {
   'use strict';
   const HS = window.HS, h = HS.h, $ = HS.$;
   const A = () => HS.app;
 
-  const CATS = [['all', 'All'], ['syn', 'Synths'], ['vox', 'Vocals'], ['kit', 'Kits']];
+  const CATS = [['all', 'All'], ['beat', 'Beats'], ['kit', 'Kits'], ['syn', 'Synths'], ['vox', 'Vocals']];
   const W = { sawtooth: 'SAW', square: 'SQR', sine: 'SIN', triangle: 'TRI', pulse: 'PLS', fm: 'FM', organ: 'ORG', supersaw: 'SSW', noise: 'NSE' };
-  const st = { cat: 'all', q: '' };
+  const st = { cat: 'all', q: '', beat: null };
 
   /* every loadable thing as a flat list of entries */
   function entries() {
-    const P = A().proj, out = [];
+    const P = A().proj, out = [], live = liveBeat();
+    for (const g of HS.GROOVES || []) {
+      const bars = g.len / 16;
+      out.push({ cat: 'beat', pre: 'Beats', grp: g.grp, tr: 'drums', name: g.name, tag: (g.grp === 'Fills & builds' ? '' : g.bpm + ' · ') + bars + (bars > 1 ? ' BARS' : ' BAR'), c: HS.COLORS.drums,
+        on: live === g.id, hint: g.d + (g.grp === 'Fills & builds' ? ' ' : ' ' + g.bpm + ' BPM, ' + g.swing + '% swing. ') + 'Loads into an empty drum pattern and plays.', load: () => loadBeat(g) });
+    }
+    for (const key of Object.keys(HS.KITS)) {
+      out.push({ cat: 'kit', grp: 'Drum kits', tr: 'drums', name: HS.KITS[key].name, tag: HS.DRUMS.length + ' PCS', c: HS.COLORS.drums,
+        on: P.kitName === key, hint: 'Load all ten drum voices', load: () => loadKit(key) });
+    }
     for (const tr of ['bass', 'keys', 'pad', 'lead']) {
       const list = (HS.PRESETS && HS.PRESETS[tr]) || {};
       for (const n of Object.keys(list)) {
@@ -45,10 +54,6 @@
           on: P.synths.vox && P.synths.vox.preset === n, hint: 'How the vocal sampler plays the sample: pitched, sliced or cycled', load: () => loadVoxPreset(n) });
       }
     }
-    for (const key of Object.keys(HS.KITS)) {
-      out.push({ cat: 'kit', grp: 'Drum kits', tr: 'drums', name: HS.KITS[key].name, tag: '8 PCS', c: HS.COLORS.drums,
-        on: P.kitName === key, hint: 'Load all eight drum voices', load: () => loadKit(key) });
-    }
     return out;
   }
 
@@ -81,6 +86,35 @@
     app.edit(() => { S.sample = HS.libSample ? HS.libSample(id) : { src: 'lib', id, name: v.name }; if (!S.preset) { S.preset = 'Pitched chop'; S.p = HS.voxPresetParams('Pitched chop'); } }, 'device');
     focusTrack('vox');
     setTimeout(() => app.preview('vox', 12 * ((app.st.oct.vox || 4) + 1), 100, 1.2), 160);
+  }
+  /* the beat the browser loaded last, if it is still on screen and unedited */
+  function liveBeat() {
+    const P = A().proj, b = st.beat;
+    if (!b || P.sel.slot.drums !== b.slot) return '';
+    return JSON.stringify(P.drums.pats[b.slot]) === b.json ? b.id : '';
+  }
+  /* a beat goes into the current drum pattern if it is empty (or holds the beat loaded just before),
+     otherwise into the first empty pattern; with all eight full it replaces the current one (undoable) */
+  function loadBeat(g) {
+    const app = A(), P = app.proj, cur = P.sel.slot.drums;
+    let slot = cur, replaced = false;
+    if (!liveBeat() && HS.patHas(P, 'drums', cur)) {
+      const free = [0, 1, 2, 3, 4, 5, 6, 7].find((i) => !HS.patHas(P, 'drums', i));
+      if (free != null) slot = free; else replaced = true;
+    }
+    const stopped = !app.playing();
+    app.edit(() => {
+      P.drums.pats[slot] = HS.grooveToPattern(g);
+      P.sel.slot.drums = slot;
+      if (stopped) P.mode = 'pattern';
+    }, stopped ? 'all' : 'pattern');
+    st.beat = { id: g.id, slot, json: JSON.stringify(P.drums.pats[slot]) };
+    if (app.st.track !== 'drums') app.selectTrack('drums');
+    else if (app.st.view !== 'pattern') app.showView('pattern');
+    if (stopped) app.play();
+    const msg = '“' + g.name + '” in drum pattern ' + HS.SLOTS[slot] + (replaced ? ' (replaced it; Ctrl+Z undoes)' : '');
+    const sw = g.grp !== 'Fills & builds' && Math.abs(P.swing - g.swing) >= 4 ? { label: 'Use ' + g.swing + '% swing', fn: () => A().edit(() => (A().proj.swing = g.swing), 'top') } : null;
+    HS.toast(msg, '', sw);
   }
   function loadKit(key) {
     const app = A(), P = app.proj;
@@ -117,7 +151,7 @@
       for (const e of entries()) {
         if (st.cat !== 'all' && e.cat !== st.cat) continue;
         if (q && !(e.name + ' ' + e.grp + ' ' + e.tag).toLowerCase().includes(q)) continue;
-        if (e.grp !== grp) { grp = e.grp; box.append(h('div', { class: 'br-grp', text: grp })); }
+        if (e.grp !== grp) { grp = e.grp; box.append(h('div', { class: 'br-grp', text: st.cat === 'all' && e.pre ? e.pre + ' · ' + grp : grp })); }
         const it = h('button', { class: 'br-item' + (e.on ? ' on' : ''), role: 'option', 'aria-selected': e.on ? 'true' : 'false', style: '--c:' + e.c, 'data-hint': e.hint },
           h('i', { class: 'br-ic' }), h('span', { class: 'br-n', text: e.name }), h('span', { class: 'br-tag', text: e.tag }));
         it.addEventListener('click', (ev) => {
@@ -143,5 +177,7 @@
     if (keep) { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }
   }
 
-  HS.browser = { render, entries };
+  /* open the browser on one category (e.g. from the drum editor's Beats button) */
+  function show(cat) { st.cat = cat; st.q = ''; A().showLeft('browser'); render(); }
+  HS.browser = { render, entries, show };
 })();

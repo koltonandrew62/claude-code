@@ -474,6 +474,43 @@
       }
     }
 
+    /* ride: looped metallic partials for the shimmer, a bell ping on top and a noisy wash */
+    ride(t, v, k, out) {
+      const c = this.ctx, tn = Math.pow(2, k.tune / 12), dec = 0.35 + k.dec * 1.5;
+      const src = c.createBufferSource();
+      src.buffer = this.metalBuf(Math.round(330 * tn * (1 + k.tone * 0.25)));
+      src.loop = true;
+      src.start(t);
+      src.stop(t + dec + 0.06);
+      this.track(src);
+      const bp = this.bq('bandpass', 4200 + k.tone * 3600, 0.8), hp = this.bq('highpass', 2600, 0.7), g = c.createGain();
+      this.env(g, t, v * 1.6, 0.001, dec);
+      src.connect(bp).connect(hp).connect(g).connect(out);
+      const b = this.osc('sine', 2950 * tn * (0.9 + k.tone * 0.2), t, 0.25 + k.dec * 0.45), bg = c.createGain();
+      this.env(bg, t, v * 0.2, 0.0008, 0.2 + k.dec * 0.4);
+      b.connect(bg).connect(out);
+      const n = this.noiseSrc(t, dec * 0.6 + 0.05), nh = this.bq('highpass', 7600, 0.7), ng = c.createGain();
+      this.env(ng, t, v * (0.1 + k.snap * 0.5), 0.002, dec * 0.55);
+      n.connect(nh).connect(ng).connect(out);
+    }
+    /* tom: pitched body that drops into its note, plus a stick attack */
+    tom(t, v, k, out) {
+      const c = this.ctx, f = 105 * Math.pow(2, k.tune / 12) * (0.8 + k.tone * 0.5), dec = 0.14 + k.dec * 0.55;
+      const o = this.osc('sine', f * 1.7, t, dec + 0.06);
+      o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+      const g = c.createGain();
+      this.env(g, t, v, 0.001, dec);
+      o.connect(g).connect(out);
+      const o2 = this.osc('triangle', f * 2.75, t, 0.09), g2 = c.createGain();
+      this.env(g2, t, v * 0.16 * (0.4 + k.tone), 0.001, 0.05);
+      o2.connect(g2).connect(out);
+      if (k.snap > 0.05) {
+        const n = this.noiseSrc(t, 0.05), nb = this.bq('bandpass', 1600 + k.tone * 1400, 0.9), ng = c.createGain();
+        this.env(ng, t, v * k.snap * 0.7, 0.0005, 0.03);
+        n.connect(nb).connect(ng).connect(out);
+      }
+    }
+
     note(tr, pitch, t, te, vel, slide) {
       const s = this.inst[tr];
       s.start(pitch, t, vel, slide).release(te);

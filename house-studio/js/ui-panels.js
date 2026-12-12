@@ -193,7 +193,7 @@
   }
 
   /* ---------- drums ---------- */
-  const DL = { kick: ['Punch', 'Click'], clap: ['Tone', 'Spread'], snare: ['Tone', 'Snap'], chh: ['Tone', 'Noise'], ohh: ['Tone', 'Noise'], shk: ['Tone', 'Attack'], rim: ['Tone', 'Click'], perc: ['Tone', 'Slap'] };
+  const DL = { kick: ['Punch', 'Click'], clap: ['Tone', 'Spread'], snare: ['Tone', 'Snap'], chh: ['Tone', 'Noise'], ohh: ['Tone', 'Noise'], shk: ['Tone', 'Attack'], rim: ['Tone', 'Click'], perc: ['Tone', 'Slap'], ride: ['Tone', 'Wash'], tom: ['Tone', 'Stick'] };
   function drumDevice(el) {
     const app = A(), P = app.proj, st = app.st, id = st.voice, k = P.kit[id];
     const kitSel = HS.select([['', 'Custom kit']].concat(Object.keys(HS.KITS).map((key) => [key, HS.KITS[key].name])), HS.KITS[P.kitName] ? P.kitName : '', (v) => {

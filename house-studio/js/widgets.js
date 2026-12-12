@@ -199,12 +199,15 @@
   };
 
   /* ---------- toasts & dialogs ---------- */
-  HS.toast = function (msg, kind) {
+  /* act: optional { label, fn } shown as a button; such toasts stay up longer */
+  HS.toast = function (msg, kind, act) {
     const box = $('#toasts');
-    const t = h('div', { class: 'toast' + (kind ? ' ' + kind : ''), role: 'status', text: msg });
+    const t = h('div', { class: 'toast' + (kind ? ' ' + kind : '') + (act ? ' act' : ''), role: 'status' }, h('span', { text: msg }));
+    if (act) t.append(h('button', { class: 'toast-btn', text: act.label, onclick: () => { act.fn(); t.remove(); } }));
     box.append(t);
-    setTimeout(() => t.classList.add('out'), 2600);
-    setTimeout(() => t.remove(), 3000);
+    const life = act ? 6000 : 2600;
+    setTimeout(() => t.classList.add('out'), life);
+    setTimeout(() => t.remove(), life + 400);
   };
   HS.dialog = function (title, body, opts) {
     const root = $('#modal');

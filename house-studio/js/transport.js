@@ -241,7 +241,7 @@
 
   /* Standard MIDI file, one track per instrument, swing baked into timing */
   HS.encodeMIDI = function (P, mode, fromBar, bars) {
-    const PPQ = 96, TPS = 24, GM = { kick: 36, clap: 39, snare: 38, chh: 42, ohh: 46, shk: 70, rim: 37, perc: 63 };
+    const PPQ = 96, TPS = 24, GM = { kick: 36, clap: 39, snare: 38, chh: 42, ohh: 46, shk: 70, rim: 37, perc: 63, ride: 51, tom: 47 };
     const tracks = {};
     HS.TRACKS.forEach((t) => (tracks[t] = []));
     const swingT = (g) => ((g & 1) ? Math.round((P.swing / 100 - 0.5) * 2 * TPS) : 0);

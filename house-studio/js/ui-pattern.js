@@ -74,7 +74,7 @@
     if (cur) cur.remove();
     if (has) return;
     const msg = tr === 'drums'
-      ? ['Pattern ' + SL[slot] + ' is empty.', 'Click steps to place hits, drag up or down on a hit for velocity, right-click to erase. Play the A–K keys to audition voices.']
+      ? ['Pattern ' + SL[slot] + ' is empty.', 'Click steps to place hits, drag up or down on a hit for velocity, right-click to erase. Play the A–; keys to audition voices, or load a beat from Browser → Beats.']
       : tr === 'vox' && !app.proj.synths.vox.sample
         ? ['No vocal loaded yet.', 'Pick a voice in Browser → Vocals or in the Vocal sampler panel, then click in the grid to draw notes.']
         : ['Pattern ' + SL[slot] + ' is empty.', 'Click in the grid to draw notes, drag a note’s end to change its length, right-click to delete. Or play the QWERTY keys with Record armed.'];
@@ -104,6 +104,7 @@
       lenSeg(len, (v) => ed(() => setDrumLen(pat, v))),
       HS.seg([['step', 'Steps', 'Click to add or remove hits, Shift-click for an accent'], ['vel', 'Velocity', 'Drag inside a step to set how hard it hits'], ['prob', 'Chance', 'Drag inside a step to set how often it plays'], ['rat', 'Ratchet', 'Click a step to repeat it 1 to 4 times']], st.dmode, (v) => { st.dmode = v; app.saveUi(); UI.renderEditor(); }),
       h('div', { class: 'tb-sp' }),
+      tbtn('Beats', 'Browse ' + (HS.GROOVES ? HS.GROOVES.length : '') + ' house beats and fills to start from', () => HS.browser && HS.browser.show('beat')),
       tbtn('Copy', 'Copy this drum pattern', () => { app.clip = { kind: 'drum', data: HS.clone(pat) }; HS.toast('Pattern ' + SL[slot] + ' copied'); }),
       tbtn('Paste', 'Paste the copied drum pattern here', () => { if (!app.clip || app.clip.kind !== 'drum') return HS.toast('Copy a drum pattern first'); ed(() => (P.drums.pats[slot] = HS.clone(app.clip.data))); }),
       tbtn(h('span', { html: HS.icon.left }), 'Shift all steps one step earlier', () => ed(() => rotate(pat, -1)), 'ic'),
@@ -162,7 +163,7 @@
     }
   }
   function humanize(pat) {
-    for (const id of ['chh', 'ohh', 'shk', 'perc', 'rim']) {
+    for (const id of ['chh', 'ohh', 'ride', 'shk', 'perc', 'rim', 'tom']) {
       const a = pat.d[id].v;
       for (let i = 0; i < pat.len; i++) if (a[i]) a[i] = Math.max(20, Math.min(127, a[i] + Math.round((Math.random() - 0.5) * 26)));
     }

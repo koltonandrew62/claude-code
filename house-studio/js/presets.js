@@ -4,9 +4,9 @@
   const HS = (window.HS = window.HS || {});
 
   /* ---------- tracks & channels ---------- */
-  HS.DRUMS = ['kick', 'clap', 'snare', 'chh', 'ohh', 'shk', 'rim', 'perc'];
-  HS.DRUM_NAMES = { kick: 'Kick', clap: 'Clap', snare: 'Snare', chh: 'Closed hat', ohh: 'Open hat', shk: 'Shaker', rim: 'Rim', perc: 'Conga' };
-  HS.DRUM_SHORT = { kick: 'Kick', clap: 'Clap', snare: 'Snare', chh: 'C.Hat', ohh: 'O.Hat', shk: 'Shaker', rim: 'Rim', perc: 'Conga' };
+  HS.DRUMS = ['kick', 'clap', 'snare', 'chh', 'ohh', 'ride', 'shk', 'rim', 'perc', 'tom'];
+  HS.DRUM_NAMES = { kick: 'Kick', clap: 'Clap', snare: 'Snare', chh: 'Closed hat', ohh: 'Open hat', ride: 'Ride', shk: 'Shaker', rim: 'Rim', perc: 'Conga', tom: 'Tom' };
+  HS.DRUM_SHORT = { kick: 'Kick', clap: 'Clap', snare: 'Snare', chh: 'C.Hat', ohh: 'O.Hat', ride: 'Ride', shk: 'Shaker', rim: 'Rim', perc: 'Conga', tom: 'Tom' };
   HS.SYNTHS = ['bass', 'keys', 'pad', 'lead', 'vox'];
   HS.SYNTH_NAMES = { bass: 'Bass', keys: 'Keys', pad: 'Pad', lead: 'Lead', vox: 'Vocal' };
   HS.TRACKS = ['drums'].concat(HS.SYNTHS);
@@ -159,10 +159,16 @@
   /* ---------- drum kits (all synthesized) ---------- */
   const K = (tune, dec, tone, snap, drive) => ({ tune, dec, tone, snap, drive });
   HS.KITS = {
-    club: { name: 'Club 909-style', v: { kick: K(0, 0.5, 0.55, 0.45, 0.28), clap: K(0, 0.45, 0.5, 0.5, 0.1), snare: K(0, 0.4, 0.5, 0.6, 0.15), chh: K(0, 0.22, 0.55, 0.45, 0), ohh: K(0, 0.5, 0.55, 0.45, 0), shk: K(0, 0.35, 0.5, 0.5, 0), rim: K(0, 0.4, 0.5, 0.5, 0.1), perc: K(2, 0.4, 0.5, 0.3, 0) } },
-    deep: { name: 'Deep & round', v: { kick: K(-1, 0.62, 0.35, 0.18, 0.12), clap: K(-1, 0.5, 0.35, 0.55, 0), snare: K(0, 0.35, 0.4, 0.5, 0), chh: K(0, 0.25, 0.35, 0.5, 0), ohh: K(0, 0.42, 0.4, 0.5, 0), shk: K(0, 0.3, 0.35, 0.6, 0), rim: K(0, 0.35, 0.45, 0.4, 0), perc: K(0, 0.5, 0.5, 0.25, 0) } },
-    tech: { name: 'Tech punch', v: { kick: K(1, 0.42, 0.7, 0.6, 0.45), clap: K(1, 0.38, 0.6, 0.4, 0.2), snare: K(2, 0.3, 0.6, 0.7, 0.2), chh: K(1, 0.18, 0.65, 0.4, 0), ohh: K(1, 0.4, 0.65, 0.4, 0), shk: K(0, 0.28, 0.6, 0.5, 0), rim: K(2, 0.3, 0.6, 0.6, 0.2), perc: K(4, 0.35, 0.6, 0.4, 0.1) } },
-    raw: { name: 'Raw & dusty', v: { kick: K(-2, 0.85, 0.3, 0.1, 0.2), clap: K(0, 0.55, 0.45, 0.6, 0.25), snare: K(-1, 0.45, 0.45, 0.5, 0.25), chh: K(-1, 0.3, 0.4, 0.55, 0.1), ohh: K(-1, 0.6, 0.4, 0.55, 0.1), shk: K(0, 0.4, 0.4, 0.5, 0), rim: K(0, 0.45, 0.4, 0.5, 0.2), perc: K(0, 0.5, 0.4, 0.3, 0.1) } }
+    club: { name: 'Club 909-style', v: { kick: K(0, 0.5, 0.55, 0.45, 0.28), clap: K(0, 0.45, 0.5, 0.5, 0.1), snare: K(0, 0.4, 0.5, 0.6, 0.15), chh: K(0, 0.22, 0.55, 0.45, 0), ohh: K(0, 0.5, 0.55, 0.45, 0), ride: K(0, 0.55, 0.5, 0.4, 0), shk: K(0, 0.35, 0.5, 0.5, 0), rim: K(0, 0.4, 0.5, 0.5, 0.1), perc: K(2, 0.4, 0.5, 0.3, 0), tom: K(0, 0.5, 0.5, 0.4, 0.1) } },
+    deep: { name: 'Deep & round', v: { kick: K(-1, 0.62, 0.35, 0.18, 0.12), clap: K(-1, 0.5, 0.35, 0.55, 0), snare: K(0, 0.35, 0.4, 0.5, 0), chh: K(0, 0.25, 0.35, 0.5, 0), ohh: K(0, 0.42, 0.4, 0.5, 0), ride: K(-1, 0.65, 0.35, 0.3, 0), shk: K(0, 0.3, 0.35, 0.6, 0), rim: K(0, 0.35, 0.45, 0.4, 0), perc: K(0, 0.5, 0.5, 0.25, 0), tom: K(-2, 0.6, 0.35, 0.3, 0) } },
+    tech: { name: 'Tech punch', v: { kick: K(1, 0.42, 0.7, 0.6, 0.45), clap: K(1, 0.38, 0.6, 0.4, 0.2), snare: K(2, 0.3, 0.6, 0.7, 0.2), chh: K(1, 0.18, 0.65, 0.4, 0), ohh: K(1, 0.4, 0.65, 0.4, 0), ride: K(1, 0.5, 0.65, 0.5, 0), shk: K(0, 0.28, 0.6, 0.5, 0), rim: K(2, 0.3, 0.6, 0.6, 0.2), perc: K(4, 0.35, 0.6, 0.4, 0.1), tom: K(2, 0.4, 0.6, 0.5, 0.15) } },
+    raw: { name: 'Raw & dusty', v: { kick: K(-2, 0.85, 0.3, 0.1, 0.2), clap: K(0, 0.55, 0.45, 0.6, 0.25), snare: K(-1, 0.45, 0.45, 0.5, 0.25), chh: K(-1, 0.3, 0.4, 0.55, 0.1), ohh: K(-1, 0.6, 0.4, 0.55, 0.1), ride: K(-1, 0.7, 0.4, 0.5, 0.1), shk: K(0, 0.4, 0.4, 0.5, 0), rim: K(0, 0.45, 0.4, 0.5, 0.2), perc: K(0, 0.5, 0.4, 0.3, 0.1), tom: K(-2, 0.55, 0.4, 0.4, 0.2) } },
+    garage: { name: 'Garage crisp', v: { kick: K(0, 0.45, 0.6, 0.55, 0.25), clap: K(1, 0.35, 0.6, 0.45, 0.1), snare: K(3, 0.32, 0.7, 0.75, 0.2), chh: K(2, 0.14, 0.7, 0.5, 0), ohh: K(2, 0.35, 0.7, 0.5, 0), ride: K(2, 0.5, 0.7, 0.45, 0), shk: K(1, 0.22, 0.65, 0.4, 0), rim: K(3, 0.3, 0.6, 0.6, 0.1), perc: K(3, 0.35, 0.6, 0.35, 0), tom: K(1, 0.45, 0.55, 0.4, 0.1) } },
+    afro: { name: 'Organic afro', v: { kick: K(-1, 0.55, 0.4, 0.25, 0.12), clap: K(-1, 0.5, 0.4, 0.6, 0), snare: K(-2, 0.4, 0.4, 0.5, 0), chh: K(-1, 0.2, 0.4, 0.5, 0), ohh: K(-1, 0.4, 0.4, 0.5, 0), ride: K(-2, 0.6, 0.35, 0.35, 0), shk: K(0, 0.32, 0.45, 0.6, 0), rim: K(-2, 0.45, 0.35, 0.35, 0), perc: K(0, 0.55, 0.45, 0.35, 0), tom: K(-3, 0.65, 0.4, 0.35, 0.05) } },
+    festival: { name: 'Festival stomp', v: { kick: K(-1, 0.65, 0.7, 0.65, 0.6), clap: K(0, 0.55, 0.55, 0.55, 0.3), snare: K(0, 0.5, 0.6, 0.75, 0.3), chh: K(1, 0.2, 0.65, 0.5, 0.05), ohh: K(1, 0.55, 0.6, 0.5, 0.05), ride: K(1, 0.6, 0.6, 0.5, 0), shk: K(0, 0.3, 0.6, 0.5, 0), rim: K(1, 0.35, 0.55, 0.55, 0.15), perc: K(2, 0.4, 0.55, 0.35, 0.1), tom: K(-1, 0.6, 0.55, 0.55, 0.25) } },
+    bass: { name: 'Bass house grit', v: { kick: K(0, 0.48, 0.65, 0.6, 0.55), clap: K(0, 0.4, 0.55, 0.45, 0.25), snare: K(1, 0.32, 0.6, 0.7, 0.3), chh: K(1, 0.16, 0.6, 0.45, 0.1), ohh: K(1, 0.38, 0.6, 0.45, 0.1), ride: K(1, 0.5, 0.6, 0.45, 0.05), shk: K(0, 0.26, 0.55, 0.5, 0), rim: K(2, 0.3, 0.6, 0.65, 0.3), perc: K(2, 0.35, 0.55, 0.45, 0.2), tom: K(0, 0.45, 0.55, 0.5, 0.3) } },
+    disco: { name: 'Disco room', v: { kick: K(-1, 0.45, 0.45, 0.35, 0.15), clap: K(0, 0.5, 0.45, 0.55, 0.05), snare: K(-1, 0.45, 0.45, 0.55, 0.1), chh: K(0, 0.26, 0.45, 0.55, 0), ohh: K(0, 0.55, 0.5, 0.55, 0), ride: K(-1, 0.65, 0.45, 0.4, 0), shk: K(0, 0.38, 0.45, 0.55, 0), rim: K(0, 0.4, 0.45, 0.5, 0.05), perc: K(1, 0.5, 0.5, 0.3, 0), tom: K(-2, 0.6, 0.45, 0.35, 0.05) } },
+    minimal: { name: 'Micro minimal', v: { kick: K(1, 0.35, 0.6, 0.5, 0.2), clap: K(2, 0.3, 0.6, 0.35, 0), snare: K(3, 0.22, 0.6, 0.5, 0), chh: K(2, 0.1, 0.7, 0.35, 0), ohh: K(2, 0.28, 0.7, 0.35, 0), ride: K(2, 0.45, 0.7, 0.4, 0), shk: K(2, 0.18, 0.7, 0.35, 0), rim: K(4, 0.2, 0.75, 0.7, 0), perc: K(5, 0.25, 0.65, 0.45, 0), tom: K(3, 0.3, 0.6, 0.5, 0) } }
   };
 
   /* ---------- pattern builders ---------- */
@@ -181,8 +187,8 @@
     const base = { vol: -10, pan: 0, lc: 20, lo: 0, mid: 0, hi: 0, rev: 0, del: 0, sc: 0, mute: false, solo: false };
     const def = {
       kick: { vol: -10 }, clap: { vol: -14, rev: 0.22 }, snare: { vol: -16, rev: 0.15 }, chh: { vol: -20, lc: 300, pan: 0.12 },
-      ohh: { vol: -19, lc: 300, pan: -0.1, sc: 0.25 }, shk: { vol: -21, lc: 400, pan: 0.25, rev: 0.1 },
-      rim: { vol: -18, pan: -0.25, rev: 0.15, del: 0.12 }, perc: { vol: -17, pan: 0.3, rev: 0.15, del: 0.08 },
+      ohh: { vol: -19, lc: 300, pan: -0.1, sc: 0.25 }, ride: { vol: -19, lc: 400, pan: -0.18, rev: 0.12, sc: 0.2 }, shk: { vol: -21, lc: 400, pan: 0.25, rev: 0.1 },
+      rim: { vol: -18, pan: -0.25, rev: 0.15, del: 0.12 }, perc: { vol: -17, pan: 0.3, rev: 0.15, del: 0.08 }, tom: { vol: -18, pan: 0.15, rev: 0.18 },
       bass: { vol: -13, sc: 0.85 }, keys: { vol: -15, lc: 160, rev: 0.22, del: 0.12, sc: 0.55 },
       pad: { vol: -16, lc: 220, rev: 0.35, sc: 0.75 }, lead: { vol: -13, lc: 250, rev: 0.28, del: 0.22, sc: 0.4 },
       vox: { vol: -12, lc: 180, rev: 0.25, del: 0.18, sc: 0.35 }, fx: { vol: -14, rev: 0.3, sc: 0 }

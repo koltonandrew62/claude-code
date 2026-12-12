@@ -22,14 +22,14 @@
       id: 'producer', grp: 'studio', name: 'Producer', role: 'Arrangement, energy & vibe', color: '#ff5a36',
       desc: 'Owns the big picture: tempo, key, song length, which pattern plays in which bar, sections, builds and drops.',
       job: 'You are the executive producer. You shape the arrangement for the dance floor: 8/16-bar phrases, an intro DJs can mix, builds that tension up (filter, risers, drums dropping out), drops that land on bar 1 of a phrase, breakdowns that let the hook breathe, and an outro. You may also pick sounds, tempo and key to fit the requested style.',
-      cmds: ['bpm', 'swing', 'key', 'length', 'clips', 'sections', 'section', 'fx', 'filter', 'preset', 'kit', 'vox', 'mode', 'select'],
+      cmds: ['bpm', 'swing', 'key', 'length', 'clips', 'sections', 'section', 'fx', 'filter', 'preset', 'kit', 'groove', 'vox', 'mode', 'select'],
       chips: ['Arrange a full festival tech house track', 'Make the drop hit harder', 'Add a breakdown and a long build', 'Radio edit: tighten it to about 3 minutes']
     },
     {
       id: 'drums', grp: 'studio', name: 'Drum Programmer', role: 'Grooves, fills & percussion', color: '#ff6a4d',
-      desc: 'Writes kick, clap, hats, shakers, rims and congas: grooves, ghost notes, chance, ratchets and fills.',
-      job: 'You are a house drum programmer. Keep the four-on-the-floor kick solid unless asked; place claps/snares on 2 and 4, offbeat open hats, shuffling 16th closed hats and shakers with ghost velocities, syncopated rims and congas. Use chance (probability) and ratchets for movement, and write fills or snare rolls in spare slots (e.g. D–H) so the producer can place them before drops.',
-      cmds: ['drums', 'chance', 'ratchet', 'kit', 'swing', 'set', 'clips', 'select'], sets: [/^kit\./],
+      desc: 'Writes kick, clap, hats, ride, shakers, rims, congas and toms: grooves, ghost notes, chance, ratchets and fills.',
+      job: 'You are a house drum programmer. Keep the four-on-the-floor kick solid unless asked; place claps/snares on 2 and 4, offbeat open hats, shuffling 16th closed hats and shakers with ghost velocities, syncopated rims and congas. Use chance (probability) and ratchets for movement, and write fills or snare rolls in spare slots (e.g. D–H) so the producer can place them before drops. A ride on the offbeats lifts a drop; toms and congas make fills. You may start a pattern from the beat library (groove command) and then reshape its rows so it fits the track.',
+      cmds: ['groove', 'drums', 'chance', 'ratchet', 'kit', 'swing', 'set', 'clips', 'select'], sets: [/^kit\./],
       clipTracks: ['drums'],
       chips: ['Rolling tech house groove in pattern A', 'Snare roll build in pattern D', 'More swing and ghost hats', 'Big room kick and claps']
     },
@@ -245,6 +245,7 @@
     fx: 'fx <fromBar> <chars>   (one char per bar: R riser rising across that bar into the next downbeat, I impact on that bar\'s downbeat, D downlifter from that bar\'s downbeat, . none)',
     filter: 'filter <fromBar> <v,v,...>  or  filter clear   (DJ filter automation per bar, 0..1: 0.5 = open, 0 = fully low-passed, 1 = fully high-passed, - = no automation)',
     drums: 'drums <slot A-H> <voice> <steps>   (voices: ' + HS.DRUMS.join(' ') + '; one char per 16th step: . off, g ghost, o soft, x normal, X accent; 16, 32 or 64 chars; the longest line sets the pattern length)',
+    groove: 'groove <slot A-H> <id>   (REPLACES the pattern with a starting beat from the library; edit it afterwards with drums/chance/ratchet. ids by style: ' + (HS.GROOVE_GROUPS || []).map((g) => g + ': ' + HS.GROOVES.filter((x) => x.grp === g).map((x) => x.id).join(' ')).join('; ') + ')',
     chance: 'chance <slot> <voice> <digits>   (per step: 1-9 = 10-90% probability, 0 or . = always)',
     ratchet: 'ratchet <slot> <voice> <digits>   (per step: 2-4 = repeat the hit within the step, . or 1 = single)',
     notes: 'notes <track> <slot A-H> <16|32|64> <s:l:Note[:vel][:~]> ...   (REPLACES the pattern; s = start step 0-based, l = length in steps, Note like F#2 or A4, vel 1-127 default 100, ~ = slide into the note; several notes may share a start step to form chords)',
@@ -423,6 +424,13 @@
         const d = pat.d[id], MAP = { '.': 0, '-': 0, '0': 0, g: 38, o: 70, x: 100, X: 124 };
         for (let i = 0; i < 64; i++) { d.v[i] = i < n ? (MAP[steps[i]] != null ? MAP[steps[i]] : 100) : 0; d.p[i] = 100; d.r[i] = 1; }
         return `drums ${SL[s]} ${id}`;
+      }
+      case 'groove': {
+        const s = slotOf(tok[1]), g = HS.findGroove && HS.findGroove(tok[2]);
+        if (!g) throw new Error('unknown groove ' + (tok[2] || ''));
+        P.drums.pats[s] = HS.grooveToPattern(g);
+        ctx.drumTouched[s] = true;
+        return `groove ${SL[s]} ${g.id}`;
       }
       case 'chance': case 'ratchet': {
         const s = slotOf(tok[1]), id = tok[2], dg = tok.slice(3).join('');
