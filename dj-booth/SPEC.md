@@ -31,12 +31,13 @@ A browser DJ booth whose controller is laid out and behaves like a professional 
 | `src/screen.js`, `src/screen.css` | SCREEN | deck displays + waveforms |
 | `src/library.js`, `src/library.css` | LIBRARY | storage, import, browser UI, crates, queue, suggestions, Spotify panel UI |
 | `src/spotify.js` | LIBRARY | PKCE auth, playlists, search, CSV/paste import, matching |
+| `src/spotify-connector.js` | core (fixed) | `DJ.spotifyConnector`: Spotify via the viewer's claude.ai Spotify connector (inside the published page) |
 | `src/controller.js`, `src/controller.css` | CONTROLLER | the hardware controller, widgets registry |
 | `src/synth.js` | BEATLAB | synthesized drum/bass/FX voices + one-shot renderer |
 | `src/beatlab.js`, `src/beatlab.css` | BEATLAB | EDM pad + step sequencer + presets |
 | `src/easy.js`, `src/easy.css` | EASY | top-bar tools, automix, help mode, quick tour, keyboard, MIDI learn, settings |
 
-Script order (index.html): core, deck-dsp, synth, analysis, engine, library, spotify, screen, controller, beatlab, easy, app. **Only define things at load; do work in `init()`** (app.js calls inits in this order: `engine.init()`, `library.init()`, `spotify.init()`, `screen.init(#screen)`, `library.mount(#browser)`, `ui.init(#controller)`, `beatlab.init(#beatlab)`, `easy.init()`; then emits `app:ready`, then creates/loads demo tracks via `DJ.beatlab.renderPreset` + `DJ.library.addBuffer` + `DJ.engine.loadTrack`, then emits `app:demo-ready`). Each init may be async. A module must tolerate others being absent.
+Script order (index.html): core, deck-dsp, synth, analysis, engine, library, spotify-connector, spotify, screen, controller, beatlab, easy, app. **Only define things at load; do work in `init()`** (app.js calls inits in this order: `engine.init()`, `library.init()`, `spotify.init()`, `screen.init(#screen)`, `library.mount(#browser)`, `ui.init(#controller)`, `beatlab.init(#beatlab)`, `easy.init()`; then emits `app:ready`, then creates/loads demo tracks via `DJ.beatlab.renderPreset` + `DJ.library.addBuffer` + `DJ.engine.loadTrack`, then emits `app:demo-ready`). Each init may be async. A module must tolerate others being absent.
 
 Audio unlock: core calls `DJ.engine.unlock()` on the first pointerdown/keydown anywhere and then emits `audio:unlocked`. Do not show a blocking "click to start" overlay.
 
@@ -127,6 +128,19 @@ playlistTracks(id): Promise<Ref[]> ; likedTracks(): Promise<Ref[]> ; search(q): 
 importText(fileOrString, name?): Promise<Ref[]>   // Exportify CSV or "Artist - Title" lines
 Ref = { title, artist, album, duration, spotify:{id, uri, url, isrc, image}, bpm?, key? }
 ```
+
+### 4.4b `DJ.spotifyConnector` (spotify-connector.js — already written, read it)
+Inside claude.ai the page can use the viewer's **Spotify connector** (no developer app, no login flow). Read-only.
+```
+available(): Promise<boolean>      // true inside claude.ai with the mcp capability (even before the viewer has allowed Spotify — the first call asks)
+state                              // 'unknown'|'available'|'unavailable'|'needs_reauth'|'not_connected'|'not_allowed'
+search(prompt, {limit≤20}): Promise<{tracks: Ref[], collections:[{kind:'playlist'|'album', uri, id, name, owner, url}], notes: string[]}>
+                                   // natural language: "128 bpm big room", "my liked songs", "my playlists", "tracks like Animals by Martin Garrix"
+collectionTracks(collection): Promise<Ref[]>   // tracks of a playlist/album from search results (may be partial — say so)
+nowPlaying(): Promise<Ref|null>    // what the viewer is playing on Spotify now; call only from a click
+errorMessage(err): string          // user-facing copy per McpError code (show it in the panel; rejections carry .code)
+```
+Refs from the connector usually include `bpm` (Spotify's tempo) — show it and use it as the reference track's BPM. Event: `spotify:connector {state, error}`.
 
 ### 4.5 `DJ.synth` (synth.js) — works on ANY BaseAudioContext (realtime or Offline)
 ```
@@ -233,7 +247,8 @@ Top "laptop screen" area: for the two active layer decks (or all four when `g.vi
 ## 11. Library & Spotify (LIBRARY)
 Left sidebar: Library (all), Crates (user-made; create/rename/delete), Demo & Beat Lab renders, History, Automix queue, **Spotify** (connect panel or playlists list), Imported playlists (from Spotify/CSV). Main: search box, track table (columns: #, title, artist, BPM, key, time, match indicator; sortable; keyboard navigable; virtualized if > 300 rows), row colours for played/loaded, drag a row onto a deck (screen deck row or controller jog) to load, double-click → load to the first stopped deck, context buttons: Load 1/2/3/4, Queue, Remove, Link audio file (for references). Reference tracks (no audio) are dimmed with "Find audio" actions: auto-match by normalized title+artist against local files; "Link file…" picker; outbound search links (https only) to Beatport, Bandcamp, Apple Music and YouTube Music search pages, plus "Open in Spotify". Importing audio files whose title/artist match an existing reference attaches the audio to that reference instead of duplicating.
 **Next-track suggestions** strip (when g.easy): top 5 from `suggest()` with key/BPM match chips.
-**Spotify panel**: explains in one or two plain sentences that Spotify does not allow any DJ app to play or mix its songs, so this imports your playlists as track lists to match with files you own. Then:
+**Spotify panel — connector first**: on mount call `DJ.spotifyConnector.available()`. When true (inside claude.ai), the panel's primary UI is **Search Spotify**: a search box with example chips ("my liked songs", "my playlists", "128 bpm big room", "tracks like …"), results as a track list (title, artist, BPM from Spotify, time, Open in Spotify link) with "Add" per row and "Add all to crate…" (→ `DJ.library.addReferences(refs, crateName)`), collection results (playlists/albums) with "Show tracks" (→ `collectionTracks`, note that the list can be partial) and "Import as crate", a "Now playing on Spotify → add" button, explanation notes from the connector shown small, and per-error messages from `errorMessage(err)` (with a retry button for approval_required / server_unavailable). The PKCE login (below) stays available as "Connect with your own Spotify app" for the local copy (when available() is false it is the primary option, as described below).
+**Spotify panel copy**: explains in one or two plain sentences that Spotify does not allow any DJ app to play or mix its songs, so this imports your playlists as track lists to match with files you own. Then:
 1. "Connect Spotify" (PKCE, scopes `playlist-read-private playlist-read-collaborative user-library-read`): needs a Client ID from the user's own Spotify developer app (step-by-step instructions inline: create app at developer.spotify.com/dashboard, add the shown Redirect URI exactly (`http://127.0.0.1:<port>/…` works for local use; `localhost` is not allowed by Spotify), paste Client ID). In `DJ.env.sandboxed` explain this only works in the local copy and show option 2/3 prominently.
 2. "Import CSV" (Exportify-style CSV: headers like `Track URI, Track Name, Artist Name(s), Album Name, Duration (ms), Tempo, Key, Mode`).
 3. "Paste a track list" (`Artist - Title` per line).

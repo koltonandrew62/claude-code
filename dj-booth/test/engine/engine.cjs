@@ -527,6 +527,7 @@ async function mainSuite(browser) {
 
   // ---------- nextBeatTime ----------
   const nb = await ev(page, async () => {
+    DJ.ctl.set('d1.needle', 0.1); DJ.ctl.set('d1.needle', -1);   // rewind (the 60 s test track may have ended)
     DJ.ctl.press('d1.play');
     await new Promise((r) => setTimeout(r, 300));
     const e = DJ.engine, t = e.nextBeatTime(1), t4 = e.nextBeatTime(4), now = e.ctx.currentTime;
