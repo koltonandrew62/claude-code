@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DJ booth</title>
+<meta name="claude:search" content="A browser DJ booth laid out like a four-channel performance DJ controller: two big jog wheels, a four-channel mixer with EQ, filters and effects, performance pads for hot cues, rolls, slicer and sampler, tempo faders, sync and scrolling waveforms. Includes a library that imports your music files and your Spotify playlist track lists, automix, and a Beat Lab EDM drum machine and step sequencer with preset genre beats.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="src/base.css">
+<link rel="stylesheet" href="src/screen.css">
+<link rel="stylesheet" href="src/library.css">
+<link rel="stylesheet" href="src/controller.css">
+<link rel="stylesheet" href="src/beatlab.css">
+<link rel="stylesheet" href="src/easy.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">DJ <b>booth</b></div>
+  <nav aria-label="Views">
+    <a href="#booth" id="tab-booth" aria-current="page">Booth</a>
+    <a href="#beat-lab" id="tab-beatlab">Beat Lab</a>
+  </nav>
+  <div class="spacer"></div>
+  <div class="tb-group" id="tb-tools">
+    <button class="dj-btn" type="button" id="tb-easy" aria-pressed="true" title="Easy mode"><span class="dot"></span>Easy mode</button>
+    <button class="dj-btn" type="button" id="tb-automix" aria-pressed="false" title="Automix"><span class="dot"></span>Automix</button>
+    <button class="dj-btn" type="button" id="tb-rec" aria-pressed="false" title="Record your mix"><span class="dot"></span>Rec</button>
+    <button class="dj-btn" type="button" id="tb-import" title="Add music files">Add music</button>
+    <button class="dj-btn" type="button" id="tb-settings" title="Settings">Settings</button>
+    <button class="dj-btn" type="button" id="tb-help" aria-pressed="false" title="Help">Help</button>
+  </div>
+</header>
+
+<main>
+  <section id="view-booth" aria-label="DJ booth">
+    <div id="screen" aria-label="Deck displays and waveforms"></div>
+    <div id="browser" aria-label="Music library"></div>
+    <div id="automix-bar"></div>
+    <div id="controller-wrap"><div id="controller" aria-label="DJ controller"></div></div>
+  </section>
+  <section id="view-beatlab" aria-label="Beat Lab" hidden>
+    <div id="beatlab"></div>
+  </section>
+</main>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="modal-root"></div>
+<div id="help-tip" role="tooltip" hidden></div>
+<input type="file" id="file-input" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.aiff,.aif" multiple hidden>
+
+<noscript><p style="padding:20px">The DJ booth needs JavaScript.</p></noscript>
+<script src="src/core.js"></script>
+<script src="src/deck-dsp.js"></script>
+<script src="src/synth.js"></script>
+<script src="src/analysis.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/library.js"></script>
+<script src="src/spotify.js"></script>
+<script src="src/screen.js"></script>
+<script src="src/controller.js"></script>
+<script src="src/beatlab.js"></script>
+<script src="src/easy.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
