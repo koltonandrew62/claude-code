@@ -328,7 +328,7 @@ async function section(name, fn) {
       await sleep(30);
       const after = await pos(page, 1);
       const spb = 60 / 124;
-      ok(before - after > 1.2 && after >= cue.pos - 0.05 && after < cue.pos + spb + 0.08, 'pressing pad 1 again jumps back to the cue (' + after.toFixed(3) + ' near ' + cue.pos.toFixed(3) + ')');
+      ok(before - after > 1.2 && Math.abs(after - cue.pos) <= spb / 2 + 0.08, 'pressing pad 1 again jumps back to the cue, phase kept (' + after.toFixed(3) + ' near ' + cue.pos.toFixed(3) + ')');
       ok((await ctlGet(page, 'd1.playing')) === 1, 'deck keeps playing after the jump');
     });
 
