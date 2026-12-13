@@ -28,8 +28,10 @@
   window.addEventListener('hashchange', () => applyView(location.hash.slice(1)));
 
   /* ---------- helpers ---------- */
+  /** a macrotask boundary, so each module's init runs in its own task (no single long boot task) */
+  const yieldTask = () => new Promise((r) => { try { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); } catch (e) { setTimeout(r, 0); } });
   async function step(label, fn) {
-    try { await fn(); return true; } catch (e) { console.error('[boot] ' + label + ' failed', e); return false; }
+    try { await fn(); return true; } catch (e) { console.error('[boot] ' + label + ' failed', e); return false; } finally { await yieldTask(); }
   }
 
   /* ---------- persistence of control positions ---------- */

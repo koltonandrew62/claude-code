@@ -475,6 +475,7 @@
     }
   };
 
+  const LITTLE_ENDIAN = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
   /** Encode an AudioBuffer as 16-bit PCM WAV Blob. */
   DJ.util.encodeWav = (buf) => {
     const ch = Math.min(2, buf.numberOfChannels), len = buf.length, sr = buf.sampleRate;
@@ -485,8 +486,18 @@
     out.setUint32(28, sr * ch * 2, true); out.setUint16(32, ch * 2, true); out.setUint16(34, 16, true); ws(36, 'data');
     out.setUint32(40, len * ch * 2, true);
     const data = []; for (let c = 0; c < ch; c++) data.push(buf.getChannelData(c));
-    let o = 44;
-    for (let i = 0; i < len; i++) for (let c = 0; c < ch; c++) { const s = Math.max(-1, Math.min(1, data[c][i])); out.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); o += 2; }
+    if (LITTLE_ENDIAN) {
+      // fast path: write the interleaved samples through an Int16Array view (≈8× faster than DataView calls)
+      const pcm = new Int16Array(out.buffer, 44, len * ch);
+      const L = data[0], R = ch > 1 ? data[1] : null;
+      for (let i = 0, o = 0; i < len; i++) {
+        let s = L[i]; s = s > 1 ? 1 : s < -1 ? -1 : s; pcm[o++] = s < 0 ? s * 0x8000 : s * 0x7fff;
+        if (R) { s = R[i]; s = s > 1 ? 1 : s < -1 ? -1 : s; pcm[o++] = s < 0 ? s * 0x8000 : s * 0x7fff; }
+      }
+    } else {
+      let o = 44;
+      for (let i = 0; i < len; i++) for (let c = 0; c < ch; c++) { const s = Math.max(-1, Math.min(1, data[c][i])); out.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); o += 2; }
+    }
     return new Blob([out], { type: 'audio/wav' });
   };
 

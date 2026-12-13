@@ -20,6 +20,7 @@
   const E = (DJ.engine = {
     ready: false,
     mode: '',            // 'worklet' | 'blob' | 'script'
+    modeDetail: '',      // 'module' | 'blob-url' | 'data-url' | 'script-processor'
     ctx: null,
     outputs: { master: '', cue: '', booth: '' },
     fxParams: { 1: [], 2: [] },
@@ -37,7 +38,14 @@
    * Small helpers
    * ================================================================== */
   const gainNode = (v = 1) => { const g = ctx.createGain(); g.gain.value = v; return g; };
-  const biquad = (type, f, q = Math.SQRT1_2) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+  /* NB: for 'lowpass'/'highpass' Web Audio's Q is a resonance in dB (BW_DB = flat Butterworth);
+   * for 'allpass'/'bandpass'/'peaking' it is a linear Q. */
+  const BW_DB = -3.0103;
+  const biquad = (type, f, q) => {
+    const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f;
+    b.Q.value = q != null ? q : (type === 'lowpass' || type === 'highpass' ? BW_DB : Math.SQRT1_2);
+    return b;
+  };
   const osc = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; return o; };
   /** Smoothly move an AudioParam (no zipper noise). */
   function setP(param, v, tc = 0.012) {
@@ -316,6 +324,7 @@
       post(d, { t: 'play', on: true }, true);
       setRep(d, renderPos(d), playTarget(d));
       if (d.bpm && (!m || (!m.playing && m !== d))) setMaster(d.n);
+      if (d.padmode === 6 && !d.loop.enabled) enterSlicerLoop(d);
     } else {
       if (d.slipReasons.size) { d.slipReasons.clear(); }
       d.playing = false;
@@ -1003,7 +1012,7 @@
     X.input.connect(X.lp); X.lp.connect(X.hp);
     X.dry = gainNode(1); X.hp.connect(X.dry); X.dry.connect(X.output);
     // echo: delay with a filter in the feedback loop
-    X.echoSend = gainNode(0); X.echoDelay = ctx.createDelay(4); X.echoFilt = biquad('lowpass', 20000, 0.8);
+    X.echoSend = gainNode(0); X.echoDelay = ctx.createDelay(4); X.echoFilt = biquad('lowpass', 20000, 1);
     X.echoFb = gainNode(0); X.echoWet = gainNode(0);
     X.hp.connect(X.echoSend); X.echoSend.connect(X.echoDelay); X.echoDelay.connect(X.echoFilt);
     X.echoFilt.connect(X.echoFb); X.echoFb.connect(X.echoDelay); X.echoFilt.connect(X.echoWet); X.echoWet.connect(X.output);
@@ -1028,11 +1037,11 @@
     const beat = 60 / E.masterBpm();
     // FILTER (0..3 = ECHO, JET, PITCH, FILTER)
     if (type === 3 && active) {
-      const q = 0.7 + p * p * 14;
-      if (left) { setP(X.lp.frequency, 20000 * Math.pow(80 / 20000, amt), 0.02); setP(X.lp.Q, q); setP(X.hp.frequency, 10); setP(X.hp.Q, Math.SQRT1_2); }
-      else { setP(X.hp.frequency, 20 * Math.pow(8000 / 20, amt), 0.02); setP(X.hp.Q, q); setP(X.lp.frequency, 22000); setP(X.lp.Q, Math.SQRT1_2); }
+      const q = BW_DB + p * 15 * Math.min(1, amt * 4);      // resonance (dB) grows with COLOR PARAMETER
+      if (left) { setP(X.lp.frequency, 20000 * Math.pow(80 / 20000, amt), 0.02); setP(X.lp.Q, q); setP(X.hp.frequency, 10); setP(X.hp.Q, BW_DB); }
+      else { setP(X.hp.frequency, 20 * Math.pow(8000 / 20, amt), 0.02); setP(X.hp.Q, q); setP(X.lp.frequency, 22000); setP(X.lp.Q, BW_DB); }
     } else {
-      setP(X.lp.frequency, 22000); setP(X.lp.Q, Math.SQRT1_2); setP(X.hp.frequency, 10); setP(X.hp.Q, Math.SQRT1_2);
+      setP(X.lp.frequency, 22000); setP(X.lp.Q, BW_DB); setP(X.hp.frequency, 10); setP(X.hp.Q, BW_DB);
     }
     // ECHO: beat-synced, LPF in the loop on the left, HPF on the right; amount = feedback + wet
     if (type === 0 && active) {
@@ -1077,7 +1086,7 @@
     switch (type) {
       case 'ECHO': {
         fx.kind = 'send';
-        const d = ctx.createDelay(8), lp = biquad('lowpass', 7000, 0.5), hp = biquad('highpass', 120, 0.5), fb = gainNode(0.5);
+        const d = ctx.createDelay(8), lp = biquad('lowpass', 7000), hp = biquad('highpass', 120), fb = gainNode(0.5);
         input.connect(d); d.connect(lp); lp.connect(hp); hp.connect(fb); fb.connect(d); hp.connect(output);
         fx.setTiming = (T) => setP(d.delayTime, clamp(T, 0.01, 7.9), 0.05);
         fx.setLevel = (l) => setP(fb.gain, 0.35 + 0.45 * l);
@@ -1086,7 +1095,7 @@
       case 'PING PONG': {
         fx.kind = 'send';
         const mono = gainNode(1); mono.channelCount = 1; mono.channelCountMode = 'explicit'; mono.channelInterpretation = 'speakers';
-        const dl = ctx.createDelay(8), dr = ctx.createDelay(8), fb = gainNode(0.55), lp = biquad('lowpass', 8000, 0.5);
+        const dl = ctx.createDelay(8), dr = ctx.createDelay(8), fb = gainNode(0.55), lp = biquad('lowpass', 8000);
         const merge = ctx.createChannelMerger(2);
         input.connect(mono); mono.connect(dl); dl.connect(merge, 0, 0); dl.connect(dr); dr.connect(merge, 0, 1);
         dr.connect(lp); lp.connect(fb); fb.connect(dl); merge.connect(output);
@@ -1096,7 +1105,7 @@
       }
       case 'REVERB': {
         fx.kind = 'send';
-        const hp = biquad('highpass', 180, 0.5), conv = ctx.createConvolver(), pre = ctx.createDelay(0.5), tone = biquad('lowpass', 9000, 0.5);
+        const hp = biquad('highpass', 180), conv = ctx.createConvolver(), pre = ctx.createDelay(0.5), tone = biquad('lowpass', 9000);
         conv.buffer = getReverbIR();
         input.connect(hp); hp.connect(pre); pre.connect(conv); conv.connect(tone); tone.connect(output);
         fx.setTiming = (T) => setP(pre.delayTime, clamp(T * 0.08, 0, 0.12), 0.05);
@@ -1131,30 +1140,30 @@
         break;
       }
       case 'FILTER LFO': {
-        const f = biquad('lowpass', 1400, 5), lfo = osc('sine', 0.25), depth = gainNode(3000);
+        const f = biquad('lowpass', 1400, 8), lfo = osc('sine', 0.25), depth = gainNode(3000);
         lfo.connect(depth); depth.connect(f.detune); oscs.push(lfo);
         input.connect(f); f.connect(output);
         fx.setTiming = (T) => setP(lfo.frequency, 1 / clamp(T, 0.05, 64), 0.05);
-        fx.setLevel = (l) => { setP(f.Q, 2 + 8 * l); setP(depth.gain, 1800 + 2400 * l); };
+        fx.setLevel = (l) => { setP(f.Q, 3 + 12 * l); setP(depth.gain, 1800 + 2400 * l); };
         break;
       }
       case 'HPF': {
         fx.kind = 'full';
-        const f = biquad('highpass', 20, 3), f2 = biquad('highpass', 20, 0.7);
+        const f = biquad('highpass', 20, 6), f2 = biquad('highpass', 20);
         input.connect(f); f.connect(f2); f2.connect(output);
         fx.setLevel = (l) => { const hz = 20 * Math.pow(400, l); setP(f.frequency, hz, 0.03); setP(f2.frequency, hz, 0.03); };
         break;
       }
       case 'LPF': {
         fx.kind = 'full';
-        const f = biquad('lowpass', 20000, 3), f2 = biquad('lowpass', 20000, 0.7);
+        const f = biquad('lowpass', 20000, 6), f2 = biquad('lowpass', 20000);
         input.connect(f); f.connect(f2); f2.connect(output);
         fx.setLevel = (l) => { const hz = 20000 * Math.pow(1 / 200, l); setP(f.frequency, hz, 0.03); setP(f2.frequency, hz, 0.03); };
         break;
       }
       case 'TRANS': {
         fx.kind = 'full';
-        const gate = gainNode(1), amp = gainNode(0.5), smooth = biquad('lowpass', 400, 0.5);
+        const gate = gainNode(1), amp = gainNode(0.5), smooth = biquad('lowpass', 400);
         input.connect(gate); gate.connect(output);
         let lfo = null;
         const restart = () => {                          // phase-aligned to the master beat grid
@@ -1173,7 +1182,7 @@
         break;
       }
       case 'BITCRUSH': {
-        const drive = gainNode(1), ws = ctx.createWaveShaper(), post = gainNode(0.9), lp = biquad('lowpass', 12000, 0.7);
+        const drive = gainNode(1), ws = ctx.createWaveShaper(), post = gainNode(0.9), lp = biquad('lowpass', 12000);
         input.connect(drive); drive.connect(ws); ws.connect(lp); lp.connect(post); post.connect(output);
         let bits = 0;
         fx.setLevel = (l) => {
@@ -1190,7 +1199,7 @@
       }
       case 'SPIRAL': {
         fx.kind = 'send';
-        const d = ctx.createDelay(8), ps = makePitchShifter(), fb = gainNode(0.6), hp = biquad('highpass', 150, 0.5);
+        const d = ctx.createDelay(8), ps = makePitchShifter(), fb = gainNode(0.6), hp = biquad('highpass', 150);
         ps.set(Math.pow(2, 2 / 12), 0.07);
         input.connect(d); d.connect(output); d.connect(ps.input); ps.output.connect(hp); hp.connect(fb); fb.connect(d);
         extra.push(ps);
@@ -1215,9 +1224,9 @@
       this.in = unitIn; this.out = gainNode(1);
       this.dry = gainNode(1); this.in.connect(this.dry); this.dry.connect(this.out);
       this.cur = null;
-      this.update(true);
+      this.update();
     }
-    update(force) {
+    update() {
       const k = 'fx' + this.u + '.', s = this.s;
       const type = (DJ.FX_TYPES || [])[ctl.get(k + 'type' + s) | 0] || 'ECHO';
       if (!this.cur || this.cur.fx.type !== type) this.setType(type);
@@ -1229,7 +1238,6 @@
       if (fx.kind === 'send') { setP(this.dry.gain, 1); setP(c.send.gain, on ? 1 : 0, 0.008); setP(c.wet.gain, 0.15 + 0.85 * lvl, 0.02); }
       else if (fx.kind === 'full') { setP(this.dry.gain, on ? 0 : 1, 0.01); setP(c.send.gain, on ? 1 : 0, 0.01); setP(c.wet.gain, on ? 1 : 0, 0.01); }
       else { setP(this.dry.gain, on ? 1 - lvl : 1, 0.015); setP(c.send.gain, on ? 1 : 0, 0.01); setP(c.wet.gain, on ? lvl : 0, 0.015); }
-      if (force) return;
     }
     setType(type) {
       const old = this.cur;
@@ -1357,7 +1365,7 @@
     applySplit();
   }
   function applySplit() {
-    const split = !!ctl.get('mix.split_cue') && !E.outputs.cue && !E.outputs.master;
+    const split = !!ctl.get('mix.split_cue') && !E.outputs.cue && !G.ext.master;
     setP(G.mainNormal.gain, split ? 0 : 1, 0.01);
     setP(G.splitGain.gain, split ? 1 : 0, 0.01);
   }
@@ -1464,7 +1472,9 @@
         if (sampler.slots[slot]) continue;
         if (S.VOICES && !S.VOICES[voice]) continue;
         try {
-          const buf = await S.renderOneShot(voice, voice === 'snareroll' || voice === 'riser' || voice === 'sweep' ? { dur: 2 } : {});
+          const bpm = E.masterBpm(), bar = (4 * 60) / bpm;          // build-ups last one bar at the current tempo
+          const opts = voice === 'snareroll' ? { bpm } : voice === 'riser' ? { dur: bar } : voice === 'sweep' ? { dur: bar, dir: 1 } : {};
+          const buf = await S.renderOneShot(voice, opts);
           if (buf && !sampler.slots[slot]) sampler.load(slot, buf, name);
         } catch (e) { console.warn('[engine] sampler default', voice, e); }
         await new Promise((r) => setTimeout(r, 0));
@@ -1490,7 +1500,7 @@
       const o = osc(type === 'horn' ? 'sawtooth' : 'square', type === 'horn' ? 220 + p * 220 : 600 + p * 900);
       if (type === 'siren') { const l = osc('sine', 0.6 + p * 2), d = gainNode(300); l.connect(d); d.connect(o.frequency); l.start(); nodes.push(l); }
       if (type === 'laser') { const l = osc('sawtooth', 6 + p * 10), d = gainNode(-900); l.connect(d); d.connect(o.frequency); l.start(); nodes.push(l); }
-      const f = biquad('lowpass', 3000, 1); o.connect(f); f.connect(out); o.start(); nodes.push(o);
+      const f = biquad('lowpass', 3000); o.connect(f); f.connect(out); o.start(); nodes.push(o);
     }
     return { stop(time) { const tt = time || ctx.currentTime; out.gain.setTargetAtTime(0, tt, 0.05); for (const n of nodes) { try { n.stop(tt + 0.3); } catch (e) { /* */ } } } };
   }
@@ -1836,6 +1846,7 @@
     ['echo', 'jet', 'pitch', 'filter'].forEach((name, i) => ctl.on('mix.color_' + name, (v) => { if (v > 0) ctl.set('mix.color_fx', i, 'engine'); }));
     for (const key of ['mix.master', 'mix.booth', 'mix.hp_mix', 'mix.hp_level', 'mix.master_cue', 'mix.split_cue', 'mix.sampler_vol', 'mix.sampler_cue', 'mix.osc_vol', 'mix.limiter']) ctl.on(key, applyMaster);
     for (const t of ['noise', 'siren', 'horn', 'laser']) ctl.on('mix.osc_' + t, (v) => oscPress(t, v > 0));
+    ctl.on('mix.osc_param', (v) => { for (const k in oscVoices) { const o = oscVoices[k]; if (o && typeof o.set === 'function') { try { o.set(v); } catch (e) { /* */ } } } });
     ctl.on('mix.mic_on', (v) => { micOn(!!v); applyMic(); });
     for (const key of ['mix.mic_level', 'mix.mic_hi', 'mix.mic_low']) ctl.on(key, applyMic);
     ctl.on('mix.rec', (v) => { if (v > 0) { if (rec.mr) stopRecording(); else startRecording(); } });
@@ -1857,7 +1868,26 @@
       ctl.on('fx' + u + '.tap', (v) => { if (v > 0) tap(u); });
     }
     ctl.on('g.autogain', () => DJ.CHANNELS.forEach(applyAutogain));
-    DJ.bus.on('library:changed', () => DJ.CHANNELS.forEach(applyAutogain));
+    DJ.bus.on('library:changed', syncTracksFromLibrary);
+  }
+
+  /** The library changed: pick up new loudness analysis, and a beat grid that arrived after loading. */
+  function syncTracksFromLibrary() {
+    const list = DJ.library && Array.isArray(DJ.library.tracks) ? DJ.library.tracks : null;
+    for (const n of DJ.DECKS) {
+      const d = decks[n];
+      if (!d || !d.track) continue;
+      const t = list && list.find((x) => x && x.id === d.track.id);
+      if (!t) continue;
+      d.track = t;
+      if (!d.bpm && t.bpm > 20) {
+        d.bpm = +t.bpm; d.firstBeat = isFinite(t.firstBeat) ? +t.firstBeat : 0;
+        const m = masterDeckObj();
+        if (d.synced && m && m !== d) matchTempo(d);
+        updateStates(d); emitPads(d);
+      }
+    }
+    DJ.CHANNELS.forEach(applyAutogain);
   }
 
   /* ================================================================== *
@@ -1873,21 +1903,27 @@
     const hasWorklet = !!(ctx.audioWorklet && typeof AudioWorkletNode === 'function');
     if (!forceSP && hasWorklet) {
       if (!forceBlob && !(DJ.env && DJ.env.file)) {
-        try { await withTimeout(ctx.audioWorklet.addModule(dspUrl()), 6000); E.mode = 'worklet'; return; }
+        try { await withTimeout(ctx.audioWorklet.addModule(dspUrl()), 6000); E.mode = 'worklet'; E.modeDetail = 'module'; return; }
         catch (e) { console.info('[engine] worklet module unavailable, using the inline worklet', e && e.message); }
       }
       if (window.DeckDSP && typeof window.DeckDSP.processorSource === 'function') {
+        const src = window.DeckDSP.toString() + window.DeckDSP.processorSource();
         let url = '';
-        try {
-          url = URL.createObjectURL(new Blob([window.DeckDSP.toString() + window.DeckDSP.processorSource()], { type: 'text/javascript' }));
+        try {                                       // inline module as a blob: URL
+          url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
           await withTimeout(ctx.audioWorklet.addModule(url), 6000);
-          E.mode = 'blob';
+          E.mode = 'blob'; E.modeDetail = 'blob-url';
+          return;
+        } catch (e) { console.info('[engine] blob worklet unavailable', e && e.message); }
+        finally { if (url) setTimeout(() => URL.revokeObjectURL(url), 1000); }
+        try {                                       // file:// refuses blob:null modules but accepts data: URLs
+          await withTimeout(ctx.audioWorklet.addModule('data:text/javascript;charset=utf-8,' + encodeURIComponent(src)), 6000);
+          E.mode = 'blob'; E.modeDetail = 'data-url';
           return;
         } catch (e) { console.info('[engine] inline worklet unavailable, using ScriptProcessor', e && e.message); }
-        finally { if (url) setTimeout(() => URL.revokeObjectURL(url), 1000); }
       }
     }
-    if (window.DeckDSP && typeof ctx.createScriptProcessor === 'function') { E.mode = 'script'; return; }
+    if (window.DeckDSP && typeof ctx.createScriptProcessor === 'function') { E.mode = 'script'; E.modeDetail = 'script-processor'; return; }
     throw new Error('No playback engine is available in this browser.');
   }
 

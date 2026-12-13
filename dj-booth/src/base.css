@@ -47,7 +47,10 @@
 }
 :root[data-theme=light], :root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
-html, body { height: 100%; }
+/* body grows with the page (min-height, not height) so the sticky top bar stays stuck on long pages;
+   in-page scrolling (scrollIntoView, tour, library expand) keeps targets clear of the sticky bar */
+html { height: 100%; scroll-padding-top: calc(var(--topbar-h) + 10px); }
+body { min-height: 100%; }
 body {
   margin: 0;
   background: var(--bg);
@@ -155,8 +158,22 @@ main { display: block; }
 .dj-modal-actions { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 20px 16px; border-top: 1px solid var(--line); flex-wrap: wrap; }
 
 @media (max-width: 700px) {
+  /* phones: the bar scrolls away with the page (screen space is precious) and the tools sit in one
+     compact row that scrolls sideways inside itself instead of wrapping into three rows */
+  html { scroll-padding-top: 10px; }
+  #topbar { position: relative; gap: 8px 10px; padding-top: 8px; padding-bottom: 8px; }
   #topbar .brand { font-size: 18px; }
   #topbar nav a { padding: 8px 12px; }
+  #topbar .spacer { display: none; }
+  #topbar .tb-group {
+    flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin: 0 calc(-1 * max(16px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+    padding: 0 calc(28px + env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
+  #topbar .tb-group::-webkit-scrollbar { display: none; }
+  #topbar .tb-group .dj-btn { flex: 0 0 auto; min-height: 40px; padding: 6px 12px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001s !important; transition-duration: .001s !important; }

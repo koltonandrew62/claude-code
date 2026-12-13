@@ -73,6 +73,15 @@ async function setupPage(page) {
       }
       return mx;
     };
+    /** Run fn, then resolve with the DSP's first position report that reflects it (exact landing point). */
+    window.__landing = (n, fn) => new Promise((resolve) => {
+      const d = DJ.engine._debug.decks[n], port = d.voice.node && d.voice.node.port;
+      fn();
+      const seq = d.minSeq;
+      if (!port) { setTimeout(() => resolve(d.rep.pos), 50); return; }   // script mode: reports are synchronous
+      const prev = port.onmessage;
+      port.onmessage = (e) => { prev(e); if (e.data.t === 'pos' && e.data.seq >= seq) { port.onmessage = prev; resolve(e.data.pos); } };
+    });
     /** slope of getPosition over ms */
     window.__slope = async (n, ms) => {
       const a = DJ.engine.getPosition(n), t0 = performance.now();
@@ -234,7 +243,14 @@ async function mainSuite(browser) {
     return { here, cue, err: p - (tNow - tPress) * DJ.engine.deckInfo(1).rate - cue.pos, ps: DJ.engine.padState(1, 1), ps2: DJ.engine.padState(1, 2), cues: __events.filter((e) => e.ev === 'deck:cues').length };
   });
   ok(Math.abs(hc.cue.pos - hc.here) < 0.002 && hc.cues > 0, 'hot cue set at the playhead (' + hc.cue.pos.toFixed(3) + '), deck:cues emitted');
-  ok(Math.abs(hc.err) < 0.005, 'hot cue jump lands within 5 ms of the cue (' + (hc.err * 1000).toFixed(2) + ' ms)');
+  ok(Math.abs(hc.err) < 0.005, 'hot cue jump lands within 5 ms of the cue (' + (hc.err * 1000).toFixed(2) + ' ms, render clock)');
+  const hcLand = await ev(page, async () => {
+    const c = DJ.engine.deckInfo(1).hotcues[0].pos;
+    const land = await __landing(1, () => DJ.ctl.press('d1.pad1'));
+    DJ.ctl.release('d1.pad1');
+    return (land - c) * 1000;
+  });
+  ok(Math.abs(hcLand) < 0.05, 'hot cue jump: DSP lands exactly on the cue (' + hcLand.toFixed(4) + ' ms)');
   ok(hc.ps.color === '#ff3b47' && hc.ps.lit && hc.ps2.color === null, 'padState: set cue lit in its colour, empty pad dark');
   // quantized: phase preserved
   const hq = await ev(page, async () => {
@@ -394,6 +410,7 @@ async function mainSuite(browser) {
 
   // ---------- EQ kill ----------
   const eq = await ev(page, async () => {
+    DJ.ctl.set('d1.needle', 0.02); DJ.ctl.set('d1.needle', -1);   // rewind: the mixer tests below need ~40 s of audio
     DJ.ctl.press('d1.play');
     await new Promise((r) => setTimeout(r, 300));
     const ch = DJ.engine._debug.chans[1];
@@ -621,10 +638,141 @@ async function mainSuite(browser) {
   await page.close();
 }
 
+async function behaviourSuite(browser) {
+  console.log('\n== deck behaviours ==');
+  const { page, errors } = await newPage(browser);
+  await ev(page, () => DJ.engine.unlock());
+  await ev(page, async () => {
+    const ctx = DJ.engine.ctx, sr = ctx.sampleRate, b = ctx.createBuffer(2, sr * 60, sr);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let t = 0.2; t < 60; t += 60 / 64) { const s = Math.round(t * sr); for (let i = 0; i < 600; i++) d[s + i] = 0.5 * Math.sin(i / 8); } }
+    __bufs.t64 = b; __tracks.t64 = { id: 't64', title: 'Half time', bpm: 64, firstBeat: 0.2, hasAudio: true };
+    DJ.ctl.set('g.quantize', 1);
+    await DJ.engine.loadTrack(1, __tracks.t128);
+    await DJ.engine.loadTrack(2, __tracks.t64);
+  });
+  const r = await ev(page, async () => {
+    const e = DJ.engine, w = (ms) => new Promise((x) => setTimeout(x, ms)), o = {};
+    const near = (a, b, tol) => Math.abs(a - b) < tol;
+    // hot cue preview while paused
+    DJ.ctl.set('d1.needle', 0.2); DJ.ctl.set('d1.needle', -1);
+    DJ.ctl.press('d1.pad2'); DJ.ctl.release('d1.pad2');
+    const hc = e.deckInfo(1).hotcues[1].pos;
+    DJ.ctl.set('d1.needle', 0.5); DJ.ctl.set('d1.needle', -1);
+    DJ.ctl.press('d1.pad2'); await w(400);
+    o.previewPlays = e.deckInfo(1).playing && e.getPosition(1) > hc + 0.2 && e.padState(1, 2).blink;
+    DJ.ctl.release('d1.pad2'); await w(60);
+    o.previewReturns = !e.deckInfo(1).playing && near(e.getPosition(1), hc, 0.002);
+    // preview latched by PLAY
+    DJ.ctl.press('d1.pad2'); DJ.ctl.press('d1.play'); DJ.ctl.release('d1.pad2'); await w(200);
+    o.latched = e.deckInfo(1).playing;
+    // stutter
+    const cue = e.deckInfo(1).cuePoint;
+    await w(300);
+    const land = await __landing(1, () => { DJ.ctl.press('L.shift'); DJ.ctl.press('d1.play'); DJ.ctl.release('L.shift'); });
+    await w(200);
+    o.stutterErr = land - cue;
+    o.stutter = e.deckInfo(1).playing && Math.abs(o.stutterErr) < 1 / 48000 + 1e-9;
+    // half/double-time sync: a 64 BPM track syncs to 128 at ratio 1 (double time)
+    DJ.ctl.press('d2.sync'); DJ.ctl.press('d2.play'); await w(1500);
+    const i2 = e.deckInfo(2);
+    o.halfTime = i2.synced && near(i2.rate, 1, 1e-6) && near(i2.bpm, 64, 0.01);
+    let ph = e.beatAt(2, e.getPosition(2)) - e.beatAt(1, e.getPosition(1)) * 0.5; ph -= Math.round(ph);
+    o.halfPhaseMs = ph * 60 / 64 * 1000;
+    // SHIFT + SYNC on deck 2 makes it master
+    DJ.ctl.press('R.shift'); DJ.ctl.press('d2.sync'); DJ.ctl.release('R.shift');
+    o.shiftSync = e.masterDeck() === 2 && DJ.ctl.get('d2.master') === 1 && DJ.ctl.get('d1.master') === 0;
+    // master pauses → handover to the playing deck
+    DJ.ctl.press('d2.play'); await w(50);
+    o.handover = e.masterDeck() === 1;
+    // manual loop in / out
+    DJ.ctl.press('d1.loop_in'); await w(700); DJ.ctl.press('d1.loop_out');
+    const L = e.deckInfo(1).loop;
+    o.manualLoop = L.enabled && near((L.out - L.in) / (60 / 128), Math.round((L.out - L.in) / (60 / 128)), 1e-6) && L.out - L.in > 0.3;
+    await w(1500);
+    o.manualInside = e.getPosition(1) >= L.in - 0.003 && e.getPosition(1) <= L.out + 0.003;
+    DJ.ctl.press('d1.reloop'); o.reloopExit = !e.deckInfo(1).loop.enabled;
+    await w(1200);
+    DJ.ctl.press('d1.reloop'); await w(100);
+    const p = e.getPosition(1);
+    o.reloopIn = e.deckInfo(1).loop.enabled && p >= L.in - 0.01 && p <= L.out + 0.01;
+    DJ.ctl.press('d1.reloop');
+    // beat jump (SHIFT + 2X) by loop_beats = 4
+    const tJ = e.ctx.currentTime, pJ = e.getPosition(1, tJ);
+    DJ.ctl.press('L.shift'); DJ.ctl.press('d1.loop_double'); DJ.ctl.release('L.shift');
+    await w(200);
+    o.beatJump = (e.getPosition(1, e.ctx.currentTime) - (e.ctx.currentTime - tJ)) - pJ;
+    // cue loop (SHIFT + HOT CUE) on hot cue 2
+    DJ.ctl.press('L.shift'); DJ.ctl.press('d1.mode1'); DJ.ctl.release('L.shift');
+    o.cueLoopMode = DJ.ctl.get('d1.padmode') === 4;
+    DJ.ctl.press('d1.pad2'); DJ.ctl.release('d1.pad2'); await w(300);
+    const CL = e.deckInfo(1).loop;
+    o.cueLoop = CL.enabled && near(CL.in, hc, 1e-6) && near(CL.out - CL.in, 4 * 60 / 128, 1e-6) && e.padState(1, 2).lit;
+    DJ.ctl.press('d1.pad2'); DJ.ctl.release('d1.pad2');
+    o.cueLoopExit = !e.deckInfo(1).loop.enabled;
+    // slicer loop mode loops the 8-beat domain
+    DJ.ctl.press('L.shift'); DJ.ctl.press('d1.mode3'); DJ.ctl.release('L.shift');
+    const SL = e.deckInfo(1).loop;
+    o.slicerLoop = DJ.ctl.get('d1.padmode') === 6 && SL && SL.enabled && near(SL.out - SL.in, 8 * 60 / 128, 1e-6);
+    DJ.ctl.press('d1.mode1');
+    o.slicerLoopLeft = !e.deckInfo(1).loop.enabled && DJ.ctl.get('d1.padmode') === 0;
+    // slip + hot cue: returns to where the track would have been
+    DJ.ctl.set('d1.slip', 1);
+    const tH = e.ctx.currentTime, pH = e.getPosition(1, tH);
+    DJ.ctl.press('d1.pad2'); await w(700);
+    o.slipHotActive = DJ.ctl.get('d1.slip_active') === 1;
+    DJ.ctl.release('d1.pad2'); await w(100);
+    o.slipHotErrMs = ((e.getPosition(1, e.ctx.currentTime) - (e.ctx.currentTime - tH)) - pH) * 1000;
+    DJ.ctl.set('d1.slip', 0);
+    // velocity sampler: pad velocity scales the voice gain
+    e.sampler.load(8, __bufs.short, 'v');
+    DJ.ctl.press('L.shift'); DJ.ctl.press('d1.mode4'); DJ.ctl.release('L.shift');
+    DJ.ctl.press('d1.pad_next');
+    DJ.ctl.press('d1.pad1', 0.3); DJ.ctl.release('d1.pad1');
+    o.velocity = DJ.ctl.get('d1.padmode') === 7 && e.sampler.isPlaying(8) && near(e.sampler.voices[8].g.gain.value, 0.3, 1e-6);
+    e.sampler.stop(8); DJ.ctl.press('d1.pad_prev'); DJ.ctl.press('d1.mode1');
+    // SHIFT + KEY LOCK = tempo range; key lock state unchanged
+    const kl = DJ.ctl.get('d1.keylock'), tr = DJ.ctl.get('d1.tempo_range');
+    DJ.ctl.press('L.shift'); DJ.ctl.toggle('d1.keylock'); DJ.ctl.release('L.shift');
+    o.shiftKeylock = DJ.ctl.get('d1.keylock') === kl && DJ.ctl.get('d1.tempo_range') === (tr + 1) % 4;
+    DJ.ctl.set('d1.tempo_range', tr);
+    // bend buttons ±4 %
+    DJ.ctl.press('d1.bend_up'); await w(300);
+    const sb = await __slope(1, 600);
+    DJ.ctl.release('d1.bend_up');
+    o.bendUp = sb;
+    // deck:pads events fired on discrete changes
+    o.padsEvents = __events.filter((x) => x.ev === 'deck:pads').length;
+    // loading a new track over a playing deck stops it first
+    await e.loadTrack(1, __tracks.t128b);
+    o.reload = !e.deckInfo(1).playing && near(e.getPosition(1), 0.3, 0.002) && e.deckInfo(1).hotcues.every((x) => x === null);
+    return o;
+  });
+  ok(r.previewPlays && r.previewReturns, 'hot cue preview while paused: plays while held (pad blinks), returns on release');
+  ok(r.latched, 'PLAY during a preview keeps playing after release');
+  ok(r.stutter, 'SHIFT + PLAY stutters exactly from the cue point (' + (r.stutterErr * 1000).toFixed(4) + ' ms)');
+  ok(r.halfTime && Math.abs(r.halfPhaseMs) < 10, 'half-time track syncs at ratio 1 (64 BPM ↔ 128), phase ' + r.halfPhaseMs.toFixed(2) + ' ms');
+  ok(r.shiftSync, 'SHIFT + SYNC makes the deck master');
+  ok(r.handover, 'master pauses → master passes to the playing deck');
+  ok(r.manualLoop && r.manualInside, 'LOOP IN / LOOP OUT: quantized whole-beat loop that holds the playhead');
+  ok(r.reloopExit && r.reloopIn, 'RELOOP/EXIT exits, then jumps back into the last loop');
+  ok(Math.abs(r.beatJump - 4 * 60 / 128) < 0.006, 'SHIFT + 2X beat-jumps 4 beats (' + r.beatJump.toFixed(4) + ' s)');
+  ok(r.cueLoopMode && r.cueLoop && r.cueLoopExit, 'CUE LOOP pad: jump to hot cue + loop_beats loop, pad lit, press again exits');
+  ok(r.slicerLoop && r.slicerLoopLeft, 'SLICER LOOP loops the 8-beat domain; leaving the mode exits it');
+  ok(r.slipHotActive && Math.abs(r.slipHotErrMs) < 15, 'SLIP + hot cue: ghost runs, release returns in time (' + r.slipHotErrMs.toFixed(1) + ' ms)');
+  ok(r.velocity, 'VELOCITY SAMPLER: pad velocity sets the voice level (bank 2)');
+  ok(r.shiftKeylock, 'SHIFT + KEY LOCK steps the tempo range');
+  ok(Math.abs(r.bendUp - 1.04) < 0.015, 'BEND + holds +4 % (' + r.bendUp.toFixed(3) + ')');
+  ok(r.padsEvents > 5, 'deck:pads emitted on discrete pad changes (' + r.padsEvents + ')');
+  ok(r.reload, 'loading over a playing deck stops it and resets cues/position');
+  ok(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await page.close();
+}
+
 async function fallbackSuite(browser, query, expectMode, opts) {
   console.log('\n== fallback ' + (query || opts.url) + ' ==');
   const { page, errors } = await newPage(browser, query, opts);
   const mode = await ev(page, () => DJ.engine.mode);
+  console.log('    (' + await ev(page, () => DJ.engine.modeDetail) + ')');
   const want = Array.isArray(expectMode) ? expectMode : [expectMode];
   ok(want.includes(mode), 'mode = ' + want.join(' or ') + ' (' + mode + ')');
   expectMode = mode;
@@ -660,10 +808,14 @@ async function integrationSmoke(browser) {
   try {
     await waitServer();
     browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-    await mainSuite(browser);
+    const only = process.env.ONLY || '';               // e.g. ONLY=behaviour to run one suite
+    const want = (name) => !only || only.split(',').includes(name);
+    if (want('main')) await mainSuite(browser);
+    if (want('behaviour')) await behaviourSuite(browser);
+    if (!want('fallback')) return;
     await fallbackSuite(browser, '?sp=1', 'script', {});
     await fallbackSuite(browser, '?wl=blob', 'blob', {});
-    await fallbackSuite(browser, '', ['blob', 'script'], { allowOthers: true, url: 'file://' + path.join(ROOT, 'index.html') });
+    await fallbackSuite(browser, '', 'blob', { allowOthers: true, url: 'file://' + path.join(ROOT, 'index.html') });
     await integrationSmoke(browser);
   } catch (e) {
     fails++; console.error('TEST CRASH', e);
