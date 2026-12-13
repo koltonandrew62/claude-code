@@ -415,7 +415,24 @@ async function mainSuite(browser) {
   const db = (x) => 20 * Math.log10(Math.max(1e-9, x));
   ok(db(eq.lowKill) < db(eq.lowBase) - 25, 'LOW kill removes the bass band (below 90 Hz: ' + db(eq.lowBase).toFixed(1) + ' → ' + db(eq.lowKill).toFixed(1) + ' dB)');
   ok(db(eq.all) < db(eq.base) - 35, 'all three EQ kills: ' + (db(eq.base) - db(eq.all)).toFixed(1) + ' dB reduction');
-  ok(Math.abs(db(eq.back) - db(eq.base)) < 1, 'EQ at centre is flat again (' + db(eq.back).toFixed(2) + ' vs ' + db(eq.base).toFixed(2) + ' dB)');
+  // isolator magnitude response with steady tones on the unused channel 4
+  const resp = await ev(page, async () => {
+    const ctx = DJ.engine.ctx, ch = DJ.engine._debug.chans[4];
+    const o = ctx.createOscillator(), g = ctx.createGain(); g.gain.value = 0.25; o.connect(g); g.connect(ch.deckIn); o.start();
+    const out = {};
+    const measure = async (f) => { o.frequency.value = f; await new Promise((r) => setTimeout(r, 120)); const a = await __level(ch.trim, 150), b = await __level(ch.eqOut, 150); return 20 * Math.log10(b.rms / a.rms); };
+    for (const f of [50, 250, 1000, 3200, 12000]) out['flat' + f] = await measure(f);
+    DJ.ctl.set('ch4.low', 0); out.lowKill50 = await measure(50); DJ.ctl.set('ch4.low', 0.5);
+    DJ.ctl.set('ch4.mid', 0); out.midKill1000 = await measure(1000); DJ.ctl.set('ch4.mid', 0.5);
+    DJ.ctl.set('ch4.hi', 0); out.hiKill12000 = await measure(12000); DJ.ctl.set('ch4.hi', 0.5);
+    DJ.ctl.set('ch4.hi', 1); out.hiBoost12000 = await measure(12000); DJ.ctl.set('ch4.hi', 0.5);
+    o.stop(); g.disconnect();
+    return out;
+  });
+  const flats = ['flat50', 'flat250', 'flat1000', 'flat3200', 'flat12000'].map((k) => resp[k]);
+  ok(flats.every((x) => Math.abs(x) < 0.5), 'isolator EQ at centre is flat (' + flats.map((x) => x.toFixed(2)).join(', ') + ' dB at 50/250/1k/3.2k/12k Hz)');
+  ok(resp.lowKill50 < -30 && resp.midKill1000 < -30 && resp.hiKill12000 < -30, 'band kills: low@50 ' + resp.lowKill50.toFixed(1) + ', mid@1k ' + resp.midKill1000.toFixed(1) + ', hi@12k ' + resp.hiKill12000.toFixed(1) + ' dB');
+  ok(Math.abs(resp.hiBoost12000 - 6) < 0.6, 'HI full right = +6 dB (' + resp.hiBoost12000.toFixed(2) + ' dB)');
 
   // ---------- trim / fader / crossfader ----------
   const mx = await ev(page, async () => {
