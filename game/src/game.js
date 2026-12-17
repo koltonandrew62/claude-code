@@ -19,6 +19,8 @@ import { createInteractionSystem } from './objects/interactables.js';
 import { createAISystem } from './ai/aiSystem.js';
 import { createMissionSystem } from './mission/missionSystem.js';
 import { createSettingsService } from './settings/settings.js';
+import { createNetSystem } from './net/netSystem.js';
+import { createTelemetrySystem } from './net/telemetry.js';
 
 export const FIXED_DT = 1 / 60;
 
@@ -79,6 +81,8 @@ export async function createGame(opts = {}) {
     createInteractionSystem(),
     createAISystem(),
     createMissionSystem(),
+    createNetSystem(),
+    createTelemetrySystem(),
   ];
   let viewSystems = [];
 

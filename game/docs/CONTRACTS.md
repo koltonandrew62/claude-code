@@ -46,7 +46,7 @@ system = {
   runsInCutscene: false,                // sim systems that also tick during 'cutscene'
 }
 ```
-Sim order: player, weapons, throwables, interaction, ai, mission.
+Sim order: player, weapons, throwables, interaction, ai, mission, net, telemetry.
 View order: environment, levelView, enemyView, throwablesView, pickupView, cameraFx,
 viewmodel, vfx, audio, hud, captions, menus, debug; then `ctx.gfx.render(...)`.
 
@@ -82,6 +82,21 @@ ctx = {
 - `vfx` [G4] (view): impact(point, normal, surface), explosion(pos, radius), tracer(from, to), muzzleFlash(...)
 - `cameraFx` [M3] (view): addTrauma(0..1), kickFov(deg, seconds), playCinematic({shot, marker, duration}, onDone)
 - `ui` [A3] (view): toast(text), showScreen(name, data)
+- `backend` [B2]: online, submitRun(run), getLeaderboard(missionId, difficulty?), saveCloud(data), loadCloud()
+  — HTTP client for server/ (B1) with localStorage/offline fallback; never throws.
+- `achievements` [B2]: list() -> [{id, title, description, unlocked, progress?}], unlocked()
+- `telemetry` [B3]: track(type, data), flush(), exportTrace()
+
+## Backend (server/ — B1)
+Zero-dependency Node server (`node server/index.mjs`, default port 8787, JSON-file storage
+in server/data/). REST under /api: GET /health; POST /profile {deviceId, callsign} ->
+{profileId, token}; GET/PUT /save (Bearer token) campaign progress + settings;
+POST /runs {missionId, difficulty, time, kills, headshots, accuracy, deaths, hash} ->
+{rank}; GET /leaderboards/:missionId?difficulty=; POST /telemetry {events:[...]} (batched);
+GET /stats/:missionId (aggregates: completion rate, median time, death positions).
+Client discovers the server via `?backend=http://host:port` query or
+`localStorage['bm:backend']`; with none it works fully offline.
+Events added: `achievement:unlocked {id, title}`, `backend:status {online}`.
 
 ## Events (ctx.events.emit(type, payload))
 | type | payload | emitted by |
@@ -331,10 +346,13 @@ ghillie hood, officer = beret/cap, smg = light kit).
 | A3 UI | src/ui/hud.js, src/ui/menus.js, src/ui/ui.css, src/ui/screens/* |
 | A4 player/physics | src/player/*, src/physics/*, tests/player.test.js, tests/physics.test.js |
 | A5 mission | src/mission/*, tests/mission.test.js |
-| A6 QA/tools | tools/*, src/debug/*, tests/core.test.js, tests/sim.test.js, tests/e2e/*, docs/TESTING.md |
+| A6 QA/tools | tools/* (except B3's), src/debug/*, tests/core.test.js, tests/sim.test.js, tests/e2e/*, docs/TESTING.md |
 | S1 settings model | src/settings/schema.js, src/settings/settings.js, tests/settings.test.js |
 | S2 settings UI | src/ui/settingsMenu.js, src/ui/settings.css |
 | S3 captions/a11y | src/ui/captions.js, src/ui/captions.css, src/settings/accessibility.js |
 | U1 unreal kit | unreal/** (separate folder) |
+| B1 backend server | server/**, tests/server.test.js |
+| B2 backend client | src/net/netSystem.js, src/net/backend.js, src/net/achievements.js, src/ui/netScreens.js, src/ui/net.css, tests/net.test.js |
+| B3 telemetry/bot QA | src/net/telemetry.js, tools/bot-playtest.mjs, tools/playtest-report.mjs, tests/bot.test.js |
 Integrator-only: index.html, src/main.js, src/game.js, src/core/*, src/story/campaign.js,
 src/world/levels.js, src/world/stubLevel.js, package.json, docs/CONTRACTS.md.
