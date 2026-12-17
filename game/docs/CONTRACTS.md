@@ -346,11 +346,15 @@ ghillie hood, officer = beret/cap, smg = light kit).
 | A3 UI | src/ui/hud.js, src/ui/menus.js, src/ui/ui.css, src/ui/screens/* |
 | A4 player/physics | src/player/*, src/physics/*, tests/player.test.js, tests/physics.test.js |
 | A5 mission | src/mission/*, tests/mission.test.js |
-| A6 QA/tools | tools/* (except B3's), src/debug/*, tests/core.test.js, tests/sim.test.js, tests/e2e/*, docs/TESTING.md |
+| Q1 debug overlay | src/debug/* |
+| Q2 e2e + perf | tools/e2e.mjs, tools/perf.mjs, tests/e2e/* |
+| Q3 determinism/replay | tools/replay.mjs, src/core/replay.js (new), tests/core.test.js, tests/sim.test.js, tests/replay.test.js, docs/TESTING.md |
 | S1 settings model | src/settings/schema.js, src/settings/settings.js, tests/settings.test.js |
 | S2 settings UI | src/ui/settingsMenu.js, src/ui/settings.css |
 | S3 captions/a11y | src/ui/captions.js, src/ui/captions.css, src/settings/accessibility.js |
-| U1 unreal kit | unreal/** (separate folder) |
+| U1 unreal data | unreal/Tools/**, unreal/Content/Data/** |
+| U2 unreal C++ | unreal/Source/**, unreal/Config/**, unreal/BlackMeridian.uproject |
+| U3 unreal guide | unreal/Scripts/**, unreal/README.md, unreal/docs/** |
 | B1 backend server | server/**, tests/server.test.js |
 | B2 backend client | src/net/netSystem.js, src/net/backend.js, src/net/achievements.js, src/ui/netScreens.js, src/ui/net.css, tests/net.test.js |
 | B3 telemetry/bot QA | src/net/telemetry.js, tools/bot-playtest.mjs, tools/playtest-report.mjs, tests/bot.test.js |
