@@ -1,1 +1,150 @@
-/* owned by its agent; see docs/CONTRACTS.md */
+/* Captions & subtitles (S3). Variables come from src/settings/accessibility.js:
+   --sub-size, --sub-bg, --sub-shadow, --motion-scale, --pal-*.
+   Sits between 14% and ~26% from the bottom; the band below is kept for the HUD
+   and the interaction prompt. */
+
+#ui > #captions.cap-root {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14%;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .3em;
+  padding: 0 4vw;
+  box-sizing: border-box;
+  pointer-events: none;
+  user-select: none;
+  font-family: "Barlow", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: var(--sub-size, max(17px, 2.8vh));
+  font-weight: 500;
+  line-height: 1.3;
+  color: #e8e2d0;
+  text-align: center;
+  transition: opacity 160ms ease-out;
+}
+
+#ui > #captions.cap-root.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+
+/* ---- story subtitles ---- */
+.cap-sub {
+  max-width: min(92vw, 40em);
+  opacity: 0;
+  transform: translateY(calc(.22em * var(--motion-scale, 1)));
+  transition: opacity 220ms ease-out, transform 220ms ease-out;
+}
+
+.cap-sub.is-on {
+  opacity: 1;
+  transform: none;
+  transition-duration: 160ms;
+}
+
+.cap-body {
+  display: inline-block;
+  padding: .18em .62em .24em;
+  border-radius: 2px;
+  background: rgba(8, 10, 13, var(--sub-bg, .6));
+  text-shadow: var(--sub-shadow, 0 1px 2px rgba(0, 0, 0, .75));
+}
+
+.cap-line {
+  display: block;
+  text-wrap: balance;
+}
+
+.cap-name {
+  margin-right: .36em;
+  font-family: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  font-weight: 600;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  color: #e8e2d0;
+}
+
+.cap-name.is-enemy {
+  color: #f08a76;
+}
+
+html[data-colorblind="protanopia"] .cap-name.is-enemy,
+html[data-colorblind="deuteranopia"] .cap-name.is-enemy,
+html[data-colorblind="tritanopia"] .cap-name.is-enemy {
+  color: var(--pal-enemy);
+}
+
+.cap-tag {
+  display: inline-block;
+  margin-right: .62em;
+  padding: .04em .42em 0 .52em;
+  border: 1px solid rgba(232, 226, 208, .34);
+  border-radius: 1px;
+  vertical-align: .24em;
+  font-family: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  font-size: .58em;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  text-shadow: none;
+  color: #a9a395;
+}
+
+.cap-sub.is-bark .cap-text {
+  color: #d3cdbd;
+}
+
+.cap-sub.is-swap .cap-line {
+  animation: cap-in 170ms ease-out both;
+}
+
+.cap-sub.is-chain .cap-text {
+  animation: cap-in 150ms ease-out both;
+}
+
+@keyframes cap-in {
+  from { opacity: 0; transform: translateY(calc(.12em * var(--motion-scale, 1))); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- sound captions ---- */
+.cap-sfx-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: .16em .6em;
+  max-width: min(92vw, 44em);
+}
+
+.cap-sfx {
+  padding: .06em .55em .1em;
+  border-radius: 2px;
+  background: rgba(8, 10, 13, calc(var(--sub-bg, .6) * .8));
+  text-shadow: var(--sub-shadow, 0 1px 2px rgba(0, 0, 0, .75));
+  font-size: .74em;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: .015em;
+  color: #cbc5b4;
+  opacity: 0;
+  transition: opacity 220ms ease-out;
+}
+
+.cap-sfx.is-on {
+  opacity: 1;
+  transition-duration: 140ms;
+}
+
+.cap-sfx.is-music {
+  color: #b3ad9d;
+}
+
+html[data-reduce-motion="true"] #captions .cap-sub {
+  transform: none;
+}

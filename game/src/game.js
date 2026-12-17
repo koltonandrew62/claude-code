@@ -135,6 +135,7 @@ export async function createGame(opts = {}) {
 
   // ---- game API ----
   let checkpoint = null;
+  let checkpointRng = 0;
 
   function setMode(mode) {
     const from = state.mode;
@@ -174,6 +175,7 @@ export async function createGame(opts = {}) {
     state.player.yaw = start.yaw || 0;
     for (const s of allSystems()) s.onMissionLoad?.(ctx, mission, level);
     checkpoint = snapshot(state);
+    checkpointRng = rng.getState();
     tracker.mark(state.time.tick, 'mission:loaded', { missionId });
     events.emit('mission:loaded', { missionId, levelId: level.id });
     setMode('briefing');
@@ -189,6 +191,7 @@ export async function createGame(opts = {}) {
 
   function saveCheckpoint(id = 'auto') {
     checkpoint = snapshot(state);
+    checkpointRng = rng.getState();
     tracker.mark(state.time.tick, 'checkpoint', { id });
     events.emit('checkpoint:saved', { id });
   }
@@ -196,7 +199,10 @@ export async function createGame(opts = {}) {
   function restartFromCheckpoint() {
     if (!checkpoint) return;
     const deaths = state.stats.deaths;
+    const keep = { settings: state.settings, progress: state.progress, debug: state.debug };
     restore(state, checkpoint);
+    rng.setState(checkpointRng);
+    Object.assign(state, keep);
     state.stats.deaths = deaths;
     world.clear();
     world.addColliders(buildLevelColliders(ctx.level));
