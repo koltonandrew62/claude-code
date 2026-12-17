@@ -1,0 +1,16 @@
+{
+  "name": "black-meridian",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BLACK MERIDIAN — an original browser military FPS campaign built on three.js",
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/serve.mjs",
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "node tools/e2e.mjs",
+    "shot": "node tools/shot.mjs"
+  },
+  "devDependencies": {
+    "three": "0.187.0"
+  }
+}

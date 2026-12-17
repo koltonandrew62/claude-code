@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black Meridian</title>
+<meta name="claude:search" content="Black Meridian is an original first-person military shooter campaign that runs in the browser. You play Sgt. Rook Adair of Task Force WARDEN across twelve story missions, with harbors, desert refineries, mountain passes and a rain-soaked city rendered in real-time 3D. Similar to modern military FPS campaigns: aim down sights, grenades, squad radio dialogue with subtitles.">
+<link rel="stylesheet" href="src/ui/ui.css">
+<link rel="stylesheet" href="src/ui/settings.css">
+<link rel="stylesheet" href="src/ui/captions.css">
+<style>
+  html,body{margin:0;height:100%;background:#05070a;color:#e8e2d0;overflow:hidden;font:16px/1.5 system-ui,sans-serif}
+  #game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+  #ui{position:fixed;inset:0;pointer-events:none}
+  #ui > *{pointer-events:auto}
+  #boot{position:fixed;inset:0;display:grid;place-items:center;letter-spacing:.3em;font-weight:700;color:#c9b27a}
+  #boot small{display:block;letter-spacing:.1em;font-weight:400;color:#8a8a85;margin-top:8px;text-align:center}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="game" tabindex="0"></canvas>
+<div id="ui"></div>
+<div id="boot">BLACK MERIDIAN<small id="boot-status">Loading engine…</small></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
