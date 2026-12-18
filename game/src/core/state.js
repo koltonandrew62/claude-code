@@ -66,7 +66,7 @@ export function createInitialState(seed = 1) {
     stats: { kills: 0, headshots: 0, shotsFired: 0, shotsHit: 0, damageTaken: 0, deaths: 0, grenadesThrown: 0, missionTime: 0 },
     settings: defaultSettings(),
     progress: { unlocked: 1, completed: {} },  // campaign progress, persisted
-    debug: { god: false, infiniteAmmo: false, noclip: false },
+    debug: { god: false, infiniteAmmo: false, noclip: false, overlay: false, unlockAll: false },
     nextId: 1,
   };
 }

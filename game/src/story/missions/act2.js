@@ -38,7 +38,6 @@ const scene = (shots, actors = []) => ({
 });
 // Lines that play over a scene without blocking it.
 const cine = (...pairs) => ({ type: 'dialogue', channel: 'cinematic', wait: false, lines: lines(...pairs) });
-const cinematic = (shot, marker, duration) => ({ type: 'cinematic', shot, marker, duration });
 const enable = (id, enabled = true) => ({ type: 'enableInteract', id, enabled });
 const alert = (group) => ({ type: 'alert', group });
 const spawn = (group, count, opts = {}) => ({ type: 'spawn', group, count, alert: false, ...opts });
@@ -453,9 +452,14 @@ const M06 = {
     enable('radar_override', false),
     enable('comms_upload', false),
     enable('cable_car_lever', false),
-    cinematic('flyIn', 'radar_station', 6),
     music('stealth'),
-    radio(
+    scene(
+      [shot('flyIn', 'radar_station', 6), shot('track', 'player_start', 5), shot('dolly', 'ridge', 5),
+        shot('closeup', 'sniper_perch', 6, 38)],
+      [actor('okoro', 'player_start', 'talk'), actor('brennan', 'ridge', 'idle'), actor('nakamura', 'sp_ridge_4', 'kneel'),
+        actor('adair', 'sp_ridge_2', 'idle'), actor('kade', 'sniper_perch', 'kneel')],
+    ),
+    cine(
       ['rhee', "Warden, Gull. This is as close as I go. Ceiling's four hundred metres and falling."],
       ['okoro', "Copy, Gull. Thanks for the ride."],
       ['okoro', "Warden, check in."],
@@ -464,6 +468,7 @@ const M06 = {
       ['kade', "Sparrow. Set."],
       ['okoro', "Adair's with me. Sparrow, take the radar roof and walk us in."],
     ),
+    wait(22),
   ],
   steps: [
     {
@@ -698,7 +703,14 @@ const M06 = {
       marker: null,
       onStart: [
         music('somber'),
-        cinematic('pan', 'cable_car', 10),
+        // The car leaves and Kade stays on the brake. Shots are cut to the lines that follow;
+        // the second scene queues behind this one, so there is no cut back to the player.
+        scene(
+          [shot('closeup', 'cable_car_lever', 4, 36), shot('pan', 'cable_car', 4), shot('track', 'cabin', 6),
+            shot('closeup', 'cable_car_lever', 3, 30)],
+          [actor('kade', 'cable_car_lever', 'aim'), actor('okoro', 'cabin', 'idle'),
+            actor('brennan', 'sp_cablecar_5', 'idle'), actor('nakamura', 'sp_cablecar_4', 'kneel')],
+        ),
         radio(
           ['kade', "Brake's holding. You're clear of the wheelhouse."],
           ['kade', "Three on the stairs. Wind left, one."],
@@ -710,6 +722,11 @@ const M06 = {
           ['kade', "Wind's easing. Left, half."],
         ),
         caption('[A long burst of automatic fire. Then only the wind.]'),
+        scene(
+          [shot('static', 'cable_car', 5), shot('closeup', 'cable_car_lever', 6, 32), shot('dolly', 'cabin', 7)],
+          [actor('kade', 'cable_car_lever', 'dead'), actor('okoro', 'cabin', 'talk'),
+            actor('brennan', 'sp_cablecar_5', 'idle'), actor('nakamura', 'sp_cablecar_4', 'kneel')],
+        ),
         wait(4),
         radio(['okoro', "Sparrow, Warden-1. Radio check."]),
         wait(5),
@@ -791,22 +808,29 @@ const M07 = {
     enable('intel_laptop', false),
     enable('fuel_charge', false),
     enable('boat_ignition', false),
-    cinematic('flyIn', 'dock_gate', 6),
     music('tension'),
     caption('[Rain hammering on steel. Rigging slapping in the wind.]'),
-    radio(
+    scene(
+      [shot('flyIn', 'dock_gate', 6), shot('track', 'player_start', 5), shot('closeup', 'sp_gate_4', 5, 36),
+        shot('dolly', 'dock_gate', 9)],
+      [actor('okoro', 'player_start', 'talk'), actor('brennan', 'sp_gate_4', 'idle'), actor('nakamura', 'sp_gate_1', 'kneel'),
+        actor('adair', 'dock_gate', 'idle')],
+    ),
+    cine(
       ['okoro', "Lantern, Warden-1. Feet dry, Varna-Kel."],
       ['hale', "I have you, Captain. Warehouse Four. Nice and quiet."],
       ['okoro', "Warden, check in."],
       ['nakamura', "Wire."],
     ),
+    wait(12),
     caption('[Two clicks on the net]'),
-    radio(
+    cine(
       ['okoro', "Copy, Mule."],
       ['okoro', "Adair, you're on point. Nobody's up high tonight, so you look up for all of us."],
       ['nakamura', "Feels wrong. Nobody on the roof."],
       ['okoro', "It is wrong. Move."],
     ),
+    wait(13),
   ],
   steps: [
     {
@@ -905,6 +929,12 @@ const M07 = {
       onStart: [enable('intel_laptop', true)],
       complete: interact('intel_laptop'),
       onComplete: [
+        scene(
+          [shot('dolly', 'control_room', 6), shot('closeup', 'intel_laptop', 7, 34), shot('orbit', 'control_room', 9),
+            shot('closeup', 'intel_laptop', 9, 30), shot('closeup', 'sp_control_1', 4, 38)],
+          [actor('nakamura', 'intel_laptop', 'kneel'), actor('okoro', 'control_room', 'talk'),
+            actor('brennan', 'sp_control_1', 'aim'), actor('adair', 'sp_control_4', 'idle')],
+        ),
         radio(
           ['nakamura', "Tasking order. 'Hold Warehouse Four for a team of four, arriving by water, oh-one-forty.'"],
           ['nakamura', "Issued twenty-two forty."],
@@ -1108,15 +1138,23 @@ const M08 = {
     enable('hostage', false),
     enable('hotel_intel', false),
     enable('bridge_charge', false),
-    cinematic('flyIn', 'outskirts', 6),
     music('somber'),
     caption('[Fires crackling. A dog barking somewhere. No traffic.]'),
-    radio(
+    scene(
+      [shot('flyIn', 'outskirts', 6), shot('pan', 'market', 7), shot('closeup', 'outskirts', 6, 38),
+        shot('orbit', 'outskirts', 5)],
+      [actor('farouk', 'outskirts', 'talk'), actor('okoro', 'sp_outskirts_2', 'idle'), actor('brennan', 'sp_outskirts_1', 'idle'),
+        actor('nakamura', 'sp_outskirts_3', 'kneel'), actor('adair', 'player_start', 'idle')],
+    ),
+    cine(
       ['farouk', "You see it now? This is what they do when they leave somewhere."],
       ['okoro', "When did it start?"],
       ['farouk', "The old town went the night you took me out. They went door to door asking who spoke to you. Tonight they came back for the rest."],
       ['brennan', "Nadia. I'm sorry."],
       ['farouk', "Don't be sorry, Sergeant. Be quick. The courier lands at eleven."],
+    ),
+    wait(24),
+    radio(
       ['okoro', "Warden, new sets only. Nothing on the old frequencies. Nothing that goes home."],
       ['nakamura', "Lantern's still calling on the old set. Every twenty minutes, on the minute."],
       ['okoro', "Then he's very punctual. Leave it off."],
@@ -1365,6 +1403,12 @@ const M08 = {
         music('somber'),
         radio(['rhee', "Warden, Gull. Riverbank, east of what used to be the bridge. Two minutes."]),
         wait(6),
+        scene(
+          [shot('static', 'plaza', 6), shot('pan', 'market', 6), shot('track', 'bridge', 6), shot('orbit', 'sp_bridge_5', 7),
+            shot('closeup', 'sp_bridge_5', 6, 34)],
+          [actor('okoro', 'sp_bridge_5', 'idle'), actor('brennan', 'sp_bridge_1', 'idle'), actor('nakamura', 'sp_bridge_2', 'kneel'),
+            actor('farouk', 'sp_bridge_3', 'idle'), actor('adair', 'bridge', 'idle')],
+        ),
         radio(
           ['hale', "All stations, all stations. This is Lantern. Priority traffic."],
           ['hale', "As of twenty-three fifty local, Task Force Warden is no longer under the direction of this office."],

@@ -3,7 +3,8 @@
 //
 // node tools/shot.mjs [--mission m01_silent_tide] [--marker dock_gate | --pos x,y,z]
 //   [--yaw deg] [--pitch deg] [--ticks 30] [--wait 1500] [--quality high]
-//   [--width 1280] [--height 720] [--out .shots/shot.png] [--menu] [--eval "js using game"]
+//   [--width 1280] [--height 720] [--out .shots/shot.png] [--menu] [--keep-intro] [--eval "js using game"]
+// The mission intro cinematic is skipped automatically unless --keep-intro is given.
 // Prints console errors and a JSON summary of the game state.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -58,20 +59,34 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const out = path.resolve(root, args.out || '.shots/shot.png');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   const result = await withBrowser(async (page, errors) => {
-    const summary = await page.evaluate(async (a) => {
+    await page.evaluate((a) => {
       const game = window.__GAME__;
-      if (!game) return { error: document.getElementById('boot-status')?.textContent };
+      if (!game) return;
       if (a.quality) game.ctx.services.settings.set('quality', a.quality);
       if (!a.menu) {
         game.loadMission(a.mission || game.campaign.missions[0].id);
         game.startMission();
+        game.state.debug.god = true;
+      }
+    }, args);
+    // the mission intro cinematic plays in real time; skip it unless --keep-intro
+    if (!args.menu && !args['keep-intro']) {
+      for (let i = 0; i < 3; i++) {
+        await page.waitForTimeout(700);
+        await page.evaluate(() => window.__GAME__?.ctx.services.cameraFx?.skipCinematic?.());
+      }
+      await page.waitForTimeout(500);
+    }
+    const summary = await page.evaluate(async (a) => {
+      const game = window.__GAME__;
+      if (!game) return { error: document.getElementById('boot-status')?.textContent };
+      if (!a.menu) {
         const p = game.state.player;
         if (a.marker) { const m = game.ctx.services.level.marker(a.marker); if (m) { p.pos = { x: m.x, y: m.y || 0, z: m.z }; p.yaw = m.yaw || 0; } }
         if (a.pos) { const [x, y, z] = String(a.pos).split(',').map(Number); p.pos = { x, y, z }; }
         p.prevPos = { ...p.pos };
         if (a.yaw !== undefined) p.yaw = Number(a.yaw) * Math.PI / 180;
         if (a.pitch !== undefined) p.pitch = Number(a.pitch) * Math.PI / 180;
-        game.state.debug.god = true;
         game.step(Number(a.ticks || 30));
       }
       if (a.eval) await (new Function('game', `return (async () => { ${a.eval} })()`))(game);

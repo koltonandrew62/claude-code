@@ -27,7 +27,21 @@ const enable = (id, enabled = true) => ({ type: 'enableInteract', id, enabled })
 const setFlag = (flag) => ({ type: 'setFlag', flag, value: true });
 const explosion = (marker, radius) => ({ type: 'explosion', marker, radius });
 const shake = (amount) => ({ type: 'shake', amount });
-const flyIn = (marker) => ({ type: 'cinematic', shot: 'flyIn', marker, duration: 6 });
+// Multi-shot cinematic (M3 format, same builders as act2.js). Top-level shot/marker/duration
+// mirror the first shot and the total running time, so a single-shot player still gets a move.
+const shot = (type, marker, duration, fov) =>
+  (fov ? { shot: type, marker, duration, fov } : { shot: type, marker, duration });
+const actor = (character, marker, pose = 'idle') => ({ character, marker, pose });
+const scene = (shots, actors = []) => ({
+  type: 'cinematic',
+  shot: shots[0].shot,
+  marker: shots[0].marker,
+  duration: shots.reduce((t, s) => t + s.duration, 0),
+  shots,
+  actors,
+});
+// Lines that play over a scene without blocking it.
+const cine = (...lines) => ({ ...say('cinematic')(...lines), wait: false });
 
 const reach = (marker, radius = 6) => ({ type: 'reachMarker', marker, radius });
 const killAll = (group) => ({ type: 'killAll', group });
@@ -35,6 +49,8 @@ const interact = (id) => ({ type: 'interact', id });
 const survive = (seconds) => ({ type: 'survive', seconds });
 const flag = (name) => ({ type: 'flag', flag: name, value: true });
 const all = (...of) => ({ type: 'all', of });
+const any = (...of) => ({ type: 'any', of });
+const timer = (seconds) => ({ type: 'timer', seconds });
 
 // ---------------------------------------------------------------------------
 // M09 — Neon Rain
@@ -79,13 +95,18 @@ const M09 = {
   loadout: { primary: 'smg', secondary: 'pistol', grenades: { frag: 2, flash: 3 } },
   playerStart: 'player_start',
   intro: [
-    flyIn('metro_exit'),
     music('stealth'),
     enable('embassy_server', false),
     enable('ambassador', false),
     enable('garage_door', false),
     enable('lobby_override', false),
-    radio(
+    scene(
+      [shot('flyIn', 'metro_exit', 5), shot('track', 'sp_metro_2', 6), shot('closeup', 'sp_metro_1', 5, 40),
+        shot('dolly', 'metro_exit', 5), shot('static', 'garage', 4)],
+      [actor('okoro', 'player_start', 'talk'), actor('adair', 'metro_exit', 'idle'), actor('brennan', 'sp_metro_1', 'idle'),
+        actor('nakamura', 'sp_metro_2', 'idle'), actor('farouk', 'garage', 'talk')],
+    ),
+    cine(
       ['okoro', 'WARDEN, comms check. Keep it short.'],
       ['brennan', 'Mule. Wet.'],
       ['nakamura', "Wire. Also wet. Something in this tunnel is bigger than me and it's following us."],
@@ -94,6 +115,7 @@ const M09 = {
       ['okoro', "Adair has point. Stay off the outside rail, it's still live."],
       ['farouk', "Tally. Van's on Lindgasse. If you're not out by four, I start driving and I don't stop."],
     ),
+    wait(25),
   ],
   steps: [
     {
@@ -230,6 +252,12 @@ const M09 = {
       ],
       complete: interact('embassy_server'),
       onComplete: [
+        scene(
+          [shot('dolly', 'embassy_server', 5), shot('closeup', 'embassy_server', 6, 34), shot('closeup', 'sp_embassy_5', 4, 38),
+            shot('orbit', 'embassy_server', 7), shot('static', 'embassy_server', 6, 28)],
+          [actor('nakamura', 'embassy_server', 'kneel'), actor('okoro', 'sp_embassy_5', 'talk'),
+            actor('brennan', 'sp_embassy_6', 'aim')],
+        ),
         radio(
           ['nakamura', "We're in. Sault's whole site network, mirrored. Give me a second."],
           ['nakamura', 'Guard rotations for the summit hall. Floor plans. Delegate seating, row by row.'],
@@ -346,7 +374,9 @@ const M09 = {
         ),
         setFlag('m09_clear'),
       ],
-      complete: flag('m09_clear'),
+      // The flag is set after the closing lines. Those queue behind any radio traffic still
+      // waiting for the voice channel, so cap the wait: a fast player must not stand at the van.
+      complete: any(flag('m09_clear'), timer(40)),
     },
   ],
   outro: {
@@ -408,13 +438,18 @@ const M10 = {
   loadout: { primary: 'rifle', secondary: 'shotgun', grenades: { frag: 2, flash: 2 } },
   playerStart: 'player_start',
   intro: [
-    flyIn('avenue'),
     music('tension'),
     enable('embassy_server', false),
     enable('ambassador', false),
     enable('garage_door', false),
     enable('lobby_override', false),
-    radio(
+    scene(
+      [shot('flyIn', 'avenue', 6), shot('pan', 'tower_lobby', 6), shot('track', 'sp_metro_1', 6),
+        shot('closeup', 'player_start', 6, 40)],
+      [actor('okoro', 'metro_exit', 'talk'), actor('farouk', 'player_start', 'talk'), actor('brennan', 'sp_metro_1', 'idle'),
+        actor('weiss', 'sp_metro_2', 'idle'), actor('nakamura', 'sp_metro_3', 'idle')],
+    ),
+    cine(
       ['okoro', "WARDEN moving. Rain's holding."],
       ['rhee', 'Gull. Farm strip, sixty out, tarp over the rotor. You call, I come.'],
       ['okoro', 'Summit air defence?'],
@@ -423,6 +458,7 @@ const M10 = {
       ['rhee', 'Missed you less.'],
       ['farouk', 'The van stays here. If I drive past that tower twice, somebody writes down the plate.'],
     ),
+    wait(24),
   ],
   steps: [
     {
@@ -646,7 +682,12 @@ const M10 = {
       ],
       complete: reach('extract', 10),
       onComplete: [
-        { type: 'cinematic', shot: 'pan', marker: 'extract', duration: 5 },
+        scene(
+          [shot('pan', 'extract', 6), shot('closeup', 'extract', 9, 36), shot('static', 'extract', 6, 28),
+            shot('closeup', 'sp_lobby_1', 5, 38), shot('orbit', 'sp_lobby_3', 7)],
+          [actor('adair', 'extract', 'idle'), actor('nakamura', 'sp_lobby_3', 'kneel'), actor('brennan', 'sp_lobby_1', 'talk'),
+            actor('okoro', 'tower_lobby', 'idle')],
+        ),
         music('tension'),
         radio(
           ['hale', "Sergeant Adair. I can see you at the window. I'm sorry it came to this. I truly am."],
@@ -743,18 +784,23 @@ const M11 = {
   loadout: { primary: 'rifle', secondary: 'pistol', grenades: { frag: 3, flash: 2 } },
   playerStart: 'player_start',
   intro: [
-    flyIn('perimeter'),
     music('stealth'),
     enable('core_override', false),
     enable('launch_abort', false),
     enable('silo_charge', false),
-    radio(
+    scene(
+      [shot('flyIn', 'perimeter', 6), shot('track', 'player_start', 6), shot('pan', 'motor_pool', 5),
+        shot('closeup', 'perimeter_cut', 6, 40)],
+      [actor('okoro', 'player_start', 'talk'), actor('brennan', 'perimeter', 'idle'), actor('nakamura', 'perimeter_cut', 'kneel')],
+    ),
+    cine(
       ['rhee', "Gull. You're down. Taking her back to the river and switching everything off."],
       ['brennan', "Gull, if we don't come back, the tarp's yours."],
       ['rhee', 'Always was.'],
       ['okoro', "WARDEN, fog's on the ground. Single file to the wire. Adair has point."],
       ['nakamura', 'Visibility thirty metres and falling. Their cameras are worse off than we are.'],
     ),
+    wait(23),
   ],
   steps: [
     {
@@ -965,6 +1011,12 @@ const M11 = {
       marker: 'perimeter',
       onStart: [
         music('somber'),
+        scene(
+          [shot('dolly', 'player_start', 6), shot('pan', 'silo', 5), shot('closeup', 'launch_control', 7, 34),
+            shot('closeup', 'perimeter', 3, 38)],
+          [actor('rhee', 'player_start', 'idle'), actor('okoro', 'perimeter', 'talk'), actor('nakamura', 'perimeter_cut', 'kneel'),
+            actor('brennan', 'sp_perimeter_2', 'aim'), actor('sault', 'launch_control', 'talk')],
+        ),
         radio(
           ['rhee', "Gull. On the ground. Kit's on the skid. Take what you can carry and some you can't."],
           ['nakamura', "Fog's lifting. I can see the silo doors from here. They're open."],
@@ -1035,18 +1087,26 @@ const M12 = {
   loadout: { primary: 'lmg', secondary: 'shotgun', grenades: { frag: 3, flash: 2 } },
   playerStart: 'player_start',
   intro: [
-    flyIn('motor_pool'),
     music('action'),
     enable('perimeter_cut', false),
     enable('core_override', false),
     enable('launch_abort', false),
     enable('silo_charge', false),
-    radio(
+    scene(
+      [shot('flyIn', 'motor_pool', 6), shot('closeup', 'player_start', 4, 40), shot('dolly', 'perimeter', 4),
+        shot('closeup', 'launch_control', 8, 34), shot('pan', 'silo', 3)],
+      [actor('okoro', 'perimeter', 'talk'), actor('brennan', 'player_start', 'idle'), actor('nakamura', 'perimeter_cut', 'kneel'),
+        actor('sault', 'launch_control', 'talk')],
+    ),
+    cine(
       ['rhee', "Gull. Lifting. I'll hold south of the fence. One lift, whenever you want it."],
       ['brennan', "Big bag. Big gun. Nobody talk to me, I'm happy."],
       ['okoro', "Fog's gone. They'll see us coming. Let them."],
       ['sault', "It's a beautiful morning for it, Captain. You can see the mountains from my window. I am sorry it has to be this one."],
       ['brennan', 'Stay by the window, then.'],
+    ),
+    wait(25),
+    radio(
       ['okoro', 'Mule.'],
       ['brennan', 'Sorry, boss. It slipped out.'],
     ),
@@ -1158,6 +1218,11 @@ const M12 = {
       complete: interact('launch_abort'),
       onComplete: [
         music('tension'),
+        scene(
+          [shot('closeup', 'launch_abort', 4, 36), shot('orbit', 'launch_abort', 6), shot('pan', 'silo', 5)],
+          [actor('adair', 'launch_abort', 'idle'), actor('nakamura', 'sp_launch_6', 'kneel'), actor('okoro', 'sp_launch_5', 'aim'),
+            actor('brennan', 'sp_launch_4', 'aim')],
+        ),
         radio(
           ['nakamura', "Abort's in. Countdown's frozen. It's frozen!"],
           ['nakamura', "No. No, no. Silo's gone to local. Manual key. They're raising the erector anyway."],
@@ -1252,6 +1317,11 @@ const M12 = {
       objective: 'Check on Sault',
       marker: 'silo',
       onStart: [
+        scene(
+          [shot('dolly', 'silo', 5), shot('closeup', 'silo', 10, 32), shot('static', 'silo', 3, 26)],
+          [actor('sault', 'silo', 'kneel'), actor('okoro', 'sp_silo_2', 'kneel'), actor('brennan', 'sp_silo_8', 'idle'),
+            actor('nakamura', 'sp_final_2', 'idle'), actor('adair', 'sp_final_8', 'idle')],
+        ),
         local(
           ['sault', "Captain Okoro. Forgive me if I don't get up."],
           ['okoro', 'Stay still.'],
@@ -1261,6 +1331,11 @@ const M12 = {
           ['sault', 'You were on time. For once.'],
         ),
         wait(3),
+        scene(
+          [shot('closeup', 'silo', 4, 30), shot('orbit', 'silo', 6)],
+          [actor('sault', 'silo', 'dead'), actor('okoro', 'sp_silo_2', 'kneel'), actor('brennan', 'sp_silo_8', 'idle'),
+            actor('nakamura', 'sp_final_2', 'idle'), actor('adair', 'sp_final_8', 'idle')],
+        ),
         local(['brennan', "He's gone."]),
         radio(
           ['farouk', 'Did he say anything?'],
@@ -1285,6 +1360,13 @@ const M12 = {
       ],
       complete: reach('extract', 10),
       onComplete: [
+        // One scene for the demolition and the last exchange: the `lz` lines queue straight
+        // after this list's, so the final two shots play under them.
+        scene(
+          [shot('closeup', 'sp_final_9', 3.5, 40), shot('static', 'silo', 5.5), shot('closeup', 'sp_final_9', 5, 40),
+            shot('orbit', 'extract', 13), shot('dolly', 'extract', 7, 50)],
+          [actor('brennan', 'sp_final_9', 'idle'), actor('okoro', 'extract', 'talk'), actor('nakamura', 'sp_silo_5', 'kneel')],
+        ),
         radio(['brennan', 'Everybody clear? Firing.']),
         wait(1),
         explosion('silo', 8),

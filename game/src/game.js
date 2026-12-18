@@ -169,6 +169,7 @@ export async function createGame(opts = {}) {
     world.clear();
     world.setBounds(level.bounds);
     world.addColliders(buildLevelColliders(level));
+    world.setGroundSurface?.(level.ground?.material || level.ground?.surface || 'dirt');
     const start = ctx.services.level.marker(mission.playerStart || 'player_start') || { x: 0, y: 0, z: 0, yaw: 0 };
     state.player.pos = { x: start.x, y: start.y || 0, z: start.z };
     state.player.prevPos = { ...state.player.pos };
@@ -289,6 +290,21 @@ export async function createGame(opts = {}) {
     ...ctx.services.game,
     snapshot: () => snapshot(state),
     restore: (snap) => restore(state, snap),
+    /** Restore an arbitrary snapshot (debug tools): rebuilds the world and re-syncs every system. */
+    restoreSnapshot(snap) {
+      if (!snap || !ctx.level) return;
+      const keep = { settings: state.settings, progress: state.progress, debug: state.debug };
+      const mode = state.mode;
+      restore(state, snap);
+      Object.assign(state, keep);
+      state.mode = mode;
+      world.clear();
+      world.setBounds(ctx.level.bounds);
+      world.addColliders(buildLevelColliders(ctx.level));
+      for (const s of allSystems()) s.onCheckpointRestore?.(ctx);
+      tracker.mark(state.time.tick, 'checkpoint:restored', { id: 'debug' });
+      events.emit('checkpoint:restored', { id: 'debug' });
+    },
     hash: () => hashState(state),
     get checkpoint() { return checkpoint; },
     saveSettings: () => savePersisted(state),

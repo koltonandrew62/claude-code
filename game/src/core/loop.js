@@ -16,7 +16,7 @@ export function createLoop({ fixedDt = 1 / 60, maxSubSteps = 6, update, render, 
     last = t;
     if (!(dt > 0)) dt = 0;
     if (dt > 0.25) dt = 0.25;           // tab was hidden: don't spiral
-    acc += dt;
+    acc += dt * api.timeScale;
     const u0 = clock();
     let n = 0;
     while (acc >= fixedDt && n < maxSubSteps) { update(fixedDt); acc -= fixedDt; n++; stats.ticks++; }
@@ -32,13 +32,16 @@ export function createLoop({ fixedDt = 1 / 60, maxSubSteps = 6, update, render, 
     if (fpsAcc >= 0.5) { stats.fps = Math.round(fpsFrames / fpsAcc); fpsAcc = 0; fpsFrames = 0; }
   }
 
-  return {
+  const api = {
     fixedDt,
     stats,
+    /** Simulation speed multiplier (debug slow motion). Rendering is unaffected. */
+    timeScale: 1,
     get running() { return running; },
     start() { if (running) return; running = true; last = clock(); acc = 0; handle = raf(frame); },
     stop() { running = false; caf(handle); },
     /** Advance the simulation n fixed ticks synchronously (no rendering). */
     step(n = 1) { for (let i = 0; i < n; i++) { update(fixedDt); stats.ticks++; } },
   };
+  return api;
 }
