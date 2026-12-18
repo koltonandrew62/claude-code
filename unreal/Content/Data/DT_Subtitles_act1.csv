@@ -1,0 +1,108 @@
+Name,Scene,Speaker,SpeakerName,Text,Audio,Duration
+m02_010,m02_iron_rain,pops,Pops,Incoming! Incoming! Get to the bunkers!,/Game/Audio/VO/m02_iron_rain/m02_010.m02_010,2.93
+m02_020,m02_iron_rain,deuce,Deuce,Who rings the doorbell at four in the morning?,/Game/Audio/VO/m02_iron_rain/m02_020.m02_020,2.09
+m02_030,m02_iron_rain,delgado,Delgado,"Move, Deuce! Cal, Ski, with me!",/Game/Audio/VO/m02_iron_rain/m02_030.m02_030,2.28
+m02_040,m02_iron_rain,ski,Ski,That's close. That's real close!,/Game/Audio/VO/m02_iron_rain/m02_040.m02_040,2.14
+m02_050,m02_iron_rain,hq,Hollis Command,"All Hollis stations, artillery from grid two-niner. Counter-battery is working it. Hold your positions.",/Game/Audio/VO/m02_iron_rain/m02_050.m02_050,7.24
+m02_060,m02_iron_rain,pops,Pops,"Cal, get on the Mark Nineteen. North wall. Anything that moves in that fog, you tell it no.",/Game/Audio/VO/m02_iron_rain/m02_060.m02_060,8.5
+m02_070,m02_iron_rain,jay,Jay,"Pops, ground sensors behind us are lighting up. Behind us. South.",/Game/Audio/VO/m02_iron_rain/m02_070.m02_070,4.46
+m02_080,m02_iron_rain,pops,Pops,South? There's nothing south but the motor pool.,/Game/Audio/VO/m02_iron_rain/m02_080.m02_080,3.3
+m02_090,m02_iron_rain,jay,Jay,Then something's coming up out of the motor pool.,/Game/Audio/VO/m02_iron_rain/m02_090.m02_090,2.14
+m02_100,m02_iron_rain,delgado,Delgado,They're in the wire! They're inside the wire!,/Game/Audio/VO/m02_iron_rain/m02_100.m02_100,2.23
+m02_110,m02_iron_rain,pops,Pops,Turn it around! Contact rear!,/Game/Audio/VO/m02_iron_rain/m02_110.m02_110,2.04
+m02_120,m02_iron_rain,deuce,Deuce,They came out of the ground! They came out of the ground!,/Game/Audio/VO/m02_iron_rain/m02_120.m02_120,3.44
+m02_130,m02_iron_rain,cal,Cal,Grenade out!,/Game/Audio/VO/m02_iron_rain/m02_130.m02_130,0.88
+m02_140,m02_iron_rain,delgado,Delgado,"Ski, on me! Clear the tents!",/Game/Audio/VO/m02_iron_rain/m02_140.m02_140,1.76
+m02_150,m02_iron_rain,ski,Ski,Tent two clear! Tent three... somebody's moving!,/Game/Audio/VO/m02_iron_rain/m02_150.m02_150,2.69
+m02_160,m02_iron_rain,jay,Jay,Hold it! Hold your fire! He's down. He's got his hands up!,/Game/Audio/VO/m02_iron_rain/m02_160.m02_160,3.07
+m02_170,m02_iron_rain,jay,Jay,Hands where I can see them. Nobody's going to hurt you.,/Game/Audio/VO/m02_iron_rain/m02_170.m02_170,2.14
+m02_180,m02_iron_rain,kang,Kang,Don't shoot... please.,/Game/Audio/VO/m02_iron_rain/m02_180.m02_180,1.58
+m02_190,m02_iron_rain,pops,Pops,"Cal. Your call. He moves wrong, you put him down.",/Game/Audio/VO/m02_iron_rain/m02_190.m02_190,4.46
+m02_200_spare,m02_iron_rain,cal,Cal,"Easy. Easy. Jay, talk to him.",/Game/Audio/VO/m02_iron_rain/m02_200_spare.m02_200_spare,2.97
+m02_210_spare,m02_iron_rain,jay,Jay,"He says his name is Kang. He's from Hyesan. He's nineteen, and he's very cold.",/Game/Audio/VO/m02_iron_rain/m02_210_spare.m02_210_spare,4.37
+m02_220_spare,m02_iron_rain,ski,Ski,Tell him I'm nineteen too.,/Game/Audio/VO/m02_iron_rain/m02_220_spare.m02_220_spare,1.63
+m02_230_spare,m02_iron_rain,jay,Jay,"He's nineteen too. He's an idiot, but he won't hurt you.",/Game/Audio/VO/m02_iron_rain/m02_230_spare.m02_230_spare,2.93
+m02_240_spare,m02_iron_rain,kang,Kang,There are Russians in the tunnel. At the old pig farm.,/Game/Audio/VO/m02_iron_rain/m02_240_spare.m02_240_spare,3.02
+m02_250_spare,m02_iron_rain,jay,Jay,He says there's Russians in the tunnel. At the old pig farm.,/Game/Audio/VO/m02_iron_rain/m02_250_spare.m02_250_spare,2.88
+m02_200_shoot,m02_iron_rain,jay,Jay,"...He had his hands up, Cal.",/Game/Audio/VO/m02_iron_rain/m02_200_shoot.m02_200_shoot,1.44
+m02_210_shoot,m02_iron_rain,pops,Pops,"It's done. Jay, check his pockets. Maps, notes, anything.",/Game/Audio/VO/m02_iron_rain/m02_210_shoot.m02_210_shoot,5.15
+m02_220_shoot,m02_iron_rain,jay,Jay,There's a sketch. A farm. Pig pens. And a word written in Russian.,/Game/Audio/VO/m02_iron_rain/m02_220_shoot.m02_220_shoot,3.95
+m02_260,m02_iron_rain,pops,Pops,Russians. In a North Korean tunnel. Under our camp. Somebody tell me I heard that wrong.,/Game/Audio/VO/m02_iron_rain/m02_260.m02_260,7.11
+m02_270,m02_iron_rain,delgado,Delgado,"You heard it right, Pops.",/Game/Audio/VO/m02_iron_rain/m02_270.m02_270,1.44
+m02_280,m02_iron_rain,pops,Pops,Then we go look.,/Game/Audio/VO/m02_iron_rain/m02_280.m02_280,1.21
+m03_010,m03_tunnel_five,pops,Pops,"Tunnel entrance, under the pig shed. Night vision on. Nobody touches a wire they didn't put there.",/Game/Audio/VO/m03_tunnel_five/m03_010.m03_010,7.52
+m03_020,m03_tunnel_five,deuce,Deuce,It smells like a pig died in a basement.,/Game/Audio/VO/m03_tunnel_five/m03_020.m03_020,2.18
+m03_030,m03_tunnel_five,ski,Ski,A pig did die in a basement. Look.,/Game/Audio/VO/m03_tunnel_five/m03_030.m03_030,2.55
+m03_040,m03_tunnel_five,jay,Jay,"No signal down here. Past the first bend, we're on our own.",/Game/Audio/VO/m03_tunnel_five/m03_040.m03_040,3.48
+m03_050,m03_tunnel_five,delgado,Delgado,Two meters wide. One way in. I hate this.,/Game/Audio/VO/m03_tunnel_five/m03_050.m03_050,2.46
+m03_060,m03_tunnel_five,pops,Pops,Everybody hates this. Move.,/Game/Audio/VO/m03_tunnel_five/m03_060.m03_060,2.0
+m03_070,m03_tunnel_five,cal,Cal,"Contact! Two, in the alcove!",/Game/Audio/VO/m03_tunnel_five/m03_070.m03_070,2.55
+m03_080,m03_tunnel_five,delgado,Delgado,Down! Get down!,/Game/Audio/VO/m03_tunnel_five/m03_080.m03_080,1.16
+m03_090,m03_tunnel_five,deuce,Deuce,Can't use the big gun in here. I'm gonna ricochet myself to death.,/Game/Audio/VO/m03_tunnel_five/m03_090.m03_090,3.76
+m03_100,m03_tunnel_five,pops,Pops,"Short bursts. Deuce, rear security.",/Game/Audio/VO/m03_tunnel_five/m03_100.m03_100,2.69
+m03_110,m03_tunnel_five,jay,Jay,Water's rising. This next section's flooded to the chest.,/Game/Audio/VO/m03_tunnel_five/m03_110.m03_110,3.2
+m03_120,m03_tunnel_five,ski,Ski,"Rifles up. Up, up. Oh, that's cold. That's so cold.",/Game/Audio/VO/m03_tunnel_five/m03_120.m03_120,3.2
+m03_130,m03_tunnel_five,pops,Pops,Light ahead. Voices. That's not Korean.,/Game/Audio/VO/m03_tunnel_five/m03_130.m03_130,3.07
+m03_140,m03_tunnel_five,russian,Russian soldier,Burn everything! Faster!,/Game/Audio/VO/m03_tunnel_five/m03_140.m03_140,1.81
+m03_150,m03_tunnel_five,pops,Pops,Breach and clear! Go!,/Game/Audio/VO/m03_tunnel_five/m03_150.m03_150,1.58
+m03_160,m03_tunnel_five,delgado,Delgado,Room clear! They're burning paper!,/Game/Audio/VO/m03_tunnel_five/m03_160.m03_160,1.86
+m03_170,m03_tunnel_five,cal,Cal,Grab what you can! Stomp it out!,/Game/Audio/VO/m03_tunnel_five/m03_170.m03_170,2.0
+m03_180,m03_tunnel_five,jay,Jay,Pops. This one didn't burn. It's a manifest. Russian and Korean on the same page.,/Game/Audio/VO/m03_tunnel_five/m03_180.m03_180,5.02
+m03_190,m03_tunnel_five,jay,Jay,Black meridian. Again. Both languages. Item one of two. Item two of two. Rail. Rason. Twenty-four December.,/Game/Audio/VO/m03_tunnel_five/m03_190.m03_190,7.24
+m03_200,m03_tunnel_five,delgado,Delgado,Two of what?,/Game/Audio/VO/m03_tunnel_five/m03_200.m03_200,0.79
+m03_210,m03_tunnel_five,jay,Jay,It doesn't say. The kind of thing you need a manifest for.,/Game/Audio/VO/m03_tunnel_five/m03_210.m03_210,2.93
+m03_220,m03_tunnel_five,deuce,Deuce,I don't like the kind of thing you need a manifest for.,/Game/Audio/VO/m03_tunnel_five/m03_220.m03_220,2.74
+m03_230,m03_tunnel_five,russian,Russian soldier,Blow the tunnel! Now!,/Game/Audio/VO/m03_tunnel_five/m03_230.m03_230,1.9
+m03_240,m03_tunnel_five,pops,Pops,Charges! They're dropping the tunnel! Run!,/Game/Audio/VO/m03_tunnel_five/m03_240.m03_240,2.97
+m03_250,m03_tunnel_five,ski,Ski,"Go, go, go, go!",/Game/Audio/VO/m03_tunnel_five/m03_250.m03_250,1.21
+m03_260,m03_tunnel_five,cal,Cal,Keep moving! Don't look back!,/Game/Audio/VO/m03_tunnel_five/m03_260.m03_260,1.9
+m03_270,m03_tunnel_five,okoro,Okoro,"Sergeant Harker. Captain Okoro, Royal Marines. I'm with the joint intelligence cell.",/Game/Audio/VO/m03_tunnel_five/m03_270.m03_270,5.02
+m03_280,m03_tunnel_five,okoro,Okoro,I'm told your people found something they weren't supposed to.,/Game/Audio/VO/m03_tunnel_five/m03_280.m03_280,3.11
+m03_290,m03_tunnel_five,pops,Pops,"Ma'am, I'm told a lot of things. Usually by people who weren't in the tunnel.",/Game/Audio/VO/m03_tunnel_five/m03_290.m03_290,5.2
+m03_300,m03_tunnel_five,okoro,Okoro,"Fair. Show me the manifest, and I'll tell you who's going to try to bury it.",/Game/Audio/VO/m03_tunnel_five/m03_300.m03_300,4.55
+m04_010,m04_overwatch,nakamura,Nakamura,"Reaper two-one, on station over Rason. Cloud at eight thousand, snow below. Lovely night for it.",/Game/Audio/VO/m04_overwatch/m04_010.m04_010,6.13
+m04_020,m04_overwatch,commander,Lt. Col. Briggs,"Captain, you're cleared to observe. Observe. Not interpret. Hale's office was very specific.",/Game/Audio/VO/m04_overwatch/m04_020.m04_020,6.78
+m04_030,m04_overwatch,nakamura,Nakamura,"Copy, sir. Observing very hard.",/Game/Audio/VO/m04_overwatch/m04_030.m04_030,2.28
+m04_040,m04_overwatch,nakamura,Nakamura,Rail yard's busy for midnight. Three locomotives. One's warm. Engine running.,/Game/Audio/VO/m04_overwatch/m04_040.m04_040,4.6
+m04_050,m04_overwatch,nakamura,Nakamura,"Flatcar near the back. Big container, no markings. Guards standing around it in the snow at midnight. Around one box.",/Game/Audio/VO/m04_overwatch/m04_050.m04_050,7.43
+m04_060,m04_overwatch,commander,Lt. Col. Briggs,Ivy.,/Game/Audio/VO/m04_overwatch/m04_060.m04_060,0.65
+m04_070,m04_overwatch,nakamura,Nakamura,"I'm not interpreting, sir. I'm admiring the scenery.",/Game/Audio/VO/m04_overwatch/m04_070.m04_070,3.2
+m04_080,m04_overwatch,commander,Lt. Col. Briggs,Hale's office says you're not authorized to be looking at that train.,/Game/Audio/VO/m04_overwatch/m04_080.m04_080,3.76
+m04_090,m04_overwatch,nakamura,Nakamura,"I'm not looking at it. I'm looking near it. Lovely scenery, sir.",/Game/Audio/VO/m04_overwatch/m04_090.m04_090,4.41
+m04_100,m04_overwatch,rhee,Gull,"Reaper, Gull. Five minutes out, two birds, low and dark. I'd love to know what I'm flying into.",/Game/Audio/VO/m04_overwatch/m04_100.m04_100,6.13
+m04_110,m04_overwatch,nakamura,Nakamura,"Gull, Reaper. Two gun trucks at the north end of the yard. Marking them now.",/Game/Audio/VO/m04_overwatch/m04_110.m04_110,4.78
+m04_120,m04_overwatch,nakamura,Nakamura,Old anti-air gun by the water tower. Marked. Don't fly over the water tower.,/Game/Audio/VO/m04_overwatch/m04_120.m04_120,4.74
+m04_130,m04_overwatch,rhee,Gull,"Wasn't planning on it. Thanks, Reaper.",/Game/Audio/VO/m04_overwatch/m04_130.m04_130,2.28
+m04_140,m04_overwatch,pops,Pops,"Reaper, Deadhorse. Which car?",/Game/Audio/VO/m04_overwatch/m04_140.m04_140,2.14
+m04_150,m04_overwatch,nakamura,Nakamura,Third from the end. The flatcar. The box with all the friends standing around it.,/Game/Audio/VO/m04_overwatch/m04_150.m04_150,4.74
+m04_160,m04_overwatch,nakamura,Nakamura,"Train's moving. Northbound, toward the bridge. You've got about twelve minutes.",/Game/Audio/VO/m04_overwatch/m04_160.m04_160,4.23
+m04_170,m04_overwatch,nakamura,Nakamura,Wait. Radar. Something's painting me. Something's...,/Game/Audio/VO/m04_overwatch/m04_170.m04_170,2.69
+m04_180,m04_overwatch,nakamura,Nakamura,"Missile! Missile in the air! Breaking left, breaking...",/Game/Audio/VO/m04_overwatch/m04_180.m04_180,6.46
+m04_190,m04_overwatch,nakamura,Nakamura,"I've lost the bird. I've lost the bird. Deadhorse, you're on your own.",/Game/Audio/VO/m04_overwatch/m04_190.m04_190,4.6
+m04_200,m04_overwatch,commander,Lt. Col. Briggs,Captain. Shut it down. That's an order.,/Game/Audio/VO/m04_overwatch/m04_200.m04_200,2.0
+m04_210,m04_overwatch,nakamura,Nakamura,"Shutting down, sir. Recording saved. Accidentally. Twice.",/Game/Audio/VO/m04_overwatch/m04_210.m04_210,3.44
+m05_010,m05_tumen_bridge,rhee,Gull,Train's below us. Matching speed. Thirty seconds. Strangest landing of your life.,/Game/Audio/VO/m05_tumen_bridge/m05_010.m05_010,4.97
+m05_020,m05_tumen_bridge,pops,Pops,Hook up. Fast-rope on my word. Go!,/Game/Audio/VO/m05_tumen_bridge/m05_020.m05_020,3.34
+m05_030,m05_tumen_bridge,ski,Ski,We're jumping on a moving train. We are jumping on a moving train!,/Game/Audio/VO/m05_tumen_bridge/m05_030.m05_030,4.27
+m05_040,m05_tumen_bridge,delgado,Delgado,"Then jump on it, Ski!",/Game/Audio/VO/m05_tumen_bridge/m05_040.m05_040,1.39
+m05_050,m05_tumen_bridge,deuce,Deuce,Feet on the roof. Feet on the roof. Okay. Okay. Never doing that again.,/Game/Audio/VO/m05_tumen_bridge/m05_050.m05_050,5.29
+m05_060,m05_tumen_bridge,pops,Pops,Third from the end. Work back. Car by car.,/Game/Audio/VO/m05_tumen_bridge/m05_060.m05_060,3.44
+m05_070,m05_tumen_bridge,cal,Cal,Door's locked. Breaching.,/Game/Audio/VO/m05_tumen_bridge/m05_070.m05_070,1.95
+m05_080,m05_tumen_bridge,jay,Jay,Cars ahead are full of guys in white. Russian and Korean both.,/Game/Audio/VO/m05_tumen_bridge/m05_080.m05_080,3.25
+m05_090,m05_tumen_bridge,delgado,Delgado,Watch the wind on the roofs! Stay low!,/Game/Audio/VO/m05_tumen_bridge/m05_090.m05_090,2.23
+m05_100,m05_tumen_bridge,cal,Cal,Coming through!,/Game/Audio/VO/m05_tumen_bridge/m05_100.m05_100,1.07
+m05_110,m05_tumen_bridge,pops,Pops,"Container's ahead. Ski, Cal, cut the lock.",/Game/Audio/VO/m05_tumen_bridge/m05_110.m05_110,3.25
+m05_120,m05_tumen_bridge,ski,Ski,It's... it's concrete. It's a box full of concrete.,/Game/Audio/VO/m05_tumen_bridge/m05_120.m05_120,3.62
+m05_130,m05_tumen_bridge,jay,Jay,"There's a tracker. It's beeping. Pops, there's a radio in here.",/Game/Audio/VO/m05_tumen_bridge/m05_130.m05_130,3.25
+m05_140,m05_tumen_bridge,ostrov,Ostrov,"Good evening, Sergeant. You must be cold. I apologize for the weather.",/Game/Audio/VO/m05_tumen_bridge/m05_140.m05_140,3.85
+m05_150,m05_tumen_bridge,ostrov,Ostrov,You are very brave. And one day late.,/Game/Audio/VO/m05_tumen_bridge/m05_150.m05_150,2.65
+m05_160,m05_tumen_bridge,pops,Pops,Who is this?,/Game/Audio/VO/m05_tumen_bridge/m05_160.m05_160,1.07
+m05_170,m05_tumen_bridge,ostrov,Ostrov,"Someone who has already crossed the line. Merry Christmas, Sergeant.",/Game/Audio/VO/m05_tumen_bridge/m05_170.m05_170,4.09
+m05_180,m05_tumen_bridge,jay,Jay,Armored train coming the other way! On the bridge!,/Game/Audio/VO/m05_tumen_bridge/m05_180.m05_180,2.46
+m05_190,m05_tumen_bridge,pops,Pops,Off the train! Off the train now! Over the side!,/Game/Audio/VO/m05_tumen_bridge/m05_190.m05_190,3.48
+m05_200,m05_tumen_bridge,delgado,Delgado,That's forty feet to the ice!,/Game/Audio/VO/m05_tumen_bridge/m05_200.m05_200,1.63
+m05_210,m05_tumen_bridge,pops,Pops,Then it's forty feet! Jump!,/Game/Audio/VO/m05_tumen_bridge/m05_210.m05_210,1.86
+m05_220,m05_tumen_bridge,deuce,Deuce,"Aw, hell.",/Game/Audio/VO/m05_tumen_bridge/m05_220.m05_220,1.53
+m05_230,m05_tumen_bridge,rhee,Gull,Gull has eyes on you. Ice is holding. I'm coming down. Run to me.,/Game/Audio/VO/m05_tumen_bridge/m05_230.m05_230,3.67
+m05_240,m05_tumen_bridge,cal,Cal,Go! Go! I'm last!,/Game/Audio/VO/m05_tumen_bridge/m05_240.m05_240,1.9
+m05_250,m05_tumen_bridge,rhee,Gull,Everybody's in! Pulling pitch. Heads down!,/Game/Audio/VO/m05_tumen_bridge/m05_250.m05_250,2.79
