@@ -2,8 +2,12 @@
 // and chain reactions. Pure simulation code — no DOM, no three.js, seeded ctx.rng only.
 //
 // Damage routing (see docs/CONTRACTS.md):
-//   enemies -> 'hit' {targetType:'enemy'}  (AI applies armour / kills)
-//   player  -> 'hit' {targetType:'player'} (player system applies damage, emits player:damaged)
+//   'explosion' {position, radius, damage, source, kind, weaponId} is emitted FIRST. The AI (A1)
+//     and the player system (A4) both apply blast damage from that event themselves.
+//   enemies -> also 'hit' {targetType:'enemy', explosive:true} for hit markers / telemetry; the AI
+//     ignores explosive hits in the same tick as an 'explosion', so there is no double damage.
+//   player  -> NO 'hit' by default (A4 already takes blast damage from 'explosion'; a second
+//     path would double it). Set EXPLOSION_ROUTING.playerHit = true if A4 stops doing that.
 //   barrels -> handled here (state.props), never via events
 // Every blast 'hit' carries explosive:true, sourcePos, fromDir (unit vector from the
 // target TOWARD the blast: where the damage came from) and blastDir (the opposite).
@@ -28,7 +32,10 @@ export const BARREL = {
 /** Bullet damage used when a weapon reports 0 damage against world geometry. */
 export const BULLET_FALLBACK_DAMAGE = { pistol: 24, smg: 22, rifle: 30, lmg: 32, shotgun: 14, sniper: 95, melee: 10 };
 
-const BLAST_LIFT = 0.22; // raise blast origin so grenades lying on a surface still see over it
+const BLAST_LIFT = 0.22;
+
+/** Which blast results are also sent as 'hit' events (see header). */
+export const EXPLOSION_ROUTING = { enemyHit: true, playerHit: false }; // raise blast origin so grenades lying on a surface still see over it
 
 /**
  * Normalised blast falloff: 1 inside `inner`, eased down to 0 at `radius`.
@@ -237,7 +244,7 @@ export function applyBlast(ctx, pos, opts = {}) {
     if (dmg < 1) continue;
     const chest = { x: e.pos.x, y: e.pos.y + h * 0.55, z: e.pos.z };
     summary.enemies.push({ id: e.id, damage: dmg, distance: ex.nearest });
-    hitFor('enemy', e.id, chest, dmg);
+    if (EXPLOSION_ROUTING.enemyHit) hitFor('enemy', e.id, chest, dmg);
   }
 
   // player
@@ -249,8 +256,10 @@ export function applyBlast(ctx, pos, opts = {}) {
       if (ex.fraction) {
         const dmg = maxDamage * blastFalloff(ex.nearest, radius, inner) * (0.45 + 0.55 * ex.fraction);
         if (dmg >= 1) {
+          const chest = { x: p.pos.x, y: p.pos.y + h * 0.55, z: p.pos.z };
           summary.player = dmg;
-          hitFor('player', 'player', { x: p.pos.x, y: p.pos.y + h * 0.55, z: p.pos.z }, dmg);
+          summary.playerFromDir = unit(origin.x - chest.x, origin.y - chest.y, origin.z - chest.z);
+          if (EXPLOSION_ROUTING.playerHit) hitFor('player', 'player', chest, dmg);
         }
       }
     }
@@ -295,9 +304,10 @@ export function spawnExplosion(ctx, pos, opts = {}) {
   const radius = clamp(opts.radius ?? 6, 0, 60);
   const damage = Math.max(0, opts.damage ?? 120);
   const source = opts.source ?? 'world';
+  const weaponId = opts.weaponId || (opts.kind && opts.kind !== 'generic' ? opts.kind : 'explosion');
   ctx.events.emit('explosion', {
     position, radius, damage, source,
-    persistent: !!opts.persistent, kind: opts.kind || 'generic',
+    persistent: !!opts.persistent, kind: opts.kind || 'generic', weaponId,
   });
-  return applyBlast(ctx, position, { ...opts, radius, damage, source, weaponId: opts.weaponId || opts.kind || 'explosion' });
+  return applyBlast(ctx, position, { ...opts, radius, damage, source, weaponId });
 }

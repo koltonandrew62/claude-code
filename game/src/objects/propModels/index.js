@@ -34,6 +34,14 @@ function materialFor(T, lib, name) {
   return resolveMaterial(T, lib, name);
 }
 
+export function propTemplate(T, kind, lib, opts = {}) {
+  const model = MODELS[kind] || MODELS.crate;
+  const nv = model.variants || 1;
+  const variant = Number.isInteger(opts.variant) ? ((opts.variant % nv) + nv) % nv : ((opts.seed ?? 1) >>> 0) % nv;
+  const tpl = template(T, MODELS[kind] ? kind : 'crate', variant);
+  return tpl.parts.map((p) => ({ geometry: p.geometry, material: materialFor(T, lib, p.mat), name: p.mat }));
+}
+
 export function buildPropMesh(T, kind, lib, opts = {}) {
   const model = MODELS[kind] || MODELS.crate;
   const seed = (opts.seed ?? 1) >>> 0;

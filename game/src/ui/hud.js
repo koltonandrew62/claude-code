@@ -338,8 +338,9 @@ export function createHudSystem() {
   }
 
   function updatePrompt(s) {
-    const p = s.player, id = p.nearbyInteractable;
-    const it = id ? s.interactables.find((i) => i.id === id) : null;
+    const p = s.player, ip = p.interactPrompt, id = ip?.id ?? p.nearbyInteractable;
+    let it = id ? s.interactables.find((i) => i.id === id) : null;
+    if (!it && ip) it = { id, kind: ip.kind, prompt: ip.prompt, duration: ip.source === 'interactable' ? 1 : 0 };
     if (!it || it.done || it.enabled === false) { E.prompt.classList.remove('is-on'); return; }
     E.prompt.classList.add('is-on');
     const hold = (it.duration || 0) > 0.25;
@@ -460,7 +461,7 @@ export function createHudSystem() {
       if (!on) return;
       const scale = String(s.settings.hudScale || 1);
       if (root._scale !== scale) { root._scale = scale; root.style.setProperty('--hud-scale', scale); toastHost.style.setProperty('--hud-scale', scale); }
-      const def = c.services.weapons?.currentDef?.();
+      let def = null; try { def = c.services.weapons?.currentDef?.(); } catch { /* weapons optional */ }
       const heading = headingOf(s.player.yaw || 0);
       const cur = updateObjective(s);
       const marker = s.objectives.find((o) => o.status === 'active' && o.marker)?.marker || null;

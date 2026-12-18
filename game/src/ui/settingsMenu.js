@@ -137,12 +137,17 @@ export function openSettings(ctx, container, { onClose, tab } = {}) {
   };
 
   const entries = buildEntries(svc, get);
-  const tabs = [...TABS];
+  const tabs = Array.isArray(svc?.categories) && svc.categories.length
+    ? svc.categories.map((c) => ({ id: c.id, label: c.label || humanize(c.id) }))
+    : [...TABS];
   for (const e of entries) if (!tabs.some((t) => t.id === e.category)) tabs.push({ id: e.category, label: humanize(e.category) });
   const bindEntries = entries.filter((e) => e.type === 'keybind');
   const bindActions = bindEntries.length
     ? bindEntries.map((e) => ({ action: e.action || e.key.replace(/^(bind|binding|key)[._:-]?/i, ''), entry: e }))
     : ACTIONS.filter((a) => !HIDDEN_ACTIONS.has(a)).map((action) => ({ action, entry: null }));
+  const perActionKeys = bindEntries.some((e) => e.key.startsWith('bind:'));
+  const SLOT_NAMES = ['Primary', 'Secondary', 'Tertiary'];
+  const slotCount = (entry) => Math.max(1, Math.min(3, Number(entry?.slots ?? svc?.bindingSlots ?? 2) || 2));
 
   // ---------- skeleton ----------
   const prevFocus = document.activeElement;
@@ -162,9 +167,10 @@ export function openSettings(ctx, container, { onClose, tab } = {}) {
   const infoCat = h('p', { class: 'bms-info-cat' });
   const infoTitle = h('h2', { class: 'bms-info-title' });
   const infoDesc = h('p', { class: 'bms-info-desc' });
+  const infoOpt = h('p', { class: 'bms-info-opt' });
   const infoMeta = h('dl', { class: 'bms-info-meta' });
   const infoHints = h('div', { class: 'bms-info-hints' });
-  const info = h('aside', { class: 'bms-info', 'aria-live': 'polite' }, h('div', { class: 'bms-info-inner' }, infoCat, infoTitle, infoDesc, infoMeta, infoHints));
+  const info = h('aside', { class: 'bms-info', 'aria-live': 'polite' }, h('div', { class: 'bms-info-inner' }, infoCat, infoTitle, infoDesc, infoOpt, infoMeta, infoHints));
   const body = h('main', { class: 'bms-body' }, h('div', { class: 'bms-listwrap' }, list), info);
   const notice = h('p', { class: 'bms-notice', role: 'status' });
   const resetBtn = h('button', { class: 'bms-btn', type: 'button', 'data-foot': '' }, 'Reset to defaults');
@@ -208,8 +214,13 @@ export function openSettings(ctx, container, { onClose, tab } = {}) {
   const valueOf = (e) => { const v = get(e.key); return v === undefined ? e.default : v; };
   function apply(e, v) {
     lastEdited = e.key;
-    set(e.key, v);
-    if (e.key === 'quality') applyPreset(v);
+    if (e.key === 'quality' && typeof svc?.applyPreset === 'function') {
+      // Picking a preset in the menu applies all of it, discarding per-option tweaks.
+      try { svc.applyPreset(v, { keepCustom: false }); } catch (err) { console.warn('[settings] applyPreset failed', err); set(e.key, v); }
+    } else {
+      set(e.key, v);
+      if (e.key === 'quality') applyPresetFallback(v);
+    }
     refreshAll();
     lastEdited = null;
   }
@@ -224,12 +235,18 @@ export function openSettings(ctx, container, { onClose, tab } = {}) {
     const v = p[name];
     return v && typeof v === 'object' ? (v.values && typeof v.values === 'object' ? v.values : v) : null;
   }
-  function applyPreset(name) {
+  function applyPresetFallback(name) {
     const p = presetFor(name);
     if (!p) return;
     for (const [k, v] of Object.entries(p)) if (k !== 'quality' && get(k) !== undefined && !same(get(k), v)) set(k, v);
   }
+  function presetInfo() {
+    try { const st = svc?.presetState?.(); if (st && typeof st === 'object') return st; } catch { /* fall through */ }
+    return null;
+  }
   function qualityIsCustom() {
+    const st = presetInfo();
+    if (st) return !!st.custom;
     const p = presetFor(get('quality'));
     if (!p) return false;
     return Object.entries(p).some(([k, v]) => k !== 'quality' && get(k) !== undefined && !same(get(k), v));
@@ -238,7 +255,11 @@ export function openSettings(ctx, container, { onClose, tab } = {}) {
     const stored = get('bindings');
     const base = stored && typeof stored === 'object' ? { ...DEFAULT_BINDINGS, ...stored } : (ctx?.input?.bindings || DEFAULT_BINDINGS);
     const out = {};
-    for (const [a, codes] of Object.entries(base)) out[a] = Array.isArray(codes) ? codes.filter(Boolean) : [];
+    for (const [a, codes] of Object.entries(base)) out[a] = Array.isArray(codes) ? [...codes] : [];
+    if (perActionKeys) {
+      // services.settings keeps slot positions ('bind:<action>' -> [code|null, ...])
+      for (const { action } of bindActions) { const v = get(`bind:${action}`); if (Array.isArray(v)) out[action] = [...v]; }
+    }
     return out;
   }
   const writeBindings = (map) => set('bindings', map);
@@ -361,7 +382,7 @@ export function openSettings(ctx, container, { onClose, tab } = {}) {
         if (flash && last !== undefined && !same(last, v)) pulse(row);
         last = v;
       },
-      current: () => (e.key === 'quality' && qualityIsCustom() ? `Custom (from ${options[idx()]?.label ?? '?'})` : options[idx()]?.label ?? String(valueOf(e))),
+      current: () => (e.key === 'quality' && qualityIsCustom() ? `Custom, based on ${options[idx()]?.label ?? 'preset'}` : options[idx()]?.label ?? String(valueOf(e))),
       defaultText: () => options.find((o) => same(o.value, e.default))?.label ?? null,
       hints: isToggle ? [[['Enter'], 'Switch'], [['Left', 'Right'], 'Off / on']] : [[['Left', 'Right'], 'Change'], [['Enter'], 'Next option']],
     };
@@ -448,12 +469,15 @@ export function openSettings(ctx, container, { onClose, tab } = {}) {
     const note = h('span', { class: 'bms-note' });
     const row = h('div', { class: 'bms-row bms-row-bind', 'data-action': action },
       h('div', { class: 'bms-row-head' }, h('span', { class: 'bms-label', text: name }), note));
-    const slots = [0, 1].map((i) => {
-      const b = h('button', { class: 'bms-slot', type: 'button', 'data-nav': '', 'data-slot': String(i), 'aria-label': `${name}, ${i ? 'secondary' : 'primary'} binding` });
+    const n = slotCount(entry);
+    const slots = Array.from({ length: n }, (_, i) => {
+      const b = h('button', { class: 'bms-slot', type: 'button', 'data-nav': '', 'data-slot': String(i), 'aria-label': `${name}, ${SLOT_NAMES[i].toLowerCase()} binding` });
       b.addEventListener('click', () => { if (!dialog && !capture) startCapture(ctrl, i); });
       return b;
     });
-    row.append(h('div', { class: 'bms-ctl bms-slots' }, ...slots));
+    const box = h('div', { class: 'bms-ctl bms-slots' }, ...slots);
+    box.style.setProperty('--n', n);
+    row.append(box);
     const ctrl = {
       e: { key: action, label: name, description: entry?.description || info[2] || '', group: entry?.group || info[0] || 'Bindings' },
       row, kind: 'keybind', action, navs: slots, slots,
@@ -473,8 +497,8 @@ export function openSettings(ctx, container, { onClose, tab } = {}) {
         note.textContent = clashes.size ? `Also bound to ${[...clashes].map(actionLabel).join(', ')}` : '';
         row.classList.toggle('has-conflict', clashes.size > 0);
       },
-      current: () => (bindingsNow()[action] || []).map(label).join(' / ') || 'Unbound',
-      defaultText: () => (DEFAULT_BINDINGS[action] || []).slice(0, 2).map(label).join(' / ') || null,
+      current: () => (bindingsNow()[action] || []).filter(Boolean).map(label).join(' / ') || 'Unbound',
+      defaultText: () => (entry?.default || DEFAULT_BINDINGS[action] || []).filter(Boolean).map(label).join(' / ') || null,
       hints: [[['Enter'], 'Rebind'], [['Delete'], 'Clear slot'], [['Esc'], 'Cancel while listening']],
     };
     return ctrl;
@@ -523,7 +547,7 @@ export function openSettings(ctx, container, { onClose, tab } = {}) {
           rb.addEventListener('pointerenter', hoverSound);
           list.append(h('div', { class: 'bms-group bms-group-bind' },
             h('span', { class: 'bms-group-label', text: 'Key bindings' }),
-            h('span', { class: 'bms-colhead', 'aria-hidden': 'true' }, h('span', { text: 'Primary' }), h('span', { text: 'Secondary' })),
+            h('span', { class: 'bms-colhead', 'aria-hidden': 'true' }, ...SLOT_NAMES.slice(0, slotCount(b.entry)).map((t) => h('span', { text: t }))),
             rb));
           lines.push({ els: [rb], ctrl: null });
         }
@@ -574,13 +598,21 @@ export function openSettings(ctx, container, { onClose, tab } = {}) {
   function showInfo(c) {
     infoMeta.textContent = '';
     infoHints.textContent = '';
-    if (!c) { infoCat.textContent = tabs[tabIndex].label; infoTitle.textContent = ''; infoDesc.textContent = ''; return; }
+    if (!c) { infoCat.textContent = tabs[tabIndex].label; infoTitle.textContent = ''; infoDesc.textContent = ''; infoOpt.textContent = ''; return; }
     infoCat.textContent = c.e.group ? `${tabs[tabIndex].label} / ${c.e.group}` : tabs[tabIndex].label;
     infoTitle.textContent = c.e.label;
     infoDesc.textContent = c.e.description || '';
+    const opt = c.e.options?.find((o) => same(o.value, valueOf(c.e)));
+    infoOpt.textContent = opt?.description ? `${opt.label}: ${opt.description}` : '';
     const meta = [['Current', c.current()]];
     const d = c.defaultText();
     if (d != null) meta.push(['Default', d]);
+    if (c.e.key === 'quality') {
+      const st = presetInfo();
+      const changed = (st?.customized || []).map(labelFor);
+      if (changed.length) meta.push(['Changed', changed.join(', ')]);
+    }
+    if (c.e.requiresRestart) meta.push(['Applies', 'After restart']);
     if (c.e.dependsOn && !get(c.e.dependsOn)) meta.push(['Requires', `${labelFor(c.e.dependsOn)} on`]);
     for (const [k, v] of meta) infoMeta.append(h('dt', { text: k }), h('dd', { text: v }));
     for (const [keys, text] of c.hints || []) infoHints.append(hint(keys, text));
@@ -590,7 +622,7 @@ export function openSettings(ctx, container, { onClose, tab } = {}) {
   function refreshAll(flash = true) {
     const map = bindingsNow();
     const owners = new Map();
-    for (const { action } of bindActions) for (const c of map[action] || []) { if (!owners.has(c)) owners.set(c, []); owners.get(c).push(action); }
+    for (const { action } of bindActions) for (const c of map[action] || []) { if (!c) continue; if (!owners.has(c)) owners.set(c, []); owners.get(c).push(action); }
     for (const c of ctrls) {
       c.refresh(flash && c.e.key !== lastEdited, map, owners);
       if (c.e.dependsOn) c.row.classList.toggle('is-dim', !get(c.e.dependsOn));
@@ -630,38 +662,39 @@ export function openSettings(ctx, container, { onClose, tab } = {}) {
     swallowUntil = performance.now() + 450;
     const { ctrl, slot, pending } = capture;
     const action = ctrl.action;
-    if (pending && pending.code === code) {
-      const map = bindingsNow();
-      map[pending.other] = (map[pending.other] || []).filter((c) => c !== code);
-      placeCode(map, action, slot, code);
-      writeBindings(map);
-      endCapture();
-      play('ui_confirm');
-      say(`${label(code)} moved from ${actionLabel(pending.other)} to ${actionLabel(action)}.`, 'info');
-      return;
-    }
+    const force = !!pending && pending.code === code;
     let res;
     if (typeof svc?.rebind === 'function') {
-      try { res = svc.rebind(action, code, slot) || {}; } catch (err) { console.warn('[settings] rebind failed', err); res = { ok: false }; }
+      // Ask first ('reject'); a second press of the same key confirms and swaps.
+      try { res = svc.rebind(action, code, slot, { policy: force ? 'swap' : 'reject' }) || {}; } catch (err) { console.warn('[settings] rebind failed', err); res = { ok: false }; }
     } else res = localRebind(action, code, slot);
     const other = conflictName(res.conflict, action);
     if (res.ok === false) {
-      if (other) {
+      const b = ctrl.slots[slot];
+      if (other && (!res.reason || res.reason === 'conflict')) {
         capture.pending = { code, other };
-        const b = ctrl.slots[slot];
         b.classList.add('is-pending');
         b.textContent = label(code);
-        say(`${label(code)} is bound to ${actionLabel(other)}. Press it again to reassign, or Esc to cancel.`, 'warn', 0);
-      } else say(`${label(code)} cannot be bound. Try another key.`, 'warn', 0);
+        say(`${label(code)} is already used by ${actionLabel(other)}. Press ${label(code)} again to swap, or Esc to cancel.`, 'warn', 0);
+      } else {
+        capture.pending = null;
+        b.classList.remove('is-pending');
+        b.textContent = 'Press a key';
+        const why = res.reason === 'reserved'
+          ? (code === 'Escape' ? 'Esc is reserved for Pause.' : `${label(code)} is reserved by the system.`)
+          : `${label(code)} cannot be bound.`;
+        say(`${why} Try another key.`, 'warn', 0);
+      }
       play('ui_back');
       return;
     }
     endCapture();
     play('ui_confirm');
     if (other) {
-      const still = (bindingsNow()[other] || []).includes(code);
-      if (still) say(`${label(code)} is also bound to ${actionLabel(other)}.`, 'warn');
-      else say(`${label(code)} moved from ${actionLabel(other)} to ${actionLabel(action)}.`, 'info');
+      const map = bindingsNow();
+      if ((map[other] || []).includes(code)) say(`${label(code)} is also bound to ${actionLabel(other)}.`, 'warn');
+      else if (res.swapped) say(`${actionLabel(action)} set to ${label(code)}. ${actionLabel(other)} now uses ${label(res.swapped)}.`, 'info');
+      else say(`${actionLabel(action)} set to ${label(code)}. ${actionLabel(other)} no longer uses it.`, 'info');
     } else say(`${actionLabel(action)} set to ${label(code)}.`, 'info');
   }
   function localRebind(action, code, slot) {
@@ -684,10 +717,13 @@ export function openSettings(ctx, container, { onClose, tab } = {}) {
   function clearSlot(c, slot) {
     const map = bindingsNow();
     const arr = [...(map[c.action] || [])];
-    if (!arr[slot]) return;
-    const gone = arr.splice(slot, 1)[0];
-    map[c.action] = arr;
-    writeBindings(map);
+    const gone = arr[slot];
+    if (!gone) return;
+    let done = false;
+    if (typeof svc?.clearBinding === 'function') {
+      try { done = svc.clearBinding(c.action, slot)?.ok !== false; } catch (err) { console.warn('[settings] clearBinding failed', err); }
+    }
+    if (!done) { arr.splice(slot, 1); map[c.action] = arr.filter(Boolean); writeBindings(map); }
     refreshAll(false);
     play('ui_back');
     say(`${label(gone)} removed from ${actionLabel(c.action)}.`, 'info');
@@ -741,13 +777,15 @@ export function openSettings(ctx, container, { onClose, tab } = {}) {
   }
   function doReset(scope) {
     const t = tabs[tabIndex];
-    if (scope !== 'bindings') {
+    if (scope !== 'bindings' && typeof svc?.reset === 'function' && Array.isArray(svc.categories)) {
+      try { svc.reset(t.id); } catch (err) { console.warn('[settings] reset failed', err); }
+    } else if (scope !== 'bindings') {
       const own = entries.filter((e) => e.category === t.id && e.type !== 'keybind' && e.default !== undefined);
       // quality first so its preset cannot overwrite the per-option defaults that follow
       own.sort((a, b) => (b.key === 'quality') - (a.key === 'quality'));
       for (const e of own) if (!same(get(e.key), e.default)) set(e.key, clone(e.default));
     }
-    if (scope === 'bindings' || t.id === 'controls') {
+    if (scope === 'bindings' || (t.id === 'controls' && !Array.isArray(svc?.categories))) {
       try { if (typeof svc?.resetBindings === 'function') svc.resetBindings(); else set('bindings', null); } catch (err) { console.warn('[settings] resetBindings failed', err); }
     }
     refreshAll(true);
@@ -965,6 +1003,9 @@ function normalize(s) {
     default: s.default !== undefined ? s.default : m.def,
     group: s.group || s.section || m.group || null,
     unit: s.unit ?? m.unit,
+    format: s.format,
+    slots: s.slots,
+    requiresRestart: !!s.requiresRestart,
     dependsOn: s.dependsOn || m.dependsOn || null,
     action: s.action,
   };
@@ -975,7 +1016,7 @@ function normalize(s) {
   }
   if (type === 'select') {
     e.options = (s.options || m.options || []).map((o) => (o && typeof o === 'object'
-      ? { value: o.value, label: o.label ?? optionLabel(o.value) }
+      ? { value: o.value, label: o.label ?? optionLabel(o.value), description: o.description || '' }
       : { value: o, label: optionLabel(o) }));
   }
   return e;
@@ -1025,6 +1066,13 @@ function pulse(row) {
 function fmtRange(e, v) {
   const n = Number(v);
   if (!Number.isFinite(n)) return '--';
+  switch (e.format) {
+    case 'percent': return `${Math.round(n * 100)}%`;
+    case 'degrees': return `${Math.round(n)}\u00b0`;
+    case 'multiplier': return `${n.toFixed(2)}\u00d7`;
+    case 'decimal': return n.toFixed(2);
+    default: break;
+  }
   const unit = e.unit;
   if (unit === '%' || (unit == null && e.min >= 0 && e.max <= 1.5 && e.step < 1 && !/sensitivity/i.test(e.key))) return `${Math.round(n * 100)}%`;
   if (unit === 'deg' || unit === '\u00b0' || (unit == null && e.key === 'fov')) return `${Math.round(n)}\u00b0`;

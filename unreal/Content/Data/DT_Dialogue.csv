@@ -1,0 +1,70 @@
+﻿Name,Mission,Step,Phase,Order,ActionRow,LineIndex,Speaker,Text,Duration,bExplicitDuration,Channel,bWait
+m01_silent_tide__D0000,m01_silent_tide,,briefing,0,,0,hale,Stub briefing for Silent Tide.,3.05,False,briefing,True
+m01_silent_tide__D0001,m01_silent_tide,,intro,1,m01_silent_tide___mission__intro__000,0,okoro,Move out.,2,False,radio,True
+m01_silent_tide__D0002,m01_silent_tide,,outro,2,,0,okoro,Stub outro.,2.005,False,debrief,True
+m02_ash_market__D0000,m02_ash_market,,briefing,0,,0,hale,Stub briefing for Ash Market.,2.995,False,briefing,True
+m02_ash_market__D0001,m02_ash_market,,intro,1,m02_ash_market___mission__intro__000,0,okoro,Move out.,2,False,radio,True
+m02_ash_market__D0002,m02_ash_market,,outro,2,,0,okoro,Stub outro.,2.005,False,debrief,True
+m03_glass_desert__D0000,m03_glass_desert,,briefing,0,,0,hale,Stub briefing for Glass Desert.,3.105,False,briefing,True
+m03_glass_desert__D0001,m03_glass_desert,,intro,1,m03_glass_desert___mission__intro__000,0,okoro,Move out.,2,False,radio,True
+m03_glass_desert__D0002,m03_glass_desert,,outro,2,,0,okoro,Stub outro.,2.005,False,debrief,True
+m04_sandglass__D0000,m04_sandglass,,briefing,0,,0,hale,Stub briefing for Sandglass.,2.94,False,briefing,True
+m04_sandglass__D0001,m04_sandglass,,intro,1,m04_sandglass___mission__intro__000,0,okoro,Move out.,2,False,radio,True
+m04_sandglass__D0002,m04_sandglass,,outro,2,,0,okoro,Stub outro.,2.005,False,debrief,True
+m05_white_static__D0000,m05_white_static,,briefing,0,,0,hale,Stub briefing for White Static.,3.105,False,briefing,True
+m05_white_static__D0001,m05_white_static,,intro,1,m05_white_static___mission__intro__000,0,okoro,Move out.,2,False,radio,True
+m05_white_static__D0002,m05_white_static,,outro,2,,0,okoro,Stub outro.,2.005,False,debrief,True
+m06_iron_ladder__D0000,m06_iron_ladder,,briefing,0,,0,hale,Stub briefing for Iron Ladder.,3.05,False,briefing,True
+m06_iron_ladder__D0001,m06_iron_ladder,,intro,1,m06_iron_ladder___mission__intro__000,0,okoro,Move out.,2,False,radio,True
+m06_iron_ladder__D0002,m06_iron_ladder,,outro,2,,0,okoro,Stub outro.,2.005,False,debrief,True
+m07_riptide__D0000,m07_riptide,,briefing,0,,0,hale,Stub briefing for Riptide.,2.83,False,briefing,True
+m07_riptide__D0001,m07_riptide,,intro,1,m07_riptide___mission__intro__000,0,okoro,Move out.,2,False,radio,True
+m07_riptide__D0002,m07_riptide,,outro,2,,0,okoro,Stub outro.,2.005,False,debrief,True
+m08_embers__D0000,m08_embers,,briefing,0,,0,hale,Stub briefing for Embers.,2.775,False,briefing,True
+m08_embers__D0001,m08_embers,,intro,1,m08_embers___mission__intro__000,0,okoro,Move out.,2,False,radio,True
+m08_embers__D0002,m08_embers,,outro,2,,0,okoro,Stub outro.,2.005,False,debrief,True
+m09_neon_rain__D0000,m09_neon_rain,,briefing,0,,0,hale,Stub briefing for Neon Rain.,2.94,False,briefing,True
+m09_neon_rain__D0001,m09_neon_rain,,intro,1,m09_neon_rain___mission__intro__000,0,okoro,Move out.,2,False,radio,True
+m09_neon_rain__D0002,m09_neon_rain,,outro,2,,0,okoro,Stub outro.,2.005,False,debrief,True
+m10_glass_tower__D0000,m10_glass_tower,,briefing,0,,0,hale,Stub briefing for Glass Tower.,3.05,False,briefing,True
+m10_glass_tower__D0001,m10_glass_tower,,intro,1,m10_glass_tower___mission__intro__000,0,okoro,Move out.,2,False,radio,True
+m10_glass_tower__D0002,m10_glass_tower,,outro,2,,0,okoro,Stub outro.,2.005,False,debrief,True
+m11_dawn_fence__D0000,m11_dawn_fence,,briefing,0,,0,hale,Stub briefing for Dawn Fence.,2.995,False,briefing,True
+m11_dawn_fence__D0001,m11_dawn_fence,,intro,1,m11_dawn_fence___mission__intro__000,0,okoro,Move out.,2,False,radio,True
+m11_dawn_fence__D0002,m11_dawn_fence,,outro,2,,0,okoro,Stub outro.,2.005,False,debrief,True
+m12_black_meridian__D0000,m12_black_meridian,,briefing,0,,0,hale,Stub briefing for Black Meridian.,3.215,False,briefing,True
+m12_black_meridian__D0001,m12_black_meridian,,intro,1,m12_black_meridian___mission__intro__000,0,okoro,Move out.,2,False,radio,True
+m12_black_meridian__D0002,m12_black_meridian,,outro,2,,0,okoro,Stub outro.,2.005,False,debrief,True
+_campaign__D0000,_campaign,,prologue,0,,0,meridian_radio,"Yard, Datum. Paperwork came through early. Load bay six and send it.",5.14,False,radio,True
+_campaign__D0001,_campaign,,prologue,1,,1,meridian_radio,Early on whose say?,2.445,False,radio,True
+_campaign__D0002,_campaign,,prologue,2,,2,meridian_radio,Not ours. Load it.,2.39,False,radio,True
+_campaign__D0003,_campaign,,prologue,3,,3,hale,Captain Okoro. Sorry about the hour.,3.38,False,radio,True
+_campaign__D0004,_campaign,,prologue,4,,4,okoro,"We're in a boat, sir. The hour is the least of it.",4.15,False,radio,True
+_campaign__D0005,_campaign,,prologue,5,,5,hale,"Six days ago a launcher went missing from a Dravic reserve depot. Truck, crew, one warhead. Our people call it CASSIUS.",7.945,False,radio,True
+_campaign__D0006,_campaign,,prologue,6,,6,hale,"It's sitting in a container at Port Varna-Kel, booked out at four. Meridian Group are moving it. I want the manifest more than I want the truck.",9,False,radio,True
+_campaign__D0007,_campaign,,prologue,7,,7,brennan,"He doesn't want the truck, Rook. Dibs.",3.49,False,radio,True
+_campaign__D0008,_campaign,,prologue,8,,8,nakamura,Four o'clock gives us an hour fifty. Less if the tide has opinions.,5.085,False,radio,True
+_campaign__D0009,_campaign,,prologue,9,,9,hale,"Then don't give it time to form any, Corporal.",3.93,False,radio,True
+_campaign__D0010,_campaign,,prologue,10,,10,kade,"Sparrow's on the silo. Wind's off the water, four knots. I have the yard.",5.415,False,radio,True
+_campaign__D0011,_campaign,,prologue,11,,11,okoro,"Copy, Sparrow. Sir, who else knows we're here?",3.93,False,radio,True
+_campaign__D0012,_campaign,,prologue,12,,12,hale,"You, me and the fish. If it goes wrong, it didn't happen.",4.535,False,radio,True
+_campaign__D0013,_campaign,,prologue,13,,13,okoro,It never does. WARDEN is moving.,3.16,False,radio,True
+_campaign__D0014,_campaign,,prologue,14,,14,hale,Good hunting. Lantern out.,2.83,False,radio,True
+_campaign__D0015,_campaign,,epilogue,15,,0,weiss,"Before we resume, I am going to ask the hall to listen to forty seconds of audio. Translators, channel two, please.",7.725,False,cinematic,True
+_campaign__D0016,_campaign,,epilogue,16,,1,hale,"History doesn't remember who pulled the trigger, Sergeant. Only who won.",5.36,False,cinematic,True
+_campaign__D0017,_campaign,,epilogue,17,,2,weiss,That is Deputy Director Marcus Hale. I'm told he is in the gallery. I'd rather he stayed for the rest.,7.01,False,cinematic,True
+_campaign__D0018,_campaign,,epilogue,18,,3,news,"Pictures now from the summit hall, where security officers are escorting a man from the upper gallery. He does not appear to be resisting.",8.99,False,cinematic,True
+_campaign__D0019,_campaign,,epilogue,19,,4,hale,"Mind the coat, please. No, it's quite all right. I know the way.",4.92,False,cinematic,True
+_campaign__D0020,_campaign,,epilogue,20,,5,news,Talks are expected to continue this afternoon.,3.93,False,cinematic,True
+_campaign__D0021,_campaign,,epilogue,21,,6,okoro,"That was the Director. We're reinstated. Backdated to Tuesday, apparently, so none of this was illegal.",7.065,False,local,True
+_campaign__D0022,_campaign,,epilogue,22,,7,brennan,Does backdated come with back pay?,3.27,False,local,True
+_campaign__D0023,_campaign,,epilogue,23,,8,okoro,He didn't mention it.,2.555,False,local,True
+_campaign__D0024,_campaign,,epilogue,24,,9,nakamura,They pulled the LANTERN code off every server by nine this morning. Like it never had a name.,6.515,False,local,True
+_campaign__D0025,_campaign,,epilogue,25,,10,farouk,"Meridian will have a new name by Friday. Same men, same trucks. I'll send you the new letterhead.",6.735,False,radio,True
+_campaign__D0026,_campaign,,epilogue,26,,11,okoro,Do that. And Nadia. Thank you.,3.05,False,radio,True
+_campaign__D0027,_campaign,,epilogue,27,,12,farouk,Don't. It doesn't suit either of us.,3.38,False,radio,True
+_campaign__D0028,_campaign,,epilogue,28,,13,adair,"Wind's calm, Jonah. You can come down now.",3.71,False,local,True
+_campaign__D0029,_campaign,,epilogue,29,,14,brennan,Yeah. He'd have had something to say about the crosswind.,4.535,False,local,True
+_campaign__D0030,_campaign,,epilogue,30,,15,okoro,Nobody will ever know what happened here.,3.655,False,local,True
+_campaign__D0031,_campaign,,epilogue,31,,16,brennan,Good. I hate paperwork.,2.665,False,local,True
+_campaign__D0032,_campaign,,epilogue,32,,17,rhee,Gull is two minutes out. Nobody's shooting at me. Feels strange.,4.92,False,radio,True

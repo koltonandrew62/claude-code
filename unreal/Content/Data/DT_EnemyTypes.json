@@ -1,0 +1,68 @@
+[
+  {
+    "Name": "rifleman",
+    "DisplayName": "",
+    "Hp": 100,
+    "Armor": 0,
+    "Speed": 320,
+    "WeaponId": "rifle",
+    "Accuracy": 0.35,
+    "Reaction": 0.6,
+    "ExtraJson": "{}"
+  },
+  {
+    "Name": "smg",
+    "DisplayName": "",
+    "Hp": 90,
+    "Armor": 0,
+    "Speed": 400,
+    "WeaponId": "smg",
+    "Accuracy": 0.3,
+    "Reaction": 0.5,
+    "ExtraJson": "{}"
+  },
+  {
+    "Name": "shotgunner",
+    "DisplayName": "",
+    "Hp": 110,
+    "Armor": 0,
+    "Speed": 360,
+    "WeaponId": "shotgun",
+    "Accuracy": 0.5,
+    "Reaction": 0.55,
+    "ExtraJson": "{}"
+  },
+  {
+    "Name": "heavy",
+    "DisplayName": "",
+    "Hp": 220,
+    "Armor": 0.3,
+    "Speed": 240,
+    "WeaponId": "lmg",
+    "Accuracy": 0.3,
+    "Reaction": 0.8,
+    "ExtraJson": "{}"
+  },
+  {
+    "Name": "sniper",
+    "DisplayName": "",
+    "Hp": 80,
+    "Armor": 0,
+    "Speed": 300,
+    "WeaponId": "sniper",
+    "Accuracy": 0.6,
+    "Reaction": 1.2,
+    "ExtraJson": "{}"
+  },
+  {
+    "Name": "officer",
+    "DisplayName": "",
+    "Hp": 140,
+    "Armor": 0.1,
+    "Speed": 340,
+    "WeaponId": "pistol",
+    "Accuracy": 0.4,
+    "Reaction": 0.5,
+    "ExtraJson": "{}"
+  }
+]

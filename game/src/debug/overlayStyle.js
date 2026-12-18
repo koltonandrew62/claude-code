@@ -25,7 +25,7 @@ export const DEBUG_CSS = `
 #bm-debug .bmd-kv{display:grid;grid-template-columns:70px 1fr;column-gap:8px}
 #bm-debug .bmd-kv>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bm-debug .bmd-kv>span:nth-child(odd){color:#8d8a80}
-#bm-debug .bmd-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bm-debug .bmd-line{white-space:pre;overflow:hidden;text-overflow:ellipsis}
 #bm-debug .dim{color:#8d8a80}
 #bm-debug .warn{color:#d4a24c}
 #bm-debug .bad{color:#c8452f}
@@ -47,7 +47,7 @@ export const DEBUG_CSS = `
 #bm-debug input[type=checkbox]{margin:0 3px 0 0;accent-color:#d4a24c;vertical-align:-2px}
 #bm-debug label{color:#8d8a80;white-space:nowrap}
 #bm-debug select{max-width:100%}
-#bm-debug .bmd-ev{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bm-debug .bmd-ev{white-space:pre;overflow:hidden;text-overflow:ellipsis}
 #bm-debug .bmd-ev b{font-weight:400;color:#e8e2d0}
 #bm-debug .bmd-ev.c-enemy b{color:#c8452f}
 #bm-debug .bmd-ev.c-player b{color:#7fb7d9}

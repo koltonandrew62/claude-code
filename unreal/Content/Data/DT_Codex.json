@@ -1,0 +1,11 @@
+[
+  {
+    "Name": "meridian_group",
+    "Order": 0,
+    "Title": "Meridian Group",
+    "Text": "Stub entry.",
+    "UnlockAfter": "m01_silent_tide",
+    "Category": "",
+    "ExtraJson": "{}"
+  }
+]

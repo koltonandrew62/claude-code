@@ -236,8 +236,8 @@ function causeOfDeath(ctx, mem) {
   if (src) {
     const enemy = ctx.state.enemies.find((e) => e.id === src);
     const type = enemy?.type || (ENEMY_NAMES[src] ? src : null);
-    if (type) cause = `Killed by a Meridian ${ENEMY_NAMES[type]?.toLowerCase() || type}${enemy?.weaponId ? ' (' + weaponName(enemy.weaponId) + ')' : ''}.`;
-    else if (/explo|frag|grenade|barrel/i.test(src)) cause = 'Caught in an explosion.';
+    if (type) cause = `Killed by a Meridian ${ENEMY_NAMES[type]?.toLowerCase() || type}${enemy?.weaponId ? ', ' + weaponName(enemy.weaponId) : ''}${d.kind === 'headshot' ? '. Headshot' : ''}.`;
+    else if (d.kind === 'explosion' || /explo|frag|grenade|barrel/i.test(src)) cause = 'Caught in an explosion.';
     else if (/fall/i.test(src)) cause = 'Died from a fall.';
     else if (/fire|burn/i.test(src)) cause = 'Burned to death.';
   }

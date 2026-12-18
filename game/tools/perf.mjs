@@ -54,8 +54,7 @@ async function measureMission(page, id) {
       game.loadMission(id);
       game.startMission();
       game.state.debug.god = true;
-      let n = 0;
-      while (game.state.mode === 'cutscene' && n < 1200) { game.step(30); n += 30; }
+      if (game.state.mode === 'cutscene') await E.leaveCutscene(20000);
       if (marker) {
         const m = game.ctx.services.level.marker(marker);
         if (m) { const p = game.state.player; p.pos = { x: m.x, y: m.y || 0, z: m.z }; p.prevPos = { ...p.pos }; p.yaw = m.yaw || 0; }

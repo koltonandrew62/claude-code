@@ -67,6 +67,19 @@ export function installProbe() {
     requestAnimationFrame(tick);
   });
 
+  /** Cinematics run on frame time, so stepping the sim does not end them: skip via cameraFx, else wait. */
+  E.leaveCutscene = async (maxMs = 20000) => {
+    const t0 = performance.now();
+    let skips = 0, lastSkip = -1e9;
+    while (game.state.mode === 'cutscene' && performance.now() - t0 < maxMs) {
+      await E.frames(1, 5000);
+      const now = performance.now();
+      const skip = ctx.services.cameraFx?.skipCinematic;
+      if (typeof skip === 'function' && now - t0 > 800 && now - lastSkip > 700 && skips < 6) { try { skip(); } catch {} skips++; lastSkip = now; }
+    }
+    return { ms: Math.round(performance.now() - t0), skips, mode: game.state.mode };
+  };
+
   E.rendererInfo = () => {
     const out = {};
     try {
@@ -125,7 +138,7 @@ export function scanUi() {
       disabled: !!(el.disabled || el.getAttribute('aria-disabled') === 'true' || el.classList.contains('locked') || el.classList.contains('disabled')),
     });
   }
-  const screens = [...document.querySelectorAll('[data-screen]')].filter(visible).map((el) => el.getAttribute('data-screen'));
+  const screens = [...new Set([...document.querySelectorAll('[data-screen]')].filter(visible).map((el) => el.getAttribute('data-screen')))];
   return { mode: game?.state.mode ?? null, missionId: game?.state.missionId ?? null, screens, items };
 }
 

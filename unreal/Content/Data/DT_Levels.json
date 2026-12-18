@@ -1,0 +1,104 @@
+[
+  {
+    "Name": "harbor",
+    "DisplayName": "Port Varna-Kel",
+    "TimeOfDay": "night",
+    "BoundsMin": {
+      "X": -3000,
+      "Y": -9000,
+      "Z": -1000
+    },
+    "BoundsMax": {
+      "X": 30000,
+      "Y": 9000,
+      "Z": 8000
+    },
+    "GroundMaterial": "asphalt",
+    "ExtraJson": "{}"
+  },
+  {
+    "Name": "town",
+    "DisplayName": "Qasr Ilan",
+    "TimeOfDay": "dusk",
+    "BoundsMin": {
+      "X": -3000,
+      "Y": -9000,
+      "Z": -1000
+    },
+    "BoundsMax": {
+      "X": 30000,
+      "Y": 9000,
+      "Z": 8000
+    },
+    "GroundMaterial": "asphalt",
+    "ExtraJson": "{}"
+  },
+  {
+    "Name": "refinery",
+    "DisplayName": "Saba Fields Refinery",
+    "TimeOfDay": "day",
+    "BoundsMin": {
+      "X": -3000,
+      "Y": -9000,
+      "Z": -1000
+    },
+    "BoundsMax": {
+      "X": 27000,
+      "Y": 9000,
+      "Z": 8000
+    },
+    "GroundMaterial": "asphalt",
+    "ExtraJson": "{}"
+  },
+  {
+    "Name": "mountain",
+    "DisplayName": "Kharzan Pass",
+    "TimeOfDay": "day",
+    "BoundsMin": {
+      "X": -3000,
+      "Y": -9000,
+      "Z": -1000
+    },
+    "BoundsMax": {
+      "X": 27000,
+      "Y": 9000,
+      "Z": 8000
+    },
+    "GroundMaterial": "asphalt",
+    "ExtraJson": "{}"
+  },
+  {
+    "Name": "city",
+    "DisplayName": "Novagrad",
+    "TimeOfDay": "night",
+    "BoundsMin": {
+      "X": -3000,
+      "Y": -9000,
+      "Z": -1000
+    },
+    "BoundsMax": {
+      "X": 27000,
+      "Y": 9000,
+      "Z": 8000
+    },
+    "GroundMaterial": "asphalt",
+    "ExtraJson": "{}"
+  },
+  {
+    "Name": "facility",
+    "DisplayName": "Site Meridian",
+    "TimeOfDay": "dawn",
+    "BoundsMin": {
+      "X": -3000,
+      "Y": -9000,
+      "Z": -1000
+    },
+    "BoundsMax": {
+      "X": 27000,
+      "Y": 9000,
+      "Z": 8000
+    },
+    "GroundMaterial": "asphalt",
+    "ExtraJson": "{}"
+  }
+]

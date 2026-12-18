@@ -109,7 +109,7 @@ test('enemy walks a path around a wall with moveCapsule', () => {
   ctx.services.ai.spawnEnemy('smg', { x: 0, y: 0, z: -8 }, 0, 'g');
   const e = state.enemies[0];
   e.ai.patrol = false;
-  state.player.pos = { x: 30, y: 0, z: 30 };
+  state.player.pos = { x: -38, y: 0, z: -58 }; // far out of sight
   e.state = 'alert'; e.alert = 0.6; e.ai.phase = 'go';
   e.ai.investigate = { x: 0, y: 0, z: 8 };
   e.ai.goal = { x: 0, y: 0, z: 8 }; e.ai.pathReq = true;

@@ -1,7 +1,7 @@
 // Port Varna-Kel — night container port (G5a). Route: dock_gate -> container_yard ->
 // warehouse -> control_room -> crane -> fuel_depot -> pier -> extract.
 // x = east, z = south (yaw 0 faces -Z / north, toward the sea).
-import { createLevelKit, CONTAINER } from '../kit.js';
+import { createLevelKit, clearAround, CONTAINER } from '../kit.js';
 
 const k = createLevelKit(1207);
 const r = k.rng;
@@ -292,6 +292,7 @@ for (let i = 0; i < 26; i++) {
 for (let i = 0; i < 10; i++) { const x = r.range(-150, 150), z = r.range(96, 104); k.lampPost({ x, z, h: 8, color: SODIUM, pool: 0 }); }
 
 // ---------------------------------------------------------------- level def
+clearAround(k, markers);
 const out = k.out();
 export default {
   id: 'harbor', name: 'Port Varna-Kel', timeOfDay: 'night',

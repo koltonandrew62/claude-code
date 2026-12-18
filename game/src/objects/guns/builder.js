@@ -3,12 +3,15 @@
 // Gun space: metres, muzzle toward -Z, +Z toward the shooter, +Y up, origin at the
 // top of the pistol grip. Side profiles are authored as [z, y] point lists.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const M_ZY = new THREE.Matrix4().set(0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1); // shape(z,y) extruded along x
 const M_ZX = new THREE.Matrix4().set(0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1); // shape(z,x) extruded along y
 const M_XY = new THREE.Matrix4(); // shape(x,y) extruded along z
 const PLANES = { zy: M_ZY, zx: M_ZX, xy: M_XY };
+/** Texture repeats per metre by slot (fine stipple on polymer, long grain on wood). */
+const UV_DENSITY = { metal: 4, steel: 5, polymer: 9, tan: 9, rubber: 12, wood: 3, brass: 6, hull: 6 };
 
 /** Build a THREE.Shape (or Path) from [a, b, radius?] points, filleting corners. */
 export function shapeFrom(pts, r = 0, PathClass = THREE.Shape) {
@@ -38,9 +41,10 @@ export function rrect(a, b, w, h, r = 0) {
   return [[a - w / 2, b - h / 2, r], [a + w / 2, b - h / 2, r], [a + w / 2, b + h / 2, r], [a - w / 2, b + h / 2, r]];
 }
 
-function normalize(g) {
+function normalize(g, crease = 0) {
   let out = g.index ? g.toNonIndexed() : g;
   if (out !== g) g.dispose();
+  if (crease) { const sm = toCreasedNormals(out, crease); if (sm !== out) out.dispose(); out = sm; }
   for (const k of Object.keys(out.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') out.deleteAttribute(k);
   if (!out.attributes.uv) out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(out.attributes.position.count * 2), 2));
   if (!out.attributes.normal) out.computeVertexNormals();
@@ -69,21 +73,24 @@ export class GunBuilder {
     this.hi = hi;
     this.alias = alias; // slot folding keeps each weapon under ~9 draw calls
     this.slots = new Map();
-    this.seg = hi ? 20 : 8;        // radial segments
-    this.curve = hi ? 5 : 2;       // shape curve segments
-    this.bevelSeg = hi ? 2 : 1;
+    this.seg = hi ? 24 : 8;        // radial segments
+    this.curve = hi ? 6 : 2;       // shape curve segments
+    this.bevelSeg = hi ? 3 : 1;
+    this.minR = hi ? 0.0012 : 0.0006; // every outline corner gets at least this fillet
+    this.crease = hi ? 0.75 : 0.6;    // radians: bevels/fillets shade smooth, hard edges stay crisp
   }
-  add(mat, g) {
+  add(mat, g, crease = 0) {
     mat = this.alias[mat] || mat;
     if (!this.slots.has(mat)) this.slots.set(mat, []);
-    this.slots.get(mat).push(normalize(g));
+    this.slots.get(mat).push(normalize(g, crease));
     return g;
   }
   /** Extrude a 2D outline. plane 'zy' (side profile, width along x), 'zx' (top plan, thickness along y), 'xy' (front, depth along z). */
   extrude(mat, pts, depth, o = {}) {
-    const shape = shapeFrom(pts, o.r || 0);
-    for (const h of o.holes || []) shape.holes.push(shapeFrom(h, o.hr ?? 0.0008, THREE.Path));
-    const bev = Math.min(o.bevel ?? 0.0008, depth * 0.45);
+    const minR = o.sharp ? 0 : this.minR;
+    const shape = shapeFrom(pts.map((p) => [p[0], p[1], Math.max(p[2] ?? o.r ?? 0, minR)]), 0);
+    for (const h of o.holes || []) shape.holes.push(shapeFrom(h.map((p) => [p[0], p[1], Math.max(p[2] ?? o.hr ?? 0.0008, minR)]), 0, THREE.Path));
+    const bev = Math.min(o.bevel ?? 0.0012, depth * 0.45);
     const geo = new THREE.ExtrudeGeometry(shape, {
       depth: Math.max(1e-4, depth - bev * 2), bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev,
       bevelOffset: -bev, bevelSegments: bev > 0 ? (o.bevelSeg ?? this.bevelSeg) : 0, curveSegments: o.curve ?? this.curve,
@@ -91,7 +98,7 @@ export class GunBuilder {
     geo.translate(0, 0, -(depth - bev * 2) / 2);
     geo.applyMatrix4(PLANES[o.plane || 'zy']);
     place(geo, o);
-    return this.add(mat, geo);
+    return this.add(mat, geo, this.crease);
   }
   /** Side-profile extrusion centred on x (default 0). */
   profile(mat, pts, width, o = {}) { return this.extrude(mat, pts, width, { ...o, plane: 'zy' }); }
@@ -99,24 +106,35 @@ export class GunBuilder {
   rbox(mat, w, h, d, x, y, z, bevel = 0.001, o = {}) {
     return this.extrude(mat, rrect(0, 0, d, h, o.r ?? 0), w, { bevel, ...o, x, y, z, plane: 'zy' });
   }
-  box(mat, w, h, d, x, y, z, o = {}) { return this.add(mat, place(new THREE.BoxGeometry(w, h, d), { ...o, x, y, z })); }
+  /** Box with rounded edges (smooth-shaded RoundedBoxGeometry). */
+  box(mat, w, h, d, x, y, z, o = {}) {
+    const m = Math.min(w, h, d), r = Math.min(o.round ?? m * 0.3, m * 0.49, 0.004);
+    const geo = r > 0.0002 ? new RoundedBoxGeometry(w, h, d, this.hi ? 2 : 1, r) : new THREE.BoxGeometry(w, h, d);
+    return this.add(mat, place(geo, { ...o, x, y, z }), this.crease);
+  }
   /** Lathe along Z. prof = [[radius, z], ...] in increasing z. */
   lathe(mat, prof, o = {}) {
     const pts = prof.map(([r, z]) => new THREE.Vector2(Math.max(r, 0), z));
-    const geo = new THREE.LatheGeometry(pts, o.seg ?? this.seg);
+    const geo = new THREE.LatheGeometry(pts, Math.max(o.seg ?? this.seg, this.hi ? 16 : 6));
     geo.rotateX(Math.PI / 2);
     place(geo, o);
     return this.add(mat, geo);
   }
   /** Cylinder along an axis ('x' | 'y' | 'z'). */
   cyl(mat, r, len, x, y, z, axis = 'z', o = {}) {
-    const geo = new THREE.CylinderGeometry(o.r2 ?? r, r, len, o.seg ?? (this.hi ? 14 : 6), 1, false);
+    const segs = o.seg ? Math.max(o.seg, this.hi ? 16 : 6) : (this.hi ? 20 : 6);
+    let geo;
+    if (o.r2 === undefined) {
+      // chamfered edge profile so caps catch a highlight instead of a hard rim
+      const c = Math.min(r * 0.22, len * 0.3, 0.0012), h = len / 2;
+      geo = new THREE.LatheGeometry([[0, -h], [r - c, -h], [r, -h + c], [r, h - c], [r - c, h], [0, h]].map(([a, b]) => new THREE.Vector2(a, b)), segs);
+    } else geo = new THREE.CylinderGeometry(o.r2, r, len, segs, 1, false);
     if (axis === 'z') geo.rotateX(Math.PI / 2);
     else if (axis === 'x') geo.rotateZ(Math.PI / 2);
-    return this.add(mat, place(geo, { ...o, x, y, z }));
+    return this.add(mat, place(geo, { ...o, x, y, z }), this.crease);
   }
   torus(mat, R, r, x, y, z, o = {}) {
-    const geo = new THREE.TorusGeometry(R, r, this.hi ? 6 : 3, this.hi ? 14 : 6, o.arc ?? Math.PI * 2);
+    const geo = new THREE.TorusGeometry(R, r, this.hi ? 10 : 4, this.hi ? 24 : 8, o.arc ?? Math.PI * 2);
     return this.add(mat, place(geo, { ...o, x, y, z }));
   }
   /** Small screw / pin head on a side face (+x or -x). */
@@ -141,14 +159,21 @@ export class GunBuilder {
       up.push([a + tooth, top], [a + tooth, top - 0.0028], [a, top - 0.0028], [a, top]);
     }
     up.push([z0, top]);
-    this.profile(mat, pts.concat(up), w, { bevel: 0.0005, curve: 1, x: o.x || 0 });
+    this.profile(mat, pts.concat(up), w, { bevel: 0.0007, curve: 2, sharp: true, x: o.x || 0 });
     // dovetail undercut (narrower neck)
     if (this.hi) this.box('dark', w + 0.0004, 0.0012, z1 - z0 - 0.002, o.x || 0, y + 0.0012, (z0 + z1) / 2);
   }
-  /** Mesh groups by slot: [{mat, geometry}] */
+  /** Mesh groups by slot: [{mat, geometry}]. UVs are authored in metres; scale them so the
+   *  shared material textures (which assume ~0.15-0.4 m per repeat) read at weapon scale. */
   build() {
     const out = [];
-    for (const [mat, list] of this.slots) out.push({ mat, geometry: list.length === 1 ? list[0] : mergeGeometries(list, false) });
+    for (const [mat, list] of this.slots) {
+      const geometry = list.length === 1 ? list[0] : mergeGeometries(list, false);
+      const k = UV_DENSITY[mat] ?? 4;
+      const uv = geometry.attributes.uv;
+      for (let i = 0; i < uv.array.length; i++) uv.array[i] *= k;
+      out.push({ mat, geometry });
+    }
     return out;
   }
 }

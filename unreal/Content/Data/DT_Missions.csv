@@ -1,0 +1,13 @@
+﻿Name,Order,Act,ActTitle,Title,Location,Dateline,LevelId,TimeOfDay,Weather,PlayerStart,Primary,Secondary,Frags,Flashes,Intel,BriefingObjectives,StepCount,ExtraJson
+m01_silent_tide,0,1,The Manifest,Silent Tide,harbor,Stub,harbor,night,clear,player_start,rifle,pistol,2,2,"(""Stub intel"")",(),3,{}
+m02_ash_market,1,1,The Manifest,Ash Market,town,Stub,town,dusk,clear,player_start,smg,pistol,2,2,"(""Stub intel"")",(),3,{}
+m03_glass_desert,2,1,The Manifest,Glass Desert,refinery,Stub,refinery,day,sandstorm,player_start,rifle,pistol,2,1,"(""Stub intel"")",(),3,{}
+m04_sandglass,3,1,The Manifest,Sandglass,refinery,Stub,refinery,dusk,clear,player_start,lmg,pistol,3,1,"(""Stub intel"")",(),3,{}
+m05_white_static,4,2,The Pass,White Static,mountain,Stub,mountain,day,snow,player_start,sniper,smg,2,2,"(""Stub intel"")",(),3,{}
+m06_iron_ladder,5,2,The Pass,Iron Ladder,mountain,Stub,mountain,night,snow,player_start,rifle,shotgun,2,2,"(""Stub intel"")",(),3,{}
+m07_riptide,6,2,The Pass,Riptide,harbor,Stub,harbor,night,storm,player_start,smg,pistol,2,2,"(""Stub intel"")",(),3,{}
+m08_embers,7,2,The Pass,Embers,town,Stub,town,night,clear,player_start,rifle,pistol,2,2,"(""Stub intel"")",(),3,{}
+m09_neon_rain,8,3,Black Meridian,Neon Rain,city,Stub,city,night,rain,player_start,smg,pistol,2,3,"(""Stub intel"")",(),3,{}
+m10_glass_tower,9,3,Black Meridian,Glass Tower,city,Stub,city,dawn,rain,player_start,rifle,shotgun,2,2,"(""Stub intel"")",(),3,{}
+m11_dawn_fence,10,3,Black Meridian,Dawn Fence,facility,Stub,facility,dawn,fog,player_start,rifle,pistol,3,2,"(""Stub intel"")",(),3,{}
+m12_black_meridian,11,3,Black Meridian,Black Meridian,facility,Stub,facility,day,clear,player_start,lmg,shotgun,3,2,"(""Stub intel"")",(),3,{}

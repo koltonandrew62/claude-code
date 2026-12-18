@@ -80,8 +80,9 @@ export function fbm(N, fx, fy, octaves = 5, gain = 0.5, seed = 1, lacunarity = 2
   const out = new Float32Array(N * N);
   let amp = 1, sum = 0, px = fx, py = fy;
   for (let o = 0; o < octaves; o++) {
-    if (px > N / 1.5 || py > N / 1.5) break; // finer than a texel: skip
-    addGradientOctave(out, N, Math.max(1, Math.round(px)), Math.max(1, Math.round(py)), amp, seed * 131 + o * 17);
+    if (o > 0 && (px > N / 1.5 || py > N / 1.5)) break; // finer than a texel: skip
+    const qx = Math.max(1, Math.min(N >> 1, Math.round(px))), qy = Math.max(1, Math.min(N >> 1, Math.round(py)));
+    addGradientOctave(out, N, qx, qy, amp, seed * 131 + o * 17);
     sum += amp; amp *= gain; px *= lacunarity; py *= lacunarity;
   }
   const k = 0.5 / (0.62 * sum);
@@ -137,6 +138,36 @@ export function worley(N, cx, cy, seed = 1, jitter = 0.9) {
     }
   }
   return { f1, f2, id, cell };
+}
+
+/**
+ * Worley noise looked up through a domain warp (wu/wv fields, amp in UV units) so
+ * cell edges meander like real fractures instead of straight segments.
+ */
+export function worleyWarped(N, cx, cy, seed, jitter, wu, wv, amp) {
+  const n = cx * cy;
+  const ptx = new Float32Array(n), pty = new Float32Array(n), pid = new Float32Array(n);
+  for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) {
+    const k = j * cx + i;
+    ptx[k] = 0.5 + (hash2(i, j, seed) - 0.5) * jitter; pty[k] = 0.5 + (hash2(i, j, seed + 77) - 0.5) * jitter; pid[k] = hash2(i, j, seed + 191);
+  }
+  const f1 = new Float32Array(N * N), f2 = new Float32Array(N * N), id = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const p = y * N + x;
+    const u = (x / N + (wu[p] - 0.5) * amp) * cx, v = (y / N + (wv[p] - 0.5) * amp) * cy;
+    const ci = Math.floor(u), cj = Math.floor(v);
+    let d1 = 1e9, d2 = 1e9, best = 0;
+    for (let dj = -1; dj <= 1; dj++) {
+      const jj = cj + dj; const wj = ((jj % cy) + cy) % cy;
+      for (let di = -1; di <= 1; di++) {
+        const ii = ci + di; const k = wj * cx + (((ii % cx) + cx) % cx);
+        const dx = ii + ptx[k] - u, dy = jj + pty[k] - v; const d = dx * dx + dy * dy;
+        if (d < d1) { d2 = d1; d1 = d; best = k; } else if (d < d2) d2 = d;
+      }
+    }
+    f1[p] = Math.sqrt(d1); f2[p] = Math.sqrt(d2); id[p] = pid[best];
+  }
+  return { f1, f2, id };
 }
 
 /** Separable wrap-around box blur (passes=2..3 approximates gaussian). */
@@ -297,7 +328,7 @@ function finalize(S, opts = {}) {
       const xm = (x - 1 + N) % N, xp = (x + 1) % N; const i = y0 + x; const o = i * 4;
       const dx = (H[ym + xp] + 2 * H[y0 + xp] + H[yp + xp]) - (H[ym + xm] + 2 * H[y0 + xm] + H[yp + xm]);
       const dy = (H[yp + xm] + 2 * H[yp + x] + H[yp + xp]) - (H[ym + xm] + 2 * H[ym + x] + H[ym + xp]);
-      let nx = -dx * strength / res * 0.125, ny = -dy * strength / res * 0.125, nz = 1;
+      let nx = -dx * strength * res * 0.125, ny = -dy * strength * res * 0.125, nz = 1;
       // keep per-pixel slope sane regardless of resolution
       const il = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz); nx *= il; ny *= il; nz *= il;
       normal[o] = to8(nx * 0.5 + 0.5); normal[o + 1] = to8(ny * 0.5 + 0.5); normal[o + 2] = to8(nz * 0.5 + 0.5); normal[o + 3] = 255;
@@ -320,16 +351,19 @@ function finalize(S, opts = {}) {
 // ------------------------------------------------------------------ shared sub-patterns
 /** Crack mask from cellular edges: thin, irregular, only where mask noise allows. */
 function crackField(N, cells, seed, width, coverage) {
-  const w = worley(N, cells, cells, seed, 0.95);
+  const wu = fbm(N, 4, 4, 4, 0.55, seed + 3), wv = fbm(N, 4, 4, 4, 0.55, seed + 4);
+  const w = worleyWarped(N, cells, cells, seed, 0.95, wu, wv, 1.4 / cells);
   const m = fbm(N, 3, 3, 4, 0.5, seed + 1);
   const wob = fbm(N, 16, 16, 3, 0.5, seed + 2);
   const out = new Float32Array(N * N);
-  const pxw = 1 / (N / cells); // cell units per pixel
+  const pxw = cells / N; // cell units per pixel
   for (let i = 0; i < out.length; i++) {
     const e = w.f2[i] - w.f1[i];
-    const wd = (width * (0.6 + wob[i] * 0.9)) * pxw;
+    const wd = (width * (0.5 + wob[i] * 1.0)) * pxw;
     const line = 1 - ss(0, wd + pxw, e);
-    out[i] = line * ss(1 - coverage, 1 - coverage + 0.08, m[i]);
+    // coverage fades along the edge so cracks end in tapering tails, not junction stars
+    const cov = ss(1 - coverage, 1 - coverage + 0.12, m[i] + (wob[i] - 0.5) * 0.25);
+    out[i] = line * cov * cov;
   }
   return out;
 }
@@ -395,7 +429,7 @@ function concrete(N, p) {
     const sk = ss(0.6, 0.82, streak[i]) * ss(0.35, 0.6, base[i]); mixRGB(S, i, cStreak, sk * 0.35);
     // pores (only some cells have a void)
     const pid = pores.id[i]; let pore = 0;
-    if (pid > 0.52) { const r = 0.1 + 0.22 * (pid - 0.52); pore = ss(r, r * 0.4, pores.f1[i]); }
+    if (pid > 0.8) { const r = 0.08 + 0.6 * (pid - 0.8); pore = ss(r, r * 0.4, pores.f1[i]) * ss(0.35, 0.55, fine[i] + base[i] * 0.3); }
     // formwork tie holes + rust bleed below them
     let tie = 0, bleed = 0;
     for (const [tu, tv] of ties) {
@@ -654,7 +688,7 @@ function dirt(N, p) {
     mixRGB(S, i, c1, ss(0.45, 0.7, clump[i]) * 0.7);
     const damp = ss(0.6, 0.75, 1 - tone[i]); mixRGB(S, i, cDamp, damp * 0.5);
     const pid = peb.id[i]; let pb = 0;
-    if (pid > 0.55) { const r = 0.18 + (pid - 0.55) * 0.6; const d = peb.f1[i] / r; if (d < 1) { pb = Math.sqrt(1 - d * d); const g = 0.4 + hash2(peb.cell[i], 1, seed) * 0.25; mixRGB(S, i, [g, g * 0.94, g * 0.86], ss(0, 0.25, pb)); } }
+    if (pid > 0.6) { const r = 0.14 + (pid - 0.6) * 0.5; const d = peb.f1[i] / r; if (d < 1) { pb = Math.sqrt(1 - d * d); const g = 0.28 + hash2(peb.cell[i], 1, seed) * 0.2; mixRGB(S, i, [g * 1.05, g * 0.95, g * 0.84], ss(0, 0.25, pb) * 0.8); } }
     mulRGB(S, i, 1 - cracks[i] * 0.4);
     S.h[i] = clump[i] * 0.5 + pb * 0.45 + (fine[i] - 0.5) * 0.15 - cracks[i] * 0.3;
     S.rough[i] = 0.94 - damp * 0.2 - pb * 0.15;
@@ -688,7 +722,8 @@ function rock(N, p) {
   const seed = p.seed; const S = surface(N);
   const warp = fbm(N, 3, 3, 4, 0.5, seed);
   const det = fbm(N, 8, 8, 6, 0.55, seed + 1);
-  const frac = worley(N, 6, 6, seed + 2, 0.95);
+  const frac = worleyWarped(N, 5, 5, seed + 2, 0.95, warp, det, 0.25);
+  const fracMask = fbm(N, 3, 3, 3, 0.5, seed + 5);
   const lich = worley(N, 48, 48, seed + 3, 1);
   const lichM = fbm(N, 4, 4, 4, 0.5, seed + 4);
   const pal = [0x6c6862, 0x8a857c, 0x56524c, 0x7d6b56].map(hex);
@@ -702,8 +737,8 @@ function rock(N, p) {
     if (t < 0.5) lerp3(tmp, pal[2], pal[0], t * 2); else lerp3(tmp, pal[0], pal[1], (t - 0.5) * 2);
     setRGB(S, i, tmp, 0.95 + (hash2(x, y, seed) - 0.5) * 0.08);
     mixRGB(S, i, pal[3], ss(0.6, 0.85, warp[i]) * 0.45);
-    const fr = 1 - ss(0, 0.045, frac.f2[i] - frac.f1[i]);
-    const lm = ss(0.55, 0.7, lichM[i]) * (lich.id[i] > 0.5 ? ss(0.42, 0.25, lich.f1[i]) : 0);
+    const fr = (1 - ss(0, 0.03 + det[i] * 0.03, frac.f2[i] - frac.f1[i])) * ss(0.38, 0.55, fracMask[i]);
+    const lm = ss(0.62, 0.75, lichM[i]) * (lich.id[i] > 0.7 ? ss(0.4, 0.2, lich.f1[i]) : 0) * 0.7;
     mixRGB(S, i, lich.id[i] > 0.8 ? cL1 : cL2, lm * 0.8);
     mulRGB(S, i, 1 - fr * 0.55);
     S.h[i] = ridged * 0.45 + strata * 0.25 + frac.id[i] * 0.2 - fr * 0.6 + lm * 0.04;
@@ -927,11 +962,12 @@ function container(N, p) {
   const text = new Float32Array(N * N);
   const codes = CONTAINER_CODES[p.name] || CONTAINER_CODES.container_red;
   const sc = Math.max(1, Math.round(N / 340)); const yTop = Math.round(N * 0.62);
-  drawText(text, N, codes[0], Math.round(N * 0.64), yTop, sc, 1, { stencil: true });
-  drawText(text, N, codes[1], Math.round(N * 0.64), yTop + 10 * sc, sc, 1, { stencil: true });
+  const cxr = Math.round(N * 0.95 - textWidth(codes[0], sc));
+  drawText(text, N, codes[0], cxr, yTop, sc, 1, { stencil: true });
+  drawText(text, N, codes[1], cxr, yTop + 10 * sc, sc, 1, { stencil: true });
   drawText(text, N, codes[2], Math.round(N * 0.05), Math.round(N * 0.88), Math.max(1, Math.round(sc * 0.7)), 0.9);
   drawText(text, N, codes[3], Math.round(N * 0.05), Math.round(N * 0.88) + 9 * Math.max(1, Math.round(sc * 0.7)), Math.max(1, Math.round(sc * 0.7)), 0.9);
-  if (codes[4]) { const big = Math.max(2, Math.round(N / 110)); drawText(text, N, codes[4], Math.round(N * 0.08), Math.round(N * 0.66), big, 1, { stencil: true, sx: Math.round(big * 1.15) }); }
+  if (codes[4]) { const big = Math.max(1, Math.round(N / 130)); drawText(text, N, codes[4], Math.round(N * 0.04), Math.round(N * 0.66), big, 1, { stencil: true, sx: Math.round(big * 1.15) }); }
   const inv = 1 / N;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = y * N + x; const u = x * inv, v = y * inv;
@@ -991,8 +1027,8 @@ function gunWood(N, p) {
   const inv = 1 / N;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = y * N + x; const v = y * inv;
-    const r = 0.5 + 0.5 * Math.sin(TAU * (v * 9 + warp[i] * 2.5));
-    setRGB(S, i, mid); mixRGB(S, i, dark, ss(0.55, 0.95, r) * 0.8); mixRGB(S, i, lite, ss(0.55, 0.8, curl[i]) * 0.35 * (1 - r));
+    const r = 0.5 + 0.5 * Math.sin(TAU * (v * 14 + warp[i] * 2.0 + fine[i] * 0.3));
+    setRGB(S, i, mid); mixRGB(S, i, dark, ss(0.5, 1.0, r) * 0.45); mixRGB(S, i, lite, ss(0.55, 0.8, curl[i]) * 0.35 * (1 - r));
     const pore = hash2(Math.floor(x / 6), y, seed) > 0.985 ? 1 : 0; mulRGB(S, i, 0.95 + (fine[i] - 0.5) * 0.15 - pore * 0.3);
     const dn = dents.id[i] > 0.8 ? ss(0.18, 0.05, dents.f1[i]) : 0;
     S.h[i] = (fine[i] - 0.5) * 0.15 + r * 0.05 - pore * 0.1 - dn * 0.2;
@@ -1005,7 +1041,7 @@ function skin(N, p) {
   const seed = p.seed; const S = surface(N);
   const mott = fbm(N, 6, 6, 5, 0.55, seed); const red = fbm(N, 3, 3, 4, 0.5, seed + 1);
   const pores = worley(N, 180, 180, seed + 2, 1); const fine = fbm(N, 64, 64, 3, 0.5, seed + 3);
-  const c0 = hex(p.base ?? 0xa97b62), cRed = hex(0xae6a58), cDark = hex(0x8a6450);
+  const c0 = hex(p.base ?? 0xa07a64), cRed = hex(0xae6a58), cDark = hex(0x8a6450);
   for (let i = 0; i < N * N; i++) {
     setRGB(S, i, c0, 1 + (fine[i] - 0.5) * 0.05);
     mixRGB(S, i, cRed, ss(0.5, 0.8, red[i]) * 0.35); mixRGB(S, i, cDark, ss(0.6, 0.85, mott[i]) * 0.3);
@@ -1164,13 +1200,14 @@ function carpet(N, p) {
 function marble(N, p) {
   const seed = p.seed; const S = surface(N); const T = 2;
   const w1 = fbm(N, 3, 3, 6, 0.55, seed), w2 = fbm(N, 5, 5, 5, 0.55, seed + 1), cloud = fbm(N, 4, 4, 5, 0.5, seed + 2);
-  const c0 = hex(p.base ?? 0xe6e2da), cV = hex(0x6d6965), cG = hex(0xb4a07a), cCloud = hex(0xc9c6c0);
+  const c0 = hex(p.base ?? 0xe6e2da), cV = hex(0x77726c), cG = hex(0xb4a07a), cCloud = hex(0xc9c6c0);
   const inv = 1 / N;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = y * N + x; const fu = x * inv * T, fv = y * inv * T; const sx = Math.floor(fu), sy = Math.floor(fv); const lx = fu - sx, ly = fv - sy;
     const sid = hash2(sx, sy, seed); const ang = sid * Math.PI; const ca = Math.cos(ang), sa = Math.sin(ang);
     const t = (lx * ca + ly * sa) * 3 + w1[i] * 2.6 + sid * 5;
-    const vein = Math.pow(1 - Math.abs(Math.sin(t * Math.PI)), 14);
+    const rv = 1 - Math.abs(Math.sin(t * Math.PI));
+    const vein = Math.pow(rv, 22) * 0.85 + Math.pow(rv, 5) * 0.22;
     const t2 = (lx * sa - ly * ca) * 5 + w2[i] * 3;
     const vein2 = Math.pow(1 - Math.abs(Math.sin(t2 * Math.PI)), 28) * 0.6;
     setRGB(S, i, c0); mixRGB(S, i, cCloud, ss(0.45, 0.75, cloud[i]) * 0.5);

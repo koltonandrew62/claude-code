@@ -244,7 +244,7 @@ export function createMissionSystem() {
         return;
       case 'cinematic': {
         const mk = a.marker ? markerOf(ctx, a.marker) : null;
-        sv.cameraFx?.playCinematic?.({ shot: a.shot || 'pan', marker: a.marker ?? null, pos: mk ? { x: mk.x, y: mk.y || 0, z: mk.z, yaw: mk.yaw || 0 } : null, duration: +a.duration || 4 }, () => {});
+        sv.cameraFx?.playCinematic?.({ ...a, shot: a.shot || 'pan', marker: a.marker ?? null, pos: mk ? { x: mk.x, y: mk.y || 0, z: mk.z, yaw: mk.yaw || 0 } : null, duration: +a.duration || (Array.isArray(a.shots) ? a.shots.reduce((t, x) => t + (+x.duration || 3), 0) : 4) }, () => {});
         return;
       }
       case 'explosion': {

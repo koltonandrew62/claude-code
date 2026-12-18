@@ -1,0 +1,156 @@
+[
+  {
+    "Name": "adair",
+    "DisplayName": "Sgt. Rook Adair",
+    "Callsign": "WARDEN-2",
+    "Role": "Point man",
+    "ColorHex": "#e8e2d0",
+    "VoicePitch": 0.92,
+    "VoiceRate": 1,
+    "Bio": "Point man for Task Force WARDEN and the first one through every door. Adair came to the unit from a reconnaissance troop with a reputation for walking into rooms quietly and walking out of them quieter. He talks on the radio when there is something to report and not otherwise. Kade is the only one who ever got a full sentence out of him on a long drive, and Kade never said what it was.",
+    "ExtraJson": "{\"short\":\"Adair\",\"voice\":{\"gender\":\"male\",\"lang\":\"en-US\"}}"
+  },
+  {
+    "Name": "okoro",
+    "DisplayName": "Capt. Ada Okoro",
+    "Callsign": "WARDEN-1",
+    "Role": "Team leader",
+    "ColorHex": "#7fb7d9",
+    "VoicePitch": 1.02,
+    "VoiceRate": 0.98,
+    "Bio": "Commands WARDEN and has done for three years, which in deniable work is a long time. Okoro is calm on the radio in a way that makes other people calm, and dry enough that new team members take a month to notice she is joking. She trusts the chain of command because it is the only thing standing between her unit and being a gang with rifles. She keeps her doubts in a notebook and does not share the notebook.",
+    "ExtraJson": "{\"short\":\"Okoro\",\"voice\":{\"gender\":\"female\",\"lang\":\"en-GB\"}}"
+  },
+  {
+    "Name": "brennan",
+    "DisplayName": "SSgt. Tomas Brennan",
+    "Callsign": "MULE",
+    "Role": "Heavy weapons and demolitions",
+    "ColorHex": "#e39a57",
+    "VoicePitch": 0.74,
+    "VoiceRate": 1.06,
+    "Bio": "WARDEN-3, called Mule because he carries the machine gun, the charges and, on one occasion, Nakamura. Brennan is the loudest man in any room and the first to notice when someone in it has gone quiet. He builds a joke out of every bad situation because the alternative is building nothing. He has never once set a charge with a margin he would describe as comfortable.",
+    "ExtraJson": "{\"short\":\"Brennan\",\"voice\":{\"gender\":\"male\",\"lang\":\"en-IE\"}}"
+  },
+  {
+    "Name": "nakamura",
+    "DisplayName": "Cpl. Ivy Nakamura",
+    "Callsign": "WIRE",
+    "Role": "Signals and cyber",
+    "ColorHex": "#b9a3e8",
+    "VoicePitch": 1.2,
+    "VoiceRate": 1.14,
+    "Bio": "WARDEN-4, the youngest in the unit and the one who reads everything, including the parts nobody asked her to. Nakamura talks fast because she thinks faster and resents the gap. She can pull a network apart with a laptop, a cable and four minutes of cover fire. She is the first to say out loud that the problem might be at home, and she is not thanked for it.",
+    "ExtraJson": "{\"short\":\"Nakamura\",\"voice\":{\"gender\":\"female\",\"lang\":\"en-US\"}}"
+  },
+  {
+    "Name": "kade",
+    "DisplayName": "Sgt. Jonah Kade",
+    "Callsign": "SPARROW",
+    "Role": "Sniper, overwatch",
+    "ColorHex": "#9cc98f",
+    "VoicePitch": 0.86,
+    "VoiceRate": 0.88,
+    "Bio": "Overwatch for WARDEN, usually from somewhere high, cold and uncomfortable. Kade speaks in ranges, bearings and wind, and very little else on an open net. He is patient to a degree the others find unsettling and loyal to a degree they take for granted. He calls the wind before every shot, out of habit, even when nobody is listening.",
+    "ExtraJson": "{\"short\":\"Kade\",\"voice\":{\"gender\":\"male\",\"lang\":\"en-US\"}}"
+  },
+  {
+    "Name": "rhee",
+    "DisplayName": "WO Sam Rhee",
+    "Callsign": "GULL",
+    "Role": "Pilot",
+    "ColorHex": "#74c7bd",
+    "VoicePitch": 0.9,
+    "VoiceRate": 0.93,
+    "Bio": "Rotary-wing pilot attached to WARDEN for insertion and extraction. Rhee has flown into worse weather than this and says so in as few words as possible. He does not ask what the team did on the ground and the team does not ask what he flew before them. If Gull says he will be there, he is there, usually on fumes.",
+    "ExtraJson": "{\"short\":\"Rhee\",\"voice\":{\"gender\":\"male\",\"lang\":\"en-US\"}}"
+  },
+  {
+    "Name": "hale",
+    "DisplayName": "Dep. Dir. Marcus Hale",
+    "Callsign": "LANTERN",
+    "Role": "Handler, Special Programs Directorate",
+    "ColorHex": "#e6cd8a",
+    "VoicePitch": 0.84,
+    "VoiceRate": 0.9,
+    "Bio": "Deputy Director of the Special Programs Directorate and WARDEN's only line home. Hale is warm, patient and unfailingly polite, the kind of senior official who remembers your mother's name. He has never raised his voice on a call. Every timeline he gives is reasonable, and every one of them turns out to be just a little late.",
+    "ExtraJson": "{\"short\":\"Hale\",\"voice\":{\"gender\":\"male\",\"lang\":\"en-GB\"}}"
+  },
+  {
+    "Name": "sault",
+    "DisplayName": "Viktor Sault",
+    "Callsign": "MERIDIAN ACTUAL",
+    "Role": "Commander, Meridian Group",
+    "ColorHex": "#e0796b",
+    "VoicePitch": 0.62,
+    "VoiceRate": 0.82,
+    "Bio": "Founder and commander of Meridian Group, a former army colonel who left uniform with his best soldiers and his best customers. Sault speaks quietly, in complete sentences, and on open channels because he does not think anyone can stop him. He studies his opponents the way other men study maps. He respects WARDEN, which makes him harder to fight, not easier.",
+    "ExtraJson": "{\"short\":\"Sault\",\"voice\":{\"gender\":\"male\",\"lang\":\"en-GB\"}}"
+  },
+  {
+    "Name": "farouk",
+    "DisplayName": "Nadia Farouk",
+    "Callsign": "TALLY",
+    "Role": "Informant, ex-Meridian logistics",
+    "ColorHex": "#e3a3b4",
+    "VoicePitch": 1.1,
+    "VoiceRate": 1.02,
+    "Bio": "Spent four years moving Meridian's fuel, trucks and cash, and kept copies of everything. Farouk tried to sell what she knew to the right people and found out there were not any. She is sharp, tired and funny in a way that does not invite laughter. She owes WARDEN her life and makes a point of not saying so.",
+    "ExtraJson": "{\"short\":\"Farouk\",\"voice\":{\"gender\":\"female\",\"lang\":\"en-GB\"}}"
+  },
+  {
+    "Name": "weiss",
+    "DisplayName": "Amb. Clara Weiss",
+    "Callsign": "PRINCIPAL",
+    "Role": "Summit delegate",
+    "ColorHex": "#c9d5e8",
+    "VoicePitch": 1.04,
+    "VoiceRate": 0.92,
+    "Bio": "Senior delegate to the Novagrad summit and a career diplomat with thirty years of hostile rooms behind her. Weiss does not panic, does not hurry and does not accept a door being held for her by a man with a rifle unless he has introduced himself first. She believes that most wars start because someone was allowed to lie. She intends to stop this one by not allowing it.",
+    "ExtraJson": "{\"short\":\"Weiss\",\"voice\":{\"gender\":\"female\",\"lang\":\"en-GB\"}}"
+  },
+  {
+    "Name": "meridian_radio",
+    "DisplayName": "Meridian net",
+    "Callsign": "MERIDIAN",
+    "Role": "Enemy command channel",
+    "ColorHex": "#d98f7f",
+    "VoicePitch": 0.76,
+    "VoiceRate": 1.04,
+    "Bio": "Meridian Group's tactical command net, heard through WARDEN's intercepts and on captured handsets. Controllers are calm, multinational and procedural, with surveying callsigns: DATUM, AZIMUTH, PLUMB and TRAVERSE. They are the sound of a company that does this every week.",
+    "ExtraJson": "{\"short\":\"Meridian\",\"voice\":{\"gender\":\"male\",\"lang\":\"en-GB\"}}"
+  },
+  {
+    "Name": "enemy",
+    "DisplayName": "Meridian contractor",
+    "Callsign": "",
+    "Role": "Hostile",
+    "ColorHex": "#d4846f",
+    "VoicePitch": 0.82,
+    "VoiceRate": 1.08,
+    "Bio": "Meridian contractors are former soldiers from a dozen armies, paid well and briefed badly. They fight like professionals, talk like professionals and, when the job stops making sense, get frightened like anybody else.",
+    "ExtraJson": "{\"short\":\"Contractor\",\"voice\":{\"gender\":\"male\",\"lang\":\"en-GB\"}}"
+  },
+  {
+    "Name": "civilian",
+    "DisplayName": "Civilian",
+    "Callsign": "",
+    "Role": "Bystander",
+    "ColorHex": "#b8b2a4",
+    "VoicePitch": 1,
+    "VoiceRate": 1,
+    "Bio": "People who live where the fighting happens and would rather it did not.",
+    "ExtraJson": "{\"short\":\"Civilian\",\"voice\":{\"lang\":\"en-GB\"}}"
+  },
+  {
+    "Name": "news",
+    "DisplayName": "Broadcast",
+    "Callsign": "",
+    "Role": "News anchor",
+    "ColorHex": "#a9bccb",
+    "VoicePitch": 1.05,
+    "VoiceRate": 1,
+    "Bio": "Live coverage from the Novagrad summit hall.",
+    "ExtraJson": "{\"short\":\"Broadcast\",\"voice\":{\"gender\":\"female\",\"lang\":\"en-GB\"}}"
+  }
+]

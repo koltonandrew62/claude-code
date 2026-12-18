@@ -420,7 +420,8 @@ export function createDebugOverlaySystem() {
     g.clearRect(0, 0, W, H);
     let peak = 0;
     for (let k = 0; k < SPARK_N; k++) peak = Math.max(peak, spark.frame[k], spark.upd[k] + spark.rnd[k]);
-    const max = Math.max(34, Math.ceil(peak / 16.67) * 16.67);
+    // 34..100 ms scale: hitches beyond 100 ms clip at the top instead of flattening the graph.
+    const max = Math.min(100, Math.max(34, Math.ceil(peak / 16.67) * 16.67));
     const y = (ms) => H - 1 - (Math.min(ms, max) / max) * (H - 3);
     g.lineWidth = 1;
     g.strokeStyle = 'rgba(232,226,208,.13)';
@@ -433,7 +434,13 @@ export function createDebugOverlaySystem() {
       g.moveTo(0, yy); g.lineTo(W, yy);
     }
     g.stroke();
-    for (const ms of [16.67, 33.33]) if (ms < max) g.fillText(ms === 16.67 ? '60' : '30', 3 * dpr, y(ms) - 2 * dpr);
+    let lastLabelY = Infinity;
+    for (const ms of [16.67, 33.33]) {
+      const yy = y(ms) - 2 * dpr;
+      if (ms >= max || lastLabelY - yy < 10 * dpr) continue;
+      g.fillText(ms === 16.67 ? '60 fps' : '30 fps', 3 * dpr, yy);
+      lastLabelY = yy;
+    }
     const bw = W / SPARK_N;
     for (let n = 0; n < SPARK_N; n++) {
       const k = (spark.i + n) % SPARK_N;

@@ -6,7 +6,7 @@
 // - At yaw 0 the prop's long axis runs along +X. Level placement applies
 //   `object.rotation.y = yaw` (three.js convention) and a uniform `scale`; propColliders
 //   uses the same rotation, so meshes and colliders always agree.
-import { buildPropMesh, propVariantCount } from './propModels/index.js';
+import { buildPropMesh, propVariantCount, propTemplate } from './propModels/index.js';
 
 /** Axis-aligned local box [x0, y0, z0, x1, y1, z1]. */
 const bx = (w, h, d, cx = 0, cz = 0, y0 = 0, surface) => {
@@ -120,7 +120,21 @@ export function placeProp(THREE, prop, materials, seed) {
   obj.position.set(prop.pos.x, prop.pos.y || 0, prop.pos.z);
   obj.rotation.y = prop.yaw || 0;
   if (prop.scale && prop.scale !== 1) obj.scale.setScalar(prop.scale);
+  const L = obj.userData.light;
+  if (L) { // world-space light position for the builder (offset is local)
+    obj.updateMatrix();
+    const v = new THREE.Vector3(L.offset.x, L.offset.y, L.offset.z).applyMatrix4(obj.matrix);
+    L.world = { x: v.x, y: v.y, z: v.z };
+  }
   return obj;
+}
+
+/**
+ * Instancing hook: shared [{geometry, material}] parts for kind+variant (feet origin,
+ * yaw 0). Use with THREE.InstancedMesh when placing many copies of one kind.
+ */
+export function propTemplateParts(THREE, kind, materials, opts = {}) {
+  return propTemplate(THREE, PROP_DEFS[kind] ? kind : 'crate', materials, opts);
 }
 
 /** Number of visual variants for a kind (selected by seed unless opts.variant given). */

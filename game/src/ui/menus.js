@@ -68,7 +68,7 @@ export function createMenuSystem() {
     root.classList.toggle('is-dense', !!api.dense);
     root.classList.toggle('is-kia', name === 'kia');
     root.classList.remove('is-hidden');
-    if (!api.foreign) requestAnimationFrame(() => { if (cur?.api === api) (api.focus?.() ?? focusFirst()); });
+    if (!api.foreign) requestAnimationFrame(() => { if (cur?.api !== api) return; if (api.focus) api.focus(); else focusFirst(); });
   }
 
   function navItems() { return [...host.querySelectorAll('[data-nav]')].filter((b) => !b.disabled && b.offsetParent !== null); }
@@ -123,6 +123,7 @@ export function createMenuSystem() {
   }
 
   function onModeChanged(mode) {
+    const first = !booted; booted = true;
     if (HIDDEN_MODES.has(mode)) {
       try { cur?.api.dispose?.(); } catch (err) { console.error(err); }
       cur = null; stack = [];
@@ -134,7 +135,6 @@ export function createMenuSystem() {
     stack = [];
     if (cur) { try { cur.api.dispose?.(); } catch (err) { console.error(err); } cur = null; }
     if (mode === 'menu') {
-      const first = !booted; booted = true;
       const target = returnTo || (first ? 'splash' : 'main');
       returnTo = null;
       if (target !== 'main' && target !== 'splash' && target !== 'title') { show('main'); show(target); }

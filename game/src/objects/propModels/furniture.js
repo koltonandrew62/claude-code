@@ -178,7 +178,7 @@ export const FURNITURE = {
         const x = -0.9 + i * 0.6;
         b.add('wood', g.cbox(0.5, 0.14, 0.38, 0.008), { x, y: 0.98, z: 0.45, ry: b.r(-0.08, 0.08), c: 0.8 });
         const mat = goods[(i + v) % 3];
-        for (let k = 0; k < 14; k++) b.add(mat, g.sphere(b.r(0.035, 0.05), 8, 6), { x: x + b.r(-0.2, 0.2), y: 1.06 + b.r(0, 0.05), z: 0.45 + b.r(-0.14, 0.14), c: b.r(0.8, 1.1) });
+        for (let k = 0; k < 14; k++) b.add(mat, g.sphere(b.r(0.035, 0.05), 6, 4), { x: x + b.r(-0.2, 0.2), y: 1.06 + b.r(0, 0.05), z: 0.45 + b.r(-0.14, 0.14), c: b.r(0.8, 1.1) });
       }
       // back wall: tarp sheet + shelf with sacks
       b.add(awning, g.lumpy(new T.PlaneGeometry(2.4, 2.2, 8, 8), 0.02, b.rng, 3, false), { y: 1.15, z: -0.78, c: 0.75, uvs: 0.7 });

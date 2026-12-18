@@ -114,8 +114,16 @@ export function building(o) {
           openings.push({ at, w, bottom: windows.sill ?? 1.0, top: (windows.sill ?? 1.0) + (windows.h || 1.3), glass: windows.glass !== false && !lit, lit, shutter });
         }
       }
-      const frag = wall({ ...sd, t, y0: f * storey, h: storey, mat, openings });
-      out.blocks.push(...frag.blocks);
+      if (o.solidWindows) {
+        // visuals keep the window cutouts; one collider per wall run (doors only) keeps physics cheap
+        const frag = wall({ ...sd, t, y0: f * storey, h: storey, mat, openings, extra: { noCollide: true } });
+        out.blocks.push(...frag.blocks);
+        const solid = wall({ ...sd, t, y0: f * storey, h: storey, mat, openings: openings.filter((q) => q.bottom === 0) });
+        for (const b of solid.blocks) out.colliders.push(cl(b.min[0], b.min[1], b.min[2], b.max[0], b.max[1], b.max[2], 'concrete'));
+      } else {
+        const frag = wall({ ...sd, t, y0: f * storey, h: storey, mat, openings });
+        out.blocks.push(...frag.blocks);
+      }
     }
     if (grime) {
       const outward = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[sk];
@@ -385,6 +393,12 @@ export function tank({ x, z, r = 7, h = 12, mat = 'metal_painted' }) {
   const a = r * 0.92, b = r * 0.55;
   out.colliders.push(cl(x - a, 0, z - b, x + a, h, z + b, 'metal'), cl(x - b, 0, z - a, x + b, h, z + a, 'metal'));
   return out;
+}
+
+/** Remove clutter props that would sit on top of markers (spawns must stand on open ground). */
+export function clearAround(kit, markers, radius = 1.3) {
+  const pts = Object.values(markers);
+  kit.acc.props = kit.acc.props.filter((p) => !pts.some((m) => Math.abs(m.x - p.pos.x) < radius + 0.8 && Math.abs(m.z - p.pos.z) < radius + 0.8 && Math.abs((m.y || 0) - (p.pos.y || 0)) < 1.5));
 }
 
 const HELPERS = { wall, building, stairs, catwalk, containerStack, fence, solidWall, road, lampPost, parapet, ladder, awning, stall, latticeTower, tank };

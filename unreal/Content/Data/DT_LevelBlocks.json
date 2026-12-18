@@ -1,0 +1,1762 @@
+[
+  {
+    "Name": "harbor__B0000",
+    "Level": "harbor",
+    "Index": 0,
+    "Center": {
+      "X": 3100,
+      "Y": -2900,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "harbor__B0001",
+    "Level": "harbor",
+    "Index": 1,
+    "Center": {
+      "X": 4450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "harbor__B0002",
+    "Level": "harbor",
+    "Index": 2,
+    "Center": {
+      "X": 6100,
+      "Y": -100,
+      "Z": 350
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 350
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "harbor__B0003",
+    "Level": "harbor",
+    "Index": 3,
+    "Center": {
+      "X": 7450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "harbor__B0004",
+    "Level": "harbor",
+    "Index": 4,
+    "Center": {
+      "X": 9100,
+      "Y": -2900,
+      "Z": 450
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 450
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "harbor__B0005",
+    "Level": "harbor",
+    "Index": 5,
+    "Center": {
+      "X": 10450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "harbor__B0006",
+    "Level": "harbor",
+    "Index": 6,
+    "Center": {
+      "X": 12100,
+      "Y": -100,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "harbor__B0007",
+    "Level": "harbor",
+    "Index": 7,
+    "Center": {
+      "X": 13450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "harbor__B0008",
+    "Level": "harbor",
+    "Index": 8,
+    "Center": {
+      "X": 15100,
+      "Y": -2900,
+      "Z": 350
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 350
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "harbor__B0009",
+    "Level": "harbor",
+    "Index": 9,
+    "Center": {
+      "X": 16450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "harbor__B0010",
+    "Level": "harbor",
+    "Index": 10,
+    "Center": {
+      "X": 18100,
+      "Y": -100,
+      "Z": 450
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 450
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "harbor__B0011",
+    "Level": "harbor",
+    "Index": 11,
+    "Center": {
+      "X": 19450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "harbor__B0012",
+    "Level": "harbor",
+    "Index": 12,
+    "Center": {
+      "X": 21100,
+      "Y": -2900,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "harbor__B0013",
+    "Level": "harbor",
+    "Index": 13,
+    "Center": {
+      "X": 22450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "harbor__B0014",
+    "Level": "harbor",
+    "Index": 14,
+    "Center": {
+      "X": 24100,
+      "Y": -100,
+      "Z": 350
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 350
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "harbor__B0015",
+    "Level": "harbor",
+    "Index": 15,
+    "Center": {
+      "X": 25450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0000",
+    "Level": "town",
+    "Index": 0,
+    "Center": {
+      "X": 3100,
+      "Y": -2900,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0001",
+    "Level": "town",
+    "Index": 1,
+    "Center": {
+      "X": 4450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0002",
+    "Level": "town",
+    "Index": 2,
+    "Center": {
+      "X": 6100,
+      "Y": -100,
+      "Z": 350
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 350
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0003",
+    "Level": "town",
+    "Index": 3,
+    "Center": {
+      "X": 7450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0004",
+    "Level": "town",
+    "Index": 4,
+    "Center": {
+      "X": 9100,
+      "Y": -2900,
+      "Z": 450
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 450
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0005",
+    "Level": "town",
+    "Index": 5,
+    "Center": {
+      "X": 10450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0006",
+    "Level": "town",
+    "Index": 6,
+    "Center": {
+      "X": 12100,
+      "Y": -100,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0007",
+    "Level": "town",
+    "Index": 7,
+    "Center": {
+      "X": 13450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0008",
+    "Level": "town",
+    "Index": 8,
+    "Center": {
+      "X": 15100,
+      "Y": -2900,
+      "Z": 350
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 350
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0009",
+    "Level": "town",
+    "Index": 9,
+    "Center": {
+      "X": 16450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0010",
+    "Level": "town",
+    "Index": 10,
+    "Center": {
+      "X": 18100,
+      "Y": -100,
+      "Z": 450
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 450
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0011",
+    "Level": "town",
+    "Index": 11,
+    "Center": {
+      "X": 19450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0012",
+    "Level": "town",
+    "Index": 12,
+    "Center": {
+      "X": 21100,
+      "Y": -2900,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0013",
+    "Level": "town",
+    "Index": 13,
+    "Center": {
+      "X": 22450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0014",
+    "Level": "town",
+    "Index": 14,
+    "Center": {
+      "X": 24100,
+      "Y": -100,
+      "Z": 350
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 350
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "town__B0015",
+    "Level": "town",
+    "Index": 15,
+    "Center": {
+      "X": 25450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "refinery__B0000",
+    "Level": "refinery",
+    "Index": 0,
+    "Center": {
+      "X": 3100,
+      "Y": -2900,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "refinery__B0001",
+    "Level": "refinery",
+    "Index": 1,
+    "Center": {
+      "X": 4450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "refinery__B0002",
+    "Level": "refinery",
+    "Index": 2,
+    "Center": {
+      "X": 6100,
+      "Y": -100,
+      "Z": 350
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 350
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "refinery__B0003",
+    "Level": "refinery",
+    "Index": 3,
+    "Center": {
+      "X": 7450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "refinery__B0004",
+    "Level": "refinery",
+    "Index": 4,
+    "Center": {
+      "X": 9100,
+      "Y": -2900,
+      "Z": 450
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 450
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "refinery__B0005",
+    "Level": "refinery",
+    "Index": 5,
+    "Center": {
+      "X": 10450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "refinery__B0006",
+    "Level": "refinery",
+    "Index": 6,
+    "Center": {
+      "X": 12100,
+      "Y": -100,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "refinery__B0007",
+    "Level": "refinery",
+    "Index": 7,
+    "Center": {
+      "X": 13450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "refinery__B0008",
+    "Level": "refinery",
+    "Index": 8,
+    "Center": {
+      "X": 15100,
+      "Y": -2900,
+      "Z": 350
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 350
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "refinery__B0009",
+    "Level": "refinery",
+    "Index": 9,
+    "Center": {
+      "X": 16450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "refinery__B0010",
+    "Level": "refinery",
+    "Index": 10,
+    "Center": {
+      "X": 18100,
+      "Y": -100,
+      "Z": 450
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 450
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "refinery__B0011",
+    "Level": "refinery",
+    "Index": 11,
+    "Center": {
+      "X": 19450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "refinery__B0012",
+    "Level": "refinery",
+    "Index": 12,
+    "Center": {
+      "X": 21100,
+      "Y": -2900,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "refinery__B0013",
+    "Level": "refinery",
+    "Index": 13,
+    "Center": {
+      "X": 22450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "mountain__B0000",
+    "Level": "mountain",
+    "Index": 0,
+    "Center": {
+      "X": 3100,
+      "Y": -2900,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "mountain__B0001",
+    "Level": "mountain",
+    "Index": 1,
+    "Center": {
+      "X": 4450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "mountain__B0002",
+    "Level": "mountain",
+    "Index": 2,
+    "Center": {
+      "X": 6100,
+      "Y": -100,
+      "Z": 350
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 350
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "mountain__B0003",
+    "Level": "mountain",
+    "Index": 3,
+    "Center": {
+      "X": 7450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "mountain__B0004",
+    "Level": "mountain",
+    "Index": 4,
+    "Center": {
+      "X": 9100,
+      "Y": -2900,
+      "Z": 450
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 450
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "mountain__B0005",
+    "Level": "mountain",
+    "Index": 5,
+    "Center": {
+      "X": 10450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "mountain__B0006",
+    "Level": "mountain",
+    "Index": 6,
+    "Center": {
+      "X": 12100,
+      "Y": -100,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "mountain__B0007",
+    "Level": "mountain",
+    "Index": 7,
+    "Center": {
+      "X": 13450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "mountain__B0008",
+    "Level": "mountain",
+    "Index": 8,
+    "Center": {
+      "X": 15100,
+      "Y": -2900,
+      "Z": 350
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 350
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "mountain__B0009",
+    "Level": "mountain",
+    "Index": 9,
+    "Center": {
+      "X": 16450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "mountain__B0010",
+    "Level": "mountain",
+    "Index": 10,
+    "Center": {
+      "X": 18100,
+      "Y": -100,
+      "Z": 450
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 450
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "mountain__B0011",
+    "Level": "mountain",
+    "Index": 11,
+    "Center": {
+      "X": 19450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "mountain__B0012",
+    "Level": "mountain",
+    "Index": 12,
+    "Center": {
+      "X": 21100,
+      "Y": -2900,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "mountain__B0013",
+    "Level": "mountain",
+    "Index": 13,
+    "Center": {
+      "X": 22450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "city__B0000",
+    "Level": "city",
+    "Index": 0,
+    "Center": {
+      "X": 3100,
+      "Y": -2900,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "city__B0001",
+    "Level": "city",
+    "Index": 1,
+    "Center": {
+      "X": 4450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "city__B0002",
+    "Level": "city",
+    "Index": 2,
+    "Center": {
+      "X": 6100,
+      "Y": -100,
+      "Z": 350
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 350
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "city__B0003",
+    "Level": "city",
+    "Index": 3,
+    "Center": {
+      "X": 7450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "city__B0004",
+    "Level": "city",
+    "Index": 4,
+    "Center": {
+      "X": 9100,
+      "Y": -2900,
+      "Z": 450
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 450
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "city__B0005",
+    "Level": "city",
+    "Index": 5,
+    "Center": {
+      "X": 10450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "city__B0006",
+    "Level": "city",
+    "Index": 6,
+    "Center": {
+      "X": 12100,
+      "Y": -100,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "city__B0007",
+    "Level": "city",
+    "Index": 7,
+    "Center": {
+      "X": 13450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "city__B0008",
+    "Level": "city",
+    "Index": 8,
+    "Center": {
+      "X": 15100,
+      "Y": -2900,
+      "Z": 350
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 350
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "city__B0009",
+    "Level": "city",
+    "Index": 9,
+    "Center": {
+      "X": 16450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "city__B0010",
+    "Level": "city",
+    "Index": 10,
+    "Center": {
+      "X": 18100,
+      "Y": -100,
+      "Z": 450
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 450
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "city__B0011",
+    "Level": "city",
+    "Index": 11,
+    "Center": {
+      "X": 19450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "city__B0012",
+    "Level": "city",
+    "Index": 12,
+    "Center": {
+      "X": 21100,
+      "Y": -2900,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "city__B0013",
+    "Level": "city",
+    "Index": 13,
+    "Center": {
+      "X": 22450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "facility__B0000",
+    "Level": "facility",
+    "Index": 0,
+    "Center": {
+      "X": 3100,
+      "Y": -2900,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "facility__B0001",
+    "Level": "facility",
+    "Index": 1,
+    "Center": {
+      "X": 4450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "facility__B0002",
+    "Level": "facility",
+    "Index": 2,
+    "Center": {
+      "X": 6100,
+      "Y": -100,
+      "Z": 350
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 350
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "facility__B0003",
+    "Level": "facility",
+    "Index": 3,
+    "Center": {
+      "X": 7450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "facility__B0004",
+    "Level": "facility",
+    "Index": 4,
+    "Center": {
+      "X": 9100,
+      "Y": -2900,
+      "Z": 450
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 450
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "facility__B0005",
+    "Level": "facility",
+    "Index": 5,
+    "Center": {
+      "X": 10450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "facility__B0006",
+    "Level": "facility",
+    "Index": 6,
+    "Center": {
+      "X": 12100,
+      "Y": -100,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "facility__B0007",
+    "Level": "facility",
+    "Index": 7,
+    "Center": {
+      "X": 13450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "facility__B0008",
+    "Level": "facility",
+    "Index": 8,
+    "Center": {
+      "X": 15100,
+      "Y": -2900,
+      "Z": 350
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 350
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "facility__B0009",
+    "Level": "facility",
+    "Index": 9,
+    "Center": {
+      "X": 16450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "facility__B0010",
+    "Level": "facility",
+    "Index": 10,
+    "Center": {
+      "X": 18100,
+      "Y": -100,
+      "Z": 450
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 450
+    },
+    "Material": "brick",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "facility__B0011",
+    "Level": "facility",
+    "Index": 11,
+    "Center": {
+      "X": 19450,
+      "Y": 2100,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "facility__B0012",
+    "Level": "facility",
+    "Index": 12,
+    "Center": {
+      "X": 21100,
+      "Y": -2900,
+      "Z": 250
+    },
+    "Extent": {
+      "X": 500,
+      "Y": 300,
+      "Z": 250
+    },
+    "Material": "concrete",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  },
+  {
+    "Name": "facility__B0013",
+    "Level": "facility",
+    "Index": 13,
+    "Center": {
+      "X": 22450,
+      "Y": -700,
+      "Z": 55
+    },
+    "Extent": {
+      "X": 150,
+      "Y": 100,
+      "Z": 55
+    },
+    "Material": "sandbag",
+    "UvScale": 0,
+    "bNoCollide": false,
+    "bNoShadow": false,
+    "bCollisionOnly": false
+  }
+]

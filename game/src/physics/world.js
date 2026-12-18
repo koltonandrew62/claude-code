@@ -382,7 +382,8 @@ export function createWorld(opts = {}) {
       const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
       const d = Math.hypot(dx, dy, dz);
       if (!(d > 1e-6)) return true;
-      const r = world.raycast(a, { x: dx / d, y: dy / d, z: dz / d }, d, { enemies: false, player: false, ignoreColliderIds: opts.ignoreColliderIds });
+      // stop just short of b so a target point resting on a surface is not self-occluded
+      const r = world.raycast(a, { x: dx / d, y: dy / d, z: dz / d }, Math.max(1e-6, d - 1e-4), { enemies: false, player: false, ignoreColliderIds: opts.ignoreColliderIds });
       return !r.hit;
     },
 

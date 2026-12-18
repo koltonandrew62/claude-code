@@ -199,9 +199,7 @@ async function testMission(page, id) {
       const f = await E.frames(1, 20000); // first frame includes level build + shader compiles
       out.firstFrameMs = Math.round(f.ms);
       out.firstFrameOk = f.ok;
-      let n = 0;
-      while (game.state.mode === 'cutscene' && n < 1200) { game.step(30); n += 30; await E.frames(1, 5000); }
-      out.cutsceneTicks = n;
+      if (game.state.mode === 'cutscene') out.cutscene = await E.leaveCutscene(20000);
       out.title = game.ctx.mission?.title ?? null;
       out.missionId = game.state.missionId;
       out.objectivesAtStart = (game.state.objectives || []).length;
@@ -215,6 +213,11 @@ async function testMission(page, id) {
   if (load.missionId && load.missionId !== id) result.failures.push(`state.missionId is ${load.missionId}, expected ${id}`);
   if (load.firstFrameOk === false) result.failures.push(`no frame rendered within ${load.firstFrameMs} ms after start`);
   if (load.modeAfterStart && !['playing', 'cutscene'].includes(load.modeAfterStart)) result.failures.push(`mode after startMission() is "${load.modeAfterStart}"`);
+  if (load.cutscene) {
+    result.timings.cutsceneMs = load.cutscene.ms;
+    if (load.cutscene.mode === 'cutscene') result.failures.push(`still in cutscene after ${load.cutscene.ms} ms (${load.cutscene.skips} skip attempts)`);
+    else if (load.cutscene.skips) result.warnings.push(`intro cinematic skipped via cameraFx.skipCinematic() after ${load.cutscene.ms} ms`);
+  }
 
   let drive = null;
   if (!load.error) {

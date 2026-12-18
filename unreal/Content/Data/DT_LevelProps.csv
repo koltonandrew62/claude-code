@@ -1,0 +1,13 @@
+﻿Name,Level,Index,Kind,X,Y,Z,Yaw,Scale,bDynamic,ExtraJson
+harbor__P0000,harbor,0,crate,1200,500,0,-17.1887,1,False,{}
+harbor__P0001,harbor,1,barrel_explosive,2000,-600,0,0,1,True,{}
+town__P0000,town,0,crate,1200,500,0,-17.1887,1,False,{}
+town__P0001,town,1,barrel_explosive,2000,-600,0,0,1,True,{}
+refinery__P0000,refinery,0,crate,1200,500,0,-17.1887,1,False,{}
+refinery__P0001,refinery,1,barrel_explosive,2000,-600,0,0,1,True,{}
+mountain__P0000,mountain,0,crate,1200,500,0,-17.1887,1,False,{}
+mountain__P0001,mountain,1,barrel_explosive,2000,-600,0,0,1,True,{}
+city__P0000,city,0,crate,1200,500,0,-17.1887,1,False,{}
+city__P0001,city,1,barrel_explosive,2000,-600,0,0,1,True,{}
+facility__P0000,facility,0,crate,1200,500,0,-17.1887,1,False,{}
+facility__P0001,facility,1,barrel_explosive,2000,-600,0,0,1,True,{}

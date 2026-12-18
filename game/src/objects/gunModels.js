@@ -50,7 +50,7 @@ function derive(src, name, p) {
   m.name = `o2:${name}`;
   for (const [k, v] of Object.entries(p)) {
     if (k === 'color') m.color?.set(v);
-    else if (k in m) m[k] = v;
+    else if (k in m) { m[k] = v; if (k === 'map') m.needsUpdate = true; }
   }
   return m;
 }
@@ -64,7 +64,7 @@ export function gunMaterials(lib) {
     metal, polymer, wood,
     steel: derive(metal, 'gun_steel', { color: 0x3a3b3c, roughness: 0.32, metalness: 0.9 }),
     rubber: derive(polymer, 'gun_rubber', { color: 0x1c1c1b, roughness: 0.92, metalness: 0 }),
-    tan: derive(polymer, 'gun_polymer_fde', { color: 0x8a7656, roughness: 0.74, metalness: 0 }),
+    tan: derive(polymer, 'gun_polymer_fde', { color: 0x7d6b4f, roughness: 0.74, metalness: 0, map: null }),
     hull: new THREE.MeshStandardMaterial({ name: 'o2:shell_hull', color: 0x6b1e17, roughness: 0.55, metalness: 0 }),
     dark: new THREE.MeshStandardMaterial({ name: 'o2:gun_cavity', color: 0x080808, roughness: 0.95, metalness: 0.1 }),
     brass: new THREE.MeshStandardMaterial({ name: 'o2:brass', color: 0xb8893a, roughness: 0.35, metalness: 1 }),

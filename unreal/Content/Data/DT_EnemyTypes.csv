@@ -1,0 +1,7 @@
+﻿Name,DisplayName,Hp,Armor,Speed,WeaponId,Accuracy,Reaction,ExtraJson
+rifleman,,100,0,320,rifle,0.35,0.6,{}
+smg,,90,0,400,smg,0.3,0.5,{}
+shotgunner,,110,0,360,shotgun,0.5,0.55,{}
+heavy,,220,0.3,240,lmg,0.3,0.8,{}
+sniper,,80,0,300,sniper,0.6,1.2,{}
+officer,,140,0.1,340,pistol,0.4,0.5,{}

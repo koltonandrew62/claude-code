@@ -1,0 +1,122 @@
+[
+  {
+    "Name": "m01_silent_tide___mission__intro__000",
+    "Mission": "m01_silent_tide",
+    "Step": "",
+    "StepOrder": -1,
+    "Phase": "intro",
+    "Order": 0,
+    "ActionType": "dialogue",
+    "ParamsJson": "{\"lineCount\":1}"
+  },
+  {
+    "Name": "m02_ash_market___mission__intro__000",
+    "Mission": "m02_ash_market",
+    "Step": "",
+    "StepOrder": -1,
+    "Phase": "intro",
+    "Order": 0,
+    "ActionType": "dialogue",
+    "ParamsJson": "{\"lineCount\":1}"
+  },
+  {
+    "Name": "m03_glass_desert___mission__intro__000",
+    "Mission": "m03_glass_desert",
+    "Step": "",
+    "StepOrder": -1,
+    "Phase": "intro",
+    "Order": 0,
+    "ActionType": "dialogue",
+    "ParamsJson": "{\"lineCount\":1}"
+  },
+  {
+    "Name": "m04_sandglass___mission__intro__000",
+    "Mission": "m04_sandglass",
+    "Step": "",
+    "StepOrder": -1,
+    "Phase": "intro",
+    "Order": 0,
+    "ActionType": "dialogue",
+    "ParamsJson": "{\"lineCount\":1}"
+  },
+  {
+    "Name": "m05_white_static___mission__intro__000",
+    "Mission": "m05_white_static",
+    "Step": "",
+    "StepOrder": -1,
+    "Phase": "intro",
+    "Order": 0,
+    "ActionType": "dialogue",
+    "ParamsJson": "{\"lineCount\":1}"
+  },
+  {
+    "Name": "m06_iron_ladder___mission__intro__000",
+    "Mission": "m06_iron_ladder",
+    "Step": "",
+    "StepOrder": -1,
+    "Phase": "intro",
+    "Order": 0,
+    "ActionType": "dialogue",
+    "ParamsJson": "{\"lineCount\":1}"
+  },
+  {
+    "Name": "m07_riptide___mission__intro__000",
+    "Mission": "m07_riptide",
+    "Step": "",
+    "StepOrder": -1,
+    "Phase": "intro",
+    "Order": 0,
+    "ActionType": "dialogue",
+    "ParamsJson": "{\"lineCount\":1}"
+  },
+  {
+    "Name": "m08_embers___mission__intro__000",
+    "Mission": "m08_embers",
+    "Step": "",
+    "StepOrder": -1,
+    "Phase": "intro",
+    "Order": 0,
+    "ActionType": "dialogue",
+    "ParamsJson": "{\"lineCount\":1}"
+  },
+  {
+    "Name": "m09_neon_rain___mission__intro__000",
+    "Mission": "m09_neon_rain",
+    "Step": "",
+    "StepOrder": -1,
+    "Phase": "intro",
+    "Order": 0,
+    "ActionType": "dialogue",
+    "ParamsJson": "{\"lineCount\":1}"
+  },
+  {
+    "Name": "m10_glass_tower___mission__intro__000",
+    "Mission": "m10_glass_tower",
+    "Step": "",
+    "StepOrder": -1,
+    "Phase": "intro",
+    "Order": 0,
+    "ActionType": "dialogue",
+    "ParamsJson": "{\"lineCount\":1}"
+  },
+  {
+    "Name": "m11_dawn_fence___mission__intro__000",
+    "Mission": "m11_dawn_fence",
+    "Step": "",
+    "StepOrder": -1,
+    "Phase": "intro",
+    "Order": 0,
+    "ActionType": "dialogue",
+    "ParamsJson": "{\"lineCount\":1}"
+  },
+  {
+    "Name": "m12_black_meridian___mission__intro__000",
+    "Mission": "m12_black_meridian",
+    "Step": "",
+    "StepOrder": -1,
+    "Phase": "intro",
+    "Order": 0,
+    "ActionType": "dialogue",
+    "ParamsJson": "{\"lineCount\":1}"
+  }
+]

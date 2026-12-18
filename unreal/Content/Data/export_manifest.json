@@ -1,0 +1,88 @@
+{
+  "generator": "unreal/Tools/export.mjs",
+  "units": "cm, Z-up, left-handed; UE.X=-z*100, UE.Y=x*100, UE.Z=y*100, UE.Yaw=-(yaw rad -> deg)",
+  "tables": [
+    {
+      "table": "DT_Missions",
+      "struct": "FBMMissionRow",
+      "rows": 12
+    },
+    {
+      "table": "DT_MissionSteps",
+      "struct": "FBMMissionStepRow",
+      "rows": 36
+    },
+    {
+      "table": "DT_MissionActions",
+      "struct": "FBMMissionActionRow",
+      "rows": 12
+    },
+    {
+      "table": "DT_Dialogue",
+      "struct": "FBMDialogueRow",
+      "rows": 69
+    },
+    {
+      "table": "DT_Characters",
+      "struct": "FBMCharacterRow",
+      "rows": 14
+    },
+    {
+      "table": "DT_Barks",
+      "struct": "FBMBarkRow",
+      "rows": 235
+    },
+    {
+      "table": "DT_Codex",
+      "struct": "FBMCodexRow",
+      "rows": 1
+    },
+    {
+      "table": "DT_Weapons",
+      "struct": "FBMWeaponRow",
+      "rows": 6
+    },
+    {
+      "table": "DT_EnemyTypes",
+      "struct": "FBMEnemyTypeRow",
+      "rows": 6
+    },
+    {
+      "table": "DT_Levels",
+      "struct": "FBMLevelRow",
+      "rows": 6
+    },
+    {
+      "table": "DT_LevelMarkers",
+      "struct": "FBMLevelMarkerRow",
+      "rows": 290
+    },
+    {
+      "table": "DT_LevelBlocks",
+      "struct": "FBMLevelBlockRow",
+      "rows": 88
+    },
+    {
+      "table": "DT_LevelProps",
+      "struct": "FBMLevelPropRow",
+      "rows": 12
+    },
+    {
+      "table": "DT_Interactables",
+      "struct": "FBMInteractableRow",
+      "rows": 24
+    },
+    {
+      "table": "DT_Pickups",
+      "struct": "FBMPickupRow",
+      "rows": 38
+    },
+    {
+      "table": "DT_LevelLights",
+      "struct": "FBMLevelLightRow",
+      "rows": 0
+    }
+  ],
+  "skipped": [],
+  "warnings": []
+}

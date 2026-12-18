@@ -8,12 +8,13 @@
 // Cinematics (cinematics.js) take over the camera while active and hand it back on the
 // exact first-person pose, so there is never a pop.
 //
-// Settings honoured: fov (horizontal, 16:9 reference), reduceMotion, cameraShake, headBob.
+// Settings honoured: fov (vertical degrees, per the settings schema), reduceMotion, cameraShake,
+// headBob. Weapon adsFov values are in the same vertical degrees.
 // Service: ctx.services.cameraFx = { addTrauma, kickFov, playCinematic, ... }.
 // View-only system: it is never created in headless runs, and nothing here touches the DOM
 // at import time.
 import * as THREE from 'three';
-import { createCinematicDirector, createNoise1D, vFovFromH, clamp, clamp01 } from './cinematics.js';
+import { createCinematicDirector, createNoise1D, clamp, clamp01 } from './cinematics.js';
 
 const DEG = Math.PI / 180;
 const damp = (a, b, lambda, dt) => a + (b - a) * (1 - Math.exp(-lambda * dt));
@@ -237,8 +238,8 @@ export function createCameraFxSystem() {
     euler.set(pitch, yaw, roll, 'YXZ');
     live.quaternion.setFromEuler(euler);
 
-    // FOV (in horizontal degrees until the final conversion)
-    const base = clamp(Number(s.fov) || 78, 50, 120);
+    // FOV (vertical degrees)
+    const base = clamp(Number(s.fov) || 70, 35, 110);
     const sprintAdd = s.reduceMotion ? 0 : 6 * fx.sprint;
     const slideAdd = s.reduceMotion ? 0 : 3 * fx.slide;
     const hip = base + sprintAdd + slideAdd;
@@ -255,8 +256,7 @@ export function createCameraFxSystem() {
       kick += kickValue(k);
     }
     kick = clamp(kick, -20, 20) * (1 - 0.7 * adsT) * (s.reduceMotion ? 0.25 : 1);
-    const h = clamp(hip + (adsH - hip) * adsT + kick, 5, 150);
-    live.fov = vFovFromH(h);
+    live.fov = clamp(hip + (adsH - hip) * adsT + kick, 4, 120);
     return live;
   }
 
@@ -272,13 +272,13 @@ export function createCameraFxSystem() {
       ctx.services.cameraFx = {
         /** Add camera trauma 0..1 (shake = trauma^2, decays ~1/s). */
         addTrauma: (amount) => addTrauma(amount),
-        /** Additive FOV punch in (horizontal) degrees that eases out over `seconds`. */
+        /** Additive FOV punch in degrees (vertical) that eases out over `seconds`. */
         kickFov: (deg, seconds) => kickFov(deg, seconds),
         /**
          * Play a camera move. spec {shot:'flyIn'|'orbit'|'pan', marker, duration, ...}; onDone runs
          * once when it ends (finished, skipped or aborted). Queues if another is playing.
          * Optional spec: from/to or markers:[a,b] (pan), radius/height/sweep (orbit), side (+1/-1),
-         * fov (horizontal deg), titleCard:false, actCard:false, returnCut:true.
+         * fov (vertical deg lens), titleCard:false, actCard:false, returnCut:true.
          */
         playCinematic: (spec, onDone) => director.play(spec || {}, onDone),
         skipCinematic: () => director.skip(),
@@ -318,7 +318,7 @@ export function createCameraFxSystem() {
         console.error('[cameraFx] first-person pose failed', err);
         live.position.set(p.pos.x, (p.pos.y || 0) + 1.65, p.pos.z);
         live.quaternion.setFromEuler(euler.set(p.pitch || 0, p.yaw || 0, 0, 'YXZ'));
-        live.fov = vFovFromH(Number(settings().fov) || 78);
+        live.fov = Number(settings().fov) || 70;
       }
       if (director.frame(dt, cam)) return;
       cam.position.copy(live.position);

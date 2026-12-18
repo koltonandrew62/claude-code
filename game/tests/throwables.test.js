@@ -128,19 +128,22 @@ test('frag damage: falloff by distance, blocked by cover, hits the player with a
   const s = makeSim({ colliders: [wall] });
   s.state.enemies.push(enemy('near', { x: 2, y: 0, z: 0 }), enemy('far', { x: -5, y: 0, z: 0 }), enemy('covered', { x: 0, y: 0, z: -5 }), enemy('outside', { x: 0, y: 0, z: 12 }));
   s.state.player.pos = { x: 0, y: 0, z: 3 };
-  s.ctx.services.throwables.spawnExplosion({ x: 0, y: 0.05, z: 0 }, { radius: 7, damage: 160, inner: 1.6, source: 'player', weaponId: 'frag' });
+  const summary = s.ctx.services.throwables.spawnExplosion({ x: 0, y: 0.05, z: 0 }, { radius: 7, damage: 160, inner: 1.6, source: 'player', weaponId: 'frag' });
   const hits = s.of('hit').map((e) => e.p);
   const dmg = (id) => hits.find((h) => h.targetId === id)?.damage ?? 0;
   assert.ok(dmg('near') > dmg('far'), `near ${dmg('near')} > far ${dmg('far')}`);
   assert.ok(dmg('far') > 0);
   assert.equal(dmg('covered'), 0, 'wall blocks the blast');
   assert.equal(dmg('outside'), 0, 'outside radius');
-  const ph = hits.find((h) => h.targetType === 'player');
-  assert.ok(ph && ph.damage > 0, 'player in radius takes damage');
-  assert.equal(ph.attackerId, 'player');
-  assert.ok(ph.fromDir.z < -0.5, 'fromDir points from the player toward the blast');
-  assert.ok(hits.every((h) => h.explosive && h.headshot === false));
-  assert.equal(s.of('explosion').length, 1);
+  // the player system takes blast damage from the 'explosion' event itself: no second 'hit' path
+  assert.ok(summary.player > 0, 'player in radius is exposed');
+  assert.ok(summary.playerFromDir.z < -0.5, 'fromDir points from the player toward the blast');
+  assert.equal(hits.filter((h) => h.targetType === 'player').length, 0, 'no double damage path for the player');
+  assert.ok(hits.every((h) => h.explosive && h.headshot === false && h.fromDir && h.sourcePos));
+  const boom = s.of('explosion');
+  assert.equal(boom.length, 1);
+  assert.equal(boom[0].p.weaponId, 'frag');
+  assert.ok(boom[0].tick === s.of('hit')[0].tick && s.log.indexOf(boom[0]) < s.log.indexOf(s.of('hit')[0]), 'explosion precedes its hits (AI dedupes on it)');
 });
 
 test('flashbang: facing it blinds harder than facing away; enemies with LOS are stunned', () => {
@@ -299,4 +302,22 @@ test('headless game: barrels from level props exist after mission load and survi
   }
   game.restartFromCheckpoint();
   for (const p of game.state.props) assert.equal(game.world.colliders.filter((c) => c.id === p.id).length, p.alive ? 1 : 0);
+});
+
+test('headless game: one blast damages the player once and an enemy once (no double routing)', async () => {
+  const { createGame } = await import('../src/game.js');
+  const game = await createGame({ headless: true, seed: 5 });
+  game.loadMission(game.campaign.missions[0].id);
+  game.startMission();
+  const st = game.state, p = st.player;
+  const eid = game.ctx.services.ai?.spawnEnemy?.('rifleman', { x: p.pos.x - 2.5, y: p.pos.y, z: p.pos.z }, 0, 'o4_test');
+  const counts = { player: 0, enemy: 0 };
+  const offP = game.events.on('player:damaged', () => counts.player++);
+  const offE = game.events.on('enemy:damaged', (e) => { if (e.id === eid) counts.enemy++; });
+  const hp0 = p.hp;
+  game.ctx.services.throwables.spawnExplosion({ x: p.pos.x + 1.25, y: 0.05, z: p.pos.z }, { radius: 7, damage: 60, source: 'o4_test', kind: 'frag', weaponId: 'frag' });
+  offP(); offE();
+  assert.ok(p.hp < hp0, 'player hurt by the blast');
+  assert.equal(counts.player, 1, 'player damaged exactly once');
+  if (eid) assert.ok(counts.enemy <= 1, `enemy damaged at most once (got ${counts.enemy})`);
 });

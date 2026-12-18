@@ -21,7 +21,7 @@ export const MOVE = {
   gravity: 19, fallGravityMul: 1.25, terminalVelocity: 55,
   jumpHeight: 1.0, coyoteTime: 0.12, jumpBuffer: 0.14,
   airStepHeight: 0.3,
-  hardLandingSpeed: 9, hardLandingKeep: 0.55,
+  hardLandingSpeed: 11, hardLandingKeep: 0.6,
   eyeStand: 1.65, eyeCrouch: 1.05, eyeSlide: 0.88, eyeLambda: 13, stepSmoothLambda: 16,
   slideMinSpeed: 5.2, slideBoost: 1.8, slideMaxSpeed: 8.6, slideFriction: 2.2, slideFrictionK: 1.5,
   slideEndSpeed: 2.9, slideMaxTime: 1.05, slideCooldown: 0.45, slideSteer: 4,

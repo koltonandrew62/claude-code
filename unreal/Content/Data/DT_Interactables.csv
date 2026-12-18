@@ -1,0 +1,25 @@
+﻿Name,Level,InteractId,Kind,Marker,Duration,Prompt,Radius,X,Y,Z,Yaw,ExtraJson
+harbor__intel_laptop,harbor,intel_laptop,hack,control_room,4,Download the manifest,0,12000,1400,0,0,{}
+harbor__crane_charge,harbor,crane_charge,plant,crane,3,Plant charge,0,15000,-1400,0,0,{}
+harbor__fuel_charge,harbor,fuel_charge,plant,fuel_depot,3,Plant charge,0,18000,1400,0,0,{}
+harbor__boat_ignition,harbor,boat_ignition,use,pier,2,Start the boat,0,21000,-1400,0,0,{}
+town__tower_jammer,town,tower_jammer,plant,radio_tower,3,Plant the jammer,0,9000,-1400,0,0,{}
+town__hostage,town,hostage,rescue,safehouse,2,Free the informant,0,12000,1400,0,0,{}
+town__hotel_intel,town,hotel_intel,hack,hotel,4,Copy the ledger,0,15000,-1400,0,0,{}
+town__bridge_charge,town,bridge_charge,plant,bridge,4,Wire the bridge,0,21000,-1400,0,0,{}
+refinery__pump_valve,refinery,pump_valve,use,pump_station,3,Close the valve,0,12000,1400,0,0,{}
+refinery__bunker_door,refinery,bunker_door,hack,control_bunker,4,Bypass the door,0,15000,-1400,0,0,{}
+refinery__tower_charge,refinery,tower_charge,plant,cracking_tower,3,Plant charge,0,9000,-1400,0,0,{}
+refinery__flare,refinery,flare,use,helipad,1,Pop the flare,0,18000,1400,0,0,{}
+mountain__radar_override,mountain,radar_override,hack,radar_station,4,Override the radar,0,6000,1400,0,0,{}
+mountain__comms_upload,mountain,comms_upload,hack,comms_array,5,Upload the worm,0,15000,-1400,0,0,{}
+mountain__cable_car_lever,mountain,cable_car_lever,use,cable_car,2,Pull the lever,0,18000,1400,0,0,{}
+mountain__bunker_charge,mountain,bunker_charge,plant,bunker_entrance,3,Breach the door,0,9000,-1400,0,0,{}
+city__embassy_server,city,embassy_server,hack,embassy,5,Pull the server logs,0,9000,-1400,0,0,{}
+city__ambassador,city,ambassador,rescue,courtyard,2,Get the ambassador,0,12000,1400,0,0,{}
+city__garage_door,city,garage_door,use,garage,2,Open the shutter,0,15000,-1400,0,0,{}
+city__lobby_override,city,lobby_override,hack,tower_lobby,4,Override the elevators,0,18000,1400,0,0,{}
+facility__perimeter_cut,facility,perimeter_cut,plant,perimeter,2,Cut the fence,0,3000,-1400,0,0,{}
+facility__core_override,facility,core_override,hack,server_core,5,Override the core,0,12000,1400,0,0,{}
+facility__launch_abort,facility,launch_abort,hack,launch_control,6,Abort the launch,0,15000,-1400,0,0,{}
+facility__silo_charge,facility,silo_charge,plant,silo,4,Plant the charge,0,18000,1400,0,0,{}

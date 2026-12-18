@@ -135,7 +135,15 @@ export function createViewmodelSystem() {
     // isolate materials from the main scene (different light rigs -> separate programs)
     gun.traverse((o) => {
       if (!o.isMesh) return;
-      const swapMat = (m) => { if (!m) return m; if (!mats.has(m)) mats.set(m, m.clone()); return mats.get(m); };
+      const swapMat = (m) => {
+        if (!m) return m;
+        if (!mats.has(m)) {
+          const c = m.clone();
+          for (const k of ['onBeforeCompile', 'customProgramCacheKey']) if (Object.prototype.hasOwnProperty.call(m, k)) c[k] = m[k];
+          mats.set(m, c);
+        }
+        return mats.get(m);
+      };
       o.material = Array.isArray(o.material) ? o.material.map(swapMat) : swapMat(o.material);
       o.frustumCulled = false;
     });
@@ -210,7 +218,7 @@ export function createViewmodelSystem() {
       : { pos: rec.left.pos.clone(), quat: lSupport, radius: P.support, open: 0, thumb: 'along' };
     const f = {
       rightGrip: { pos: rec.right.pos.clone(), quat: rGrip, radius: P.grip, open: 0, thumb: 'wrap', trigger: 1 },
-      rightBolt: { pos: rec.bolt.obj ? rec.bolt.pos.clone().add(v(0.03, 0.0, 0.01)) : rec.right.pos.clone().add(v(0.045, 0.07, 0.02)), quat: lPinch.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), -1.0)), radius: 0.01, open: 0.35, thumb: 'up' },
+      rightBolt: { pos: rec.bolt.obj ? rec.bolt.pos.clone().add(v(0.03, 0.0, 0.01)) : rec.right.pos.clone().add(v(0.045, 0.07, 0.02)), quat: rGrip.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), 0.5)), radius: 0.01, open: 0.35, thumb: 'up' },
       grip: leftGrip,
       magGrab: { pos: magBase, quat: lGrab, radius: 0.022, open: 0.05, thumb: 'along' },
       magBelow: { pos: magBase.clone().add(v(-0.01, -0.09, 0.02)), quat: lGrab, radius: 0.022, open: 0.05, thumb: 'along' },
@@ -542,7 +550,7 @@ export function createViewmodelSystem() {
       ev.on('grenade:thrown', (e) => { if (!e || e.owner === undefined || e.owner === 'player') throwT = 0; });
       ev.on('player:land', (e) => {
         const f = clamp((e?.fallSpeed ?? 4) / 8, 0.15, 1.4) * (ctx.state.settings?.reduceMotion ? 0.4 : 1);
-        jolt.kick(1, -0.55 * f); jolt.kick(3, -1.6 * f); jolt.kick(2, 0.12 * f);
+        jolt.kick(1, -1.1 * f); jolt.kick(3, -2.4 * f); jolt.kick(2, 0.2 * f);
       });
       ev.on('player:jump', () => { jolt.kick(1, -0.25); jolt.kick(3, 0.6); });
       ev.on('settings:changed', (e) => { if (e?.key === 'shadows' || e?.key === 'quality') applyShadows(ctx, true); });
@@ -639,7 +647,7 @@ export function createViewmodelSystem() {
       const amp = Math.max(0, bobAmp.x[0]) * bobScale * (1 - 0.82 * ads);
       bobPhase += TAU * (speed * 0.48) * 0.5 * dt;
       const sprintMul = sprinting ? 1.6 : 1;
-      const bx = Math.sin(bobPhase), by = Math.sin(bobPhase * 2);
+      const bx = Math.sin(bobPhase), by = Math.sin(bobPhase * 2);   // lemniscate (figure-8)
       const breathK = (1 - 0.72 * ads) * reduce * (1 - clamp(amp, 0, 1) * 0.6);
       const br1 = Math.sin(time * 1.25), br2 = Math.sin(time * 0.62 + 1.3);
 
@@ -652,13 +660,13 @@ export function createViewmodelSystem() {
       // ---- assemble gun transform (camera space)
       const relief = RELIEF_BY_SCOPE[def?.scope] ?? prof.relief;
       const hip = prof.hip;
-      const e = ads;
+      const e = ads * ads * (3 - 2 * ads);
       const adsPx = -cur.sight.pos.x, adsPy = -cur.sight.pos.y, adsPz = -relief - cur.sight.pos.z;
       const adsK = 1 - 0.75 * e;   // additive layers fade while aiming
       const R = recoil.x, J = jolt.x, S = sway.x, Pz = pose.x, Pr = proc.x;
       const recPitch = clamp((ws.recoil?.pitch || 0) * 0.25, -0.08, 0.08);
       const px = hip[0] + (adsPx - hip[0]) * e + Pz[0] + Pr[0] + S[0] + (bx * 0.011 * sprintMul) * amp + br2 * 0.0012 * breathK + R[0] + J[0];
-      const py = hip[1] + (adsPy - hip[1]) * e + Pz[1] + Pr[1] + S[1] + (-Math.abs(by) * 0.0075 * sprintMul + 0.003) * amp + br1 * 0.0022 * breathK + R[1] * adsK + J[1];
+      const py = hip[1] + (adsPy - hip[1]) * e + Pz[1] + Pr[1] + S[1] + (by * 0.0065 * sprintMul) * amp + br1 * 0.0022 * breathK + R[1] * adsK + J[1];
       const pz = hip[2] + (adsPz - hip[2]) * e + Pz[2] + Pr[2] + S[2] + R[2] * (1 - 0.35 * e) + J[2];
       const rx = hip[3] * (1 - e) + Pz[3] + Pr[3] + S[3] + by * 0.008 * amp + Math.sin(time * 1.25 + 0.6) * 0.006 * breathK + R[3] * (1 - 0.4 * e) + J[3] * adsK + recPitch * adsK;
       const ry = hip[4] * (1 - e) + Pz[4] + Pr[4] + S[4] + bx * 0.012 * sprintMul * amp + Math.sin(time * 0.5) * 0.004 * breathK + R[4] * adsK + J[4];

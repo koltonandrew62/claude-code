@@ -232,7 +232,7 @@ export function createBot(game, opts = {}) {
     kYaw: -0.0022 * sens, kPitch: -0.0022 * sens * (state.settings?.invertY ? -1 : 1),
     lastPx: 0, lastPy: 0, lastYaw: 0, lastPitch: 0, noLook: 0, lookFallback: false,
     fireHeld: false, firing: false, lastReloadT: -9, lastSwapT: -9, lastFragT: -20, fragPlan: null,
-    lastDamage: null, cutsceneSince: null,
+    lastDamage: null, cutsceneSince: null, vantage: null,
     grid: null, gridSig: null, path: null, wi: 0, pathKey: null, pathGoal: null, pathT: -99, pathStale: false, pathRetryT: -1,
   };
   const rec = {
@@ -240,7 +240,7 @@ export function createBot(game, opts = {}) {
     completed: false, outcome: 'running', abortReason: null,
     stepsTotal: ctx.mission?.steps?.length ?? 0, stepsReached: 0, stepsCompleted: 0,
     steps: (ctx.mission?.steps || []).map((s, i) => ({ index: i, id: s.id ?? `s${i}`, objective: s.objective ?? null, condition: condToString(s.complete), marker: s.marker ?? null, timeLimit: s.timeLimit ?? null, segments: [], time: 0, outcome: 'unreached', attempts: 0, deaths: 0, softLock: null })),
-    stuckPoints: [], deaths: [], failures: [], softLocks: [], navTimeouts: [], noPath: [], errors: [], warnings: [],
+    stuckPoints: [], deaths: [], failures: [], softLocks: [], navTimeouts: [], noPath: [], noVantage: [], errors: [], warnings: [],
     stats: {}, god: !!o.god, autoGod: null, lookFallback: false,
     startPos: P(state.player.pos), maxDistFromStart: 0, distanceTravelled: 0,
     path: [],
@@ -254,13 +254,15 @@ export function createBot(game, opts = {}) {
   on('player:damaged', (p) => { B.lastDamage = { source: p.source ?? null, T: B.T }; });
   on('player:died', () => {
     const p = state.player;
-    const cause = B.lastDamage && B.T - B.lastDamage.T < 10 ? (B.lastDamage.source ?? 'unknown') : 'unknown';
+    let cause = B.lastDamage && B.T - B.lastDamage.T < 10 ? (B.lastDamage.source ?? 'unknown') : 'unknown';
+    const en = typeof cause === 'string' ? (state.enemies || []).find((e) => e.id === cause) : null;
+    if (en) cause = `${en.type}${en.group ? '/' + en.group : ''} (${en.id})`;
     rec.deaths.push({ ...P(p.pos), t: r1(B.T), step: state.mission?.stepIndex ?? 0, cause: typeof cause === 'object' ? JSON.stringify(cause) : String(cause) });
   });
   on('mission:failed', (p) => {
     rec.failures.push({ t: r1(B.T), step: state.mission?.stepIndex ?? 0, reason: p.reason ?? null, ...P(state.player.pos) });
   });
-  on('checkpoint:restored', () => { resetNav(); });
+  on('checkpoint:restored', () => { resetNav(); S.satisfiedSince = null; S.enterT = B.T; S.extended = false; B.lastSeenT = -99; });
 
   function noteError(kind, err) {
     const message = String(err?.message ?? err).slice(0, 300);
@@ -501,6 +503,31 @@ export function createBot(game, opts = {}) {
     return r + dXZ(B.path[B.path.length - 1], gp);
   }
 
+  function bodyFree(x, y, z) {
+    for (const c of world.colliders || []) {
+      if (x + 0.36 > c.min.x && x - 0.36 < c.max.x && z + 0.36 > c.min.z && z - 0.36 < c.max.z && y + 1.8 > c.min.y && y + 0.05 < c.max.y) return false;
+    }
+    return true;
+  }
+  /** A reachable-looking spot with line of sight to an enemy (rooftop snipers, enemies behind cover). */
+  function findVantage(e) {
+    const p = state.player; const c = chest(e);
+    let best = null, bd = Infinity;
+    for (const r of [10, 16, 24, 32]) {
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        const x = e.pos.x + Math.cos(a) * r, z = e.pos.z + Math.sin(a) * r;
+        const y = world.groundHeight ? world.groundHeight(x, z, p.pos.y + 0.5) : 0;
+        if (Math.abs(y - p.pos.y) > 3 || !bodyFree(x, y, z)) continue;
+        if (!world.lineOfSight({ x, y: y + 1.6, z }, c)) continue;
+        const d = Math.hypot(x - p.pos.x, z - p.pos.z) + r * 0.3;
+        if (d < bd) { bd = d; best = { x, y, z }; }
+      }
+      if (best) break;
+    }
+    return best;
+  }
+
   function teleportToward(pos, stepLen = 4, kind = 'teleport') {
     const p = state.player;
     const from = P(p.pos);
@@ -657,6 +684,17 @@ export function createBot(game, opts = {}) {
 
     // ---- movement ----
     let moveDir = null, sprint = false, holding = false;
+    // kill goal but nothing visible for a while (elevated / covered enemies): walk to a vantage point
+    let mg = g, mgp = gp;
+    if (g.kind === 'kill' && gp && !tgt && B.T - B.lastSeenT > 3 && ((gp.y || 0) - p.pos.y > 1.5 || B.T - B.lastSeenT > 8)) {
+      const e = alive(g.group).sort((a, b) => dXZ(a.pos, p.pos) - dXZ(b.pos, p.pos))[0];
+      if (e && (!B.vantage || B.vantage.id !== e.id || B.T > B.vantage.until)) {
+        const v = findVantage(e);
+        B.vantage = { id: e.id, pos: v, until: B.T + 10 };
+        if (!v) { const step = state.mission?.stepIndex ?? 0; if (!rec.noVantage.some((n) => n.enemy === e.id)) rec.noVantage.push({ step, enemy: e.id, group: e.group ?? null, t: r1(B.T), ...P(e.pos) }); }
+      }
+      if (B.vantage?.pos) { mgp = B.vantage.pos; mg = { ...g, kind: 'vantage', key: `v:${B.vantage.id}`, radius: 1 }; }
+    } else if (tgt) B.vantage = null;
     if (interacting) holding = true;
     else if (engaged && !pushing && (g.kind === 'kill' || tgtD < 25)) {
       // stand and fight: strafe, close distance if far
@@ -665,10 +703,11 @@ export function createBot(game, opts = {}) {
       const perp = { x: -to.z * B.strafeSide, z: to.x * B.strafeSide };
       moveDir = tgtD > 30 ? to : perp;
       holding = true;
-    } else if (gp) {
-      const arrive = g.kind === 'kill' ? 6 : g.kind === 'interact' ? Math.max(0.6, (Number(it?.radius) || 2) * 0.5) : Math.max(0.8, Math.min((g.radius || 4) * 0.4, 2));
+    } else if (mgp) {
+      const gp = mgp, g = mg, dist = dXZ(mgp, p.pos);
+      const arrive = g.kind === 'vantage' ? 0.8 : g.kind === 'kill' ? 6 : g.kind === 'interact' ? Math.max(0.6, (Number(it?.radius) || 2) * 0.5) : Math.max(0.8, Math.min((g.radius || 4) * 0.4, 2));
       if (dist > arrive) {
-        const accept = g.kind === 'kill' ? 5 : g.kind === 'interact' ? Math.max(1, (Number(it?.radius) || 2) * 0.6) : Math.max(0.8, Math.min((g.radius || 4) * 0.45, 2));
+        const accept = g.kind === 'vantage' ? 0.7 : g.kind === 'kill' ? 5 : g.kind === 'interact' ? Math.max(1, (Number(it?.radius) || 2) * 0.6) : Math.max(0.8, Math.min((g.radius || 4) * 0.45, 2));
         moveDir = (B.T < B.detourUntil && B.detourDir) ? B.detourDir : (navDir(g, gp, accept) || steerToward(gp));
         sprint = !engaged && dist > 10;
       }
@@ -730,13 +769,19 @@ export function createBot(game, opts = {}) {
     if (state.mode !== 'playing') return;
     const elapsed = B.T - S.enterT;
     if (!S.softLocked) {
-      if (conditionMetLocally()) { if (S.satisfiedSince === null) S.satisfiedSince = B.T; }
+      const sid = ctx.mission?.steps?.[idx]?.id;
+      const objDone = (state.objectives || []).some((x) => x && x.id === sid && x.status === 'complete');
+      if (objDone) {
+        // the director has marked the objective complete and is draining onComplete/outro lists
+        if (S.satisfiedSince === null) S.satisfiedSince = B.T;
+        if (B.T - S.satisfiedSince > Math.max(S.grace, 150)) softLock('objective-complete-but-step-not-advancing');
+      } else if (conditionMetLocally()) { if (S.satisfiedSince === null) S.satisfiedSince = B.T; }
       else S.satisfiedSince = null;
-      if (S.satisfiedSince !== null && B.T - S.satisfiedSince > S.grace) {
+      if (S.softLocked) { /* raised above */ } else if (!objDone && S.satisfiedSince !== null && B.T - S.satisfiedSince > S.grace) {
         const ls = leaves(stepDef()?.complete);
         softLock(ls.length && ls.every((l) => WAIT_TYPES.has(l.type)) ? `idle-at-objective (waiting on ${[...new Set(ls.map((l) => l.type))].join('/')})` : 'condition-met-but-step-stuck');
       }
-      else if (elapsed > S.budget) {
+      else if (!S.softLocked && !objDone && elapsed > S.budget) {
         const g = B.goal;
         const atGoal = !g?.pos || dXZ(g.pos, p.pos) < Math.max(5, g.radius || 0);
         if (!atGoal && !S.extended) {
@@ -785,6 +830,7 @@ export function createBot(game, opts = {}) {
       groupsAlive: Object.fromEntries(Object.entries(alive().reduce((a, e) => { a[e.group ?? '-'] = (a[e.group ?? '-'] || 0) + 1; return a; }, {}))),
       interactablesNear: its,
       flags: { ...(state.mission?.flags || {}) },
+      objectiveStatus: (state.objectives || []).find((x) => x && x.id === def?.id)?.status ?? null,
       mode: state.mode, ...extra,
     };
     rec.softLocks.push(entry);

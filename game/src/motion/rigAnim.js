@@ -94,24 +94,24 @@ const DEATH = {
       uaL: [0.3, 0, -0.15], uaR: [0.5, 0, 0.15], faL: [0.6, 0, 0], faR: [0.9, 0, 0], hL: [0.2, 0, 0], hR: [0.2, 0, 0],
       thL: [0.85, 0, -0.05], shL: [-1.9, 0, 0], thR: [0.7, 0, 0.08], shR: [-1.6, 0, 0], ftL: [0.5, 0, 0], ftR: [0.4, 0, 0] },
     { hipsPos: [0, 0.16, -0.62], hips: [-1.48, 0.15, 0.08], spine: [0.05, 0, 0.1], chest: [0.06, 0.05, 0], neck: [0.15, 0.2, 0], head: [0.1, 1.05, 0],
-      uaL: [0.4, 0, -0.35], uaR: [2.4, 0, 0.5], faL: [0.9, 0, 0], faR: [0.5, 0, 0], hL: [0.3, 0, 0], hR: [-0.2, 0, 0],
-      thL: [0.05, 0, -0.15], shL: [-0.15, 0, 0], thR: [0.6, 0, 0.35], shR: [-1.3, 0, 0], ftL: [-1.2, 0, 0], ftR: [-0.9, 0, 0] },
+      uaL: [-0.25, 0, -0.55], uaR: [2.4, 0, 0.5], faL: [0.25, 0, 0], faR: [0.3, 0, 0], hL: [0.3, 0, 0], hR: [-0.2, 0, 0],
+      thL: [0.02, 0, -0.15], shL: [-0.2, 0, 0], thR: [0.12, 0, 0.55], shR: [-0.45, 0, 0], ftL: [-1.2, 0, 0], ftR: [-0.9, 0, 0] },
   ],
   back: [
     { hipsPos: [0, 0.78, 0.22], hips: [0.25, -0.1, 0], spine: [0.2, 0, 0], chest: [0.15, 0, 0], neck: [0.2, 0, 0], head: [0.3, 0, 0],
       uaL: [0.6, 0, -0.6], uaR: [0.3, 0, 0.7], faL: [0.8, 0, 0], faR: [0.6, 0, 0], hL: [0, 0, 0], hR: [0, 0, 0],
       thL: [0.55, 0, -0.05], shL: [-0.9, 0, 0], thR: [0.1, 0, 0.05], shR: [-0.4, 0, 0], ftL: [0.2, 0, 0], ftR: [0, 0, 0] },
-    { hipsPos: [0, 0.17, 0.55], hips: [1.5, -0.15, -0.05], spine: [-0.05, 0, 0], chest: [0, 0, 0], neck: [0.2, 0, 0], head: [0.15, -0.7, 0],
+    { hipsPos: [0, 0.19, 0.55], hips: [1.5, -0.15, -0.05], spine: [-0.15, 0, 0], chest: [-0.1, 0, 0], neck: [-0.1, 0, 0], head: [-0.05, -0.7, 0],
       uaL: [-0.2, 0, -1.2], uaR: [0.6, 0, 1.0], faL: [0.6, 0, 0], faR: [1.3, 0, 0], hL: [0.2, 0, 0], hR: [0.4, 0, 0],
-      thL: [0.2, 0, -0.12], shL: [-0.3, 0, 0], thR: [0.5, 0, 0.2], shR: [-0.9, 0, 0], ftL: [-0.6, 0, 0.1], ftR: [-0.4, 0, -0.2] },
+      thL: [-0.1, 0, -0.12], shL: [-0.15, 0, 0], thR: [0.25, 0, 0.2], shR: [-0.7, 0, 0], ftL: [-0.6, 0, 0.1], ftR: [-0.4, 0, -0.2] },
   ],
   spin: [
     { hipsPos: [0.1, 0.65, 0.05], hips: [-0.2, 1.6, 0.2], spine: [0, 0, 0.2], chest: [-0.1, 0, 0], neck: [0, 0, 0], head: [-0.2, 0.3, 0],
       uaL: [0.2, 0, -0.9], uaR: [0.6, 0, 0.4], faL: [0.5, 0, 0], faR: [0.9, 0, 0], hL: [0, 0, 0], hR: [0, 0, 0],
       thL: [0.6, 0, -0.1], shL: [-1.1, 0, 0], thR: [0.2, 0, 0.1], shR: [-0.5, 0, 0], ftL: [0.3, 0, 0], ftR: [0, 0, 0] },
-    { hipsPos: [0.35, 0.17, 0.2], hips: [-0.15, 2.8, 1.45], spine: [0, 0, 0.1], chest: [-0.2, 0, 0], neck: [0, 0, -0.3], head: [0, 0.2, -0.35],
-      uaL: [1.2, 0, -0.3], uaR: [0.8, 0, 0.3], faL: [1.0, 0, 0], faR: [0.6, 0, 0], hL: [0.3, 0, 0], hR: [0.2, 0, 0],
-      thL: [0.9, 0, 0], shL: [-1.4, 0, 0], thR: [0.3, 0, 0.05], shR: [-0.4, 0, 0], ftL: [-0.3, 0, 0], ftR: [-0.5, 0, 0] },
+    { hipsPos: [0.35, 0.23, 0.2], hips: [-0.15, 2.8, 1.45], spine: [0, 0, 0.1], chest: [-0.2, 0, 0], neck: [0, 0, -0.3], head: [0, 0.2, -0.35],
+      uaL: [1.4, 0, 0.3], uaR: [0.8, 0, 0.3], faL: [1.0, 0, 0], faR: [0.6, 0, 0], hL: [0.3, 0, 0], hR: [0.2, 0, 0],
+      thL: [0.9, 0, 0.12], shL: [-1.4, 0, 0], thR: [0.3, 0, 0.05], shR: [-0.4, 0, 0], ftL: [-0.3, 0, 0], ftR: [-0.5, 0, 0] },
   ],
 };
 const BONE_KEYS = ['hips', 'spine', 'chest', 'neck', 'head', 'uaL', 'uaR', 'faL', 'faR', 'hL', 'hR', 'thL', 'thR', 'shL', 'shR', 'ftL', 'ftR'];
@@ -305,7 +305,7 @@ function legIK(rig, st, dt, info, p) {
     if (kneel > 0) {
       ix = lerp(ix, side * 0.15, kneel);
       iz = lerp(iz, i === 0 ? -0.3 : 0.36, kneel);
-      if (i === 1) { iy = lerp(iy, 0.12, kneel); pitch = -0.95 * kneel; }
+      if (i === 1) { iy = lerp(iy, 0.19, kneel); pitch = -0.6 * kneel; }
     }
     // planted turn offset
     const off = i === 0 ? offL : offR;
@@ -479,6 +479,7 @@ function animateDeath(rig, st, dt, e, info) {
   w = clamp(w, 0, 1);
   for (const k of BONE_KEYS) B[k].quaternion.slerpQuaternions(A[k], Bk[k], w);
   B.hips.position.lerpVectors(posA, posB, w);
+  if (st.deathKind === 'back' && rig.look?.backpack && u >= split) { B.hips.position.y += 0.07 * w; B.hips.quaternion.multiply(eulerQ(-0.12 * w, 0, 0, 'XYZ', _q1)); }
   // settle bounce after impact
   const after = st.deathT - T;
   if (after > 0 && after < 0.5) {

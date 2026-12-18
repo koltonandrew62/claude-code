@@ -1,0 +1,13 @@
+﻿Name,Mission,Step,StepOrder,Phase,Order,ActionType,ParamsJson
+m01_silent_tide___mission__intro__000,m01_silent_tide,,-1,intro,0,dialogue,"{""lineCount"":1}"
+m02_ash_market___mission__intro__000,m02_ash_market,,-1,intro,0,dialogue,"{""lineCount"":1}"
+m03_glass_desert___mission__intro__000,m03_glass_desert,,-1,intro,0,dialogue,"{""lineCount"":1}"
+m04_sandglass___mission__intro__000,m04_sandglass,,-1,intro,0,dialogue,"{""lineCount"":1}"
+m05_white_static___mission__intro__000,m05_white_static,,-1,intro,0,dialogue,"{""lineCount"":1}"
+m06_iron_ladder___mission__intro__000,m06_iron_ladder,,-1,intro,0,dialogue,"{""lineCount"":1}"
+m07_riptide___mission__intro__000,m07_riptide,,-1,intro,0,dialogue,"{""lineCount"":1}"
+m08_embers___mission__intro__000,m08_embers,,-1,intro,0,dialogue,"{""lineCount"":1}"
+m09_neon_rain___mission__intro__000,m09_neon_rain,,-1,intro,0,dialogue,"{""lineCount"":1}"
+m10_glass_tower___mission__intro__000,m10_glass_tower,,-1,intro,0,dialogue,"{""lineCount"":1}"
+m11_dawn_fence___mission__intro__000,m11_dawn_fence,,-1,intro,0,dialogue,"{""lineCount"":1}"
+m12_black_meridian___mission__intro__000,m12_black_meridian,,-1,intro,0,dialogue,"{""lineCount"":1}"

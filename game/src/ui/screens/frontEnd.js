@@ -31,7 +31,7 @@ function splash(ui) {
   const next = () => { if (done) return; done = true; ui.go('title', null, { push: false }); };
   const timer = setTimeout(next, 2500);
   el.addEventListener('pointerdown', next);
-  return { el, onKey: (e) => { if (!e.repeat) next(); return true; }, dispose: () => clearTimeout(timer), noBack: true, transient: true };
+  return { el, onKey: (e) => { if (/^F\d+$/.test(e.code)) return false; if (!e.repeat) next(); return true; }, dispose: () => clearTimeout(timer), noBack: true, transient: true };
 }
 
 // ------------------------------------------------------------------ title
@@ -47,7 +47,7 @@ function title(ui) {
     h('div', { class: 'bm-corner bl', text: `${studioName(c)}  ·  ${new Date().getFullYear()}` }),
     h('div', { class: 'bm-corner br', text: ctx.services.backend?.online ? 'Network: online' : 'Network: offline' }));
   el.addEventListener('pointerdown', next);
-  return { el, onKey: (e) => { if (!e.repeat && !['ShiftLeft', 'ShiftRight', 'ControlLeft', 'AltLeft', 'MetaLeft'].includes(e.code)) next(); return true; }, noBack: true, transient: true };
+  return { el, onKey: (e) => { if (/^F\d+$/.test(e.code)) return false; if (!e.repeat && !['ShiftLeft', 'ShiftRight', 'ControlLeft', 'AltLeft', 'MetaLeft'].includes(e.code)) next(); return true; }, noBack: true, transient: true };
 }
 
 // ------------------------------------------------------------------ main menu

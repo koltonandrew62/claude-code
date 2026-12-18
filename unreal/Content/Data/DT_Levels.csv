@@ -1,0 +1,7 @@
+﻿Name,DisplayName,TimeOfDay,BoundsMin,BoundsMax,GroundMaterial,ExtraJson
+harbor,Port Varna-Kel,night,"(X=-3000,Y=-9000,Z=-1000)","(X=30000,Y=9000,Z=8000)",asphalt,{}
+town,Qasr Ilan,dusk,"(X=-3000,Y=-9000,Z=-1000)","(X=30000,Y=9000,Z=8000)",asphalt,{}
+refinery,Saba Fields Refinery,day,"(X=-3000,Y=-9000,Z=-1000)","(X=27000,Y=9000,Z=8000)",asphalt,{}
+mountain,Kharzan Pass,day,"(X=-3000,Y=-9000,Z=-1000)","(X=27000,Y=9000,Z=8000)",asphalt,{}
+city,Novagrad,night,"(X=-3000,Y=-9000,Z=-1000)","(X=27000,Y=9000,Z=8000)",asphalt,{}
+facility,Site Meridian,dawn,"(X=-3000,Y=-9000,Z=-1000)","(X=27000,Y=9000,Z=8000)",asphalt,{}

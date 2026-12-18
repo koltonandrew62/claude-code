@@ -1,6 +1,6 @@
 // Qasr Ilan — dusk market town on a river (G5a). Route: outskirts -> market -> radio_tower ->
 // safehouse -> hotel -> plaza -> bridge -> extract. x = east, z = south (yaw 0 faces north).
-import { createLevelKit, STOREY } from '../kit.js';
+import { createLevelKit, clearAround, STOREY } from '../kit.js';
 
 const k = createLevelKit(4411);
 const r = k.rng;
@@ -16,7 +16,7 @@ function house(x0, z0, x1, z1, floors = 1, door = 's', o = {}) {
   const dAt = door === 'n' || door === 's' ? (x0 + x1) / 2 + r.range(-1.5, 1.5) : (z0 + z1) / 2 + r.range(-1.5, 1.5);
   const doors = [{ side: door, at: dAt, w: 1.0, h: 2.1 }, ...(o.doors || [])];
   k.building({ x0, z0, x1, z1, floors, mat, roofMat: 'concrete', parapet: o.parapet ?? r.pick([0.5, 0.9, 1.1]), parapetMat: mat, doors, t: 0.35,
-    windows: { spacing: r.range(2.6, 3.6), w: 0.8, h: 1.0, sill: 1.3, lit: o.lit ?? 0.3, litMat: '_glow_window', glass: false }, seed: Math.round(x0 * 3 + z1), trim: floors > 1 && r() < 0.5 ? '_mud_light' : null });
+    solidWindows: true, windows: { spacing: r.range(2.6, 3.6), w: 0.8, h: 1.0, sill: 1.3, lit: o.lit ?? 0.3, litMat: '_glow_window', glass: false }, seed: Math.round(x0 * 3 + z1), trim: floors > 1 && r() < 0.5 ? '_mud_light' : null });
   const H = floors * STOREY + 0.25;
   // doorway frame and step; a lamp over some doors
   const dx = door === 'e' ? x1 : door === 'w' ? x0 : dAt, dz = door === 's' ? z1 : door === 'n' ? z0 : dAt;
@@ -202,6 +202,7 @@ for (let i = 0; i < 30; i++) {
 }
 
 // ---------------------------------------------------------------- level def
+clearAround(k, markers);
 const out = k.out();
 export default {
   id: 'town', name: 'Qasr Ilan', timeOfDay: 'dusk',

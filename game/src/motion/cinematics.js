@@ -32,11 +32,7 @@ export const ease = {
 const U = (u) => clamp(u, 0, 0.999999);
 const wrapAngle = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 
-/**
- * The FOV setting is a horizontal field of view measured on a 16:9 frame (Hor+):
- * wider screens see more to the sides, the vertical framing stays the same.
- * Converts it to the vertical FOV three.js PerspectiveCamera expects.
- */
+/** Horizontal FOV on a reference aspect -> vertical FOV (three.js PerspectiveCamera.fov). */
 export function vFovFromH(hDeg, aspect = REF_ASPECT) {
   return (2 * Math.atan(Math.tan((hDeg * DEG) / 2) / aspect)) / DEG;
 }
@@ -77,7 +73,7 @@ const rightFromYaw = (yaw) => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)
 // ---------------------------------------------------------------- shots
 /**
  * Build a camera move.
- * @param {object} spec  {shot:'flyIn'|'orbit'|'pan', marker, duration, to?, from?, radius?, height?, sweep?, side?, fov?}
+ * @param {object} spec  {shot:'flyIn'|'orbit'|'pan', marker, duration, to?, from?, radius?, height?, sweep?, side?, fov? (vertical lens)}
  * @param {object} env   {eye:Vector3, yaw, pitch, marker(name)->{x,y,z}|null, clearance?(origin, dir, maxDist)->free distance}
  * @returns {{kind, duration, endsAtEye, sample(t, live, out)}}
  *   live/out: {position:Vector3, quaternion:Quaternion, fov (vertical degrees)}
@@ -104,6 +100,23 @@ function keepInBounds(env, v, inset = 3) {
   return v;
 }
 
+function inBounds(env, v, inset = 0) {
+  const b = env.bounds;
+  if (!b?.min || !b?.max) return true;
+  return v.x >= b.min.x + inset && v.x <= b.max.x - inset && v.z >= b.min.z + inset && v.z <= b.max.z - inset;
+}
+
+/** Horizontal distance from p to the bounds edge going along -dir (behind). */
+function roomBehind(env, p, dir) {
+  const b = env.bounds;
+  if (!b?.min || !b?.max) return Infinity;
+  let t = Infinity;
+  const dx = -dir.x, dz = -dir.z;
+  if (dx > 1e-6) t = Math.min(t, (b.max.x - p.x) / dx); else if (dx < -1e-6) t = Math.min(t, (b.min.x - p.x) / dx);
+  if (dz > 1e-6) t = Math.min(t, (b.max.z - p.z) / dz); else if (dz < -1e-6) t = Math.min(t, (b.min.z - p.z) / dz);
+  return Math.max(0, t);
+}
+
 function resolveMarker(env, name) {
   if (!name || typeof name !== 'string') return null;
   try { return env.marker?.(name) || null; } catch { return null; }
@@ -126,21 +139,34 @@ function buildFlyIn(spec, env) {
   const toM = M.clone().sub(E); toM.y = 0;
   const d = clamp(toM.length(), 20, 90);
 
-  // Start on the side opposite the point of interest so the sweep crosses it (parallax),
-  // unless that side is walled in.
-  let side = spec.side === 1 || spec.side === -1 ? spec.side : (toM.dot(R) > 0 ? -1 : 1);
-  const p1For = (s) => keepInBounds(env, E.clone().addScaledVector(F, -(16 + d * 0.1)).addScaledVector(R, s * 9).addScaledVector(UP, 10.5));
-  const freeFor = (s) => { const p = p1For(s), dir = p.clone().sub(E); const L = dir.length(); return freeDistance(env, E, dir.normalize(), L) / L; };
-  if (spec.side === undefined && freeFor(side) < 0.95 && freeFor(-side) > freeFor(side)) side = -side;
+  // Plan the establishing position. Preferred: high and behind, on the side opposite the
+  // point of interest so the sweep crosses it (parallax). When the player starts with their
+  // back to the map edge, swing the start round to the side (or ahead) so the camera stays
+  // over the playable area, then let the spline wrap round behind the head.
+  const at = (theta, r, y) => E.clone().addScaledVector(F, Math.cos(theta) * r).addScaledVector(R, Math.sin(theta) * r).addScaledVector(UP, y);
+  const r0 = Math.hypot(30 + d * 0.35, 18 + d * 0.2), y0 = 26 + d * 0.22;
+  const r1 = Math.hypot(16 + d * 0.1, 9), y1 = 10.5;
+  const prefer = spec.side === 1 || spec.side === -1 ? spec.side : (toM.dot(R) > 0 ? -1 : 1);
+  const plan = (sgn) => {
+    const t0 = [149, 125, 100, 75, 50].map((a) => a * sgn * DEG).find((t) => inBounds(env, at(t, r0, y0), 3));
+    const t1 = [155, 135, 115, 95, 75, 55].map((a) => a * sgn * DEG).find((t) => inBounds(env, at(t, r1, y1), 2));
+    const th0 = t0 ?? 149 * sgn * DEG, th1 = t1 ?? 155 * sgn * DEG;
+    const p1 = at(th1, r1, y1), dir = p1.clone().sub(E), L = dir.length();
+    const free = freeDistance(env, E, dir.normalize(), L) / L;
+    const score = (t0 !== undefined ? 2 : 0) + (t1 !== undefined ? 1 : 0) + free - Math.abs(149 * DEG - Math.abs(th0)) * 0.3 + (sgn === prefer ? 0.08 : 0);
+    return { sgn, th0, th1, score };
+  };
+  const best = spec.side === 1 || spec.side === -1 ? plan(spec.side) : [plan(prefer), plan(-prefer)].sort((a, b) => b.score - a.score)[0];
+  const side = best.sgn;
 
   // How far behind the head can the final glide start without passing through a wall?
   const backDir = F.clone().negate().addScaledVector(R, side * 0.14).addScaledVector(UP, 0.18).normalize();
-  const backFree = freeDistance(env, E, backDir, 7);
+  const backFree = Math.min(freeDistance(env, E, backDir, 7), roomBehind(env, E, F));
   const lowBack = clamp(backFree * 0.75, 1.4, 5.5);
 
   const pts = [
-    keepInBounds(env, E.clone().addScaledVector(F, -(30 + d * 0.35)).addScaledVector(R, side * (18 + d * 0.2)).addScaledVector(UP, 26 + d * 0.22)),
-    p1For(side),
+    keepInBounds(env, at(best.th0, r0, y0)),
+    keepInBounds(env, at(best.th1, r1, y1), 2),
     E.clone().addScaledVector(F, -lowBack).addScaledVector(R, side * lowBack * 0.14).addScaledVector(UP, lowBack * 0.2),
     E.clone().addScaledVector(F, -Math.min(0.8, lowBack * 0.4)).addScaledVector(UP, 0.06),
     E.clone(),
@@ -148,7 +174,7 @@ function buildFlyIn(spec, env) {
   const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
   const aheadDist = 30;
   const endLook = E.clone().addScaledVector(F, aheadDist).addScaledVector(UP, Math.tan(env.pitch || 0) * aheadDist);
-  const startH = Number(spec.fov) || 50;
+  const startFov = Number(spec.fov) || 34;
   const target = new THREE.Vector3(), qLook = new THREE.Quaternion(), offset = new THREE.Vector3();
 
   return {
@@ -164,7 +190,7 @@ function buildFlyIn(spec, env) {
       lookQuat(out.position, target, qLook);
       applyRoll(qLook, bankAt(curve, u, 0.05, 6 * DEG) * (1 - sstep(0.5, 0.9, u)));
       out.quaternion.copy(qLook).slerp(live.quaternion, sstep(0.58, 0.985, u));
-      out.fov = THREE.MathUtils.lerp(vFovFromH(startH), live.fov, sstep(0.4, 1, u));
+      out.fov = THREE.MathUtils.lerp(startFov, live.fov, sstep(0.4, 1, u));
       out.settle = sstep(0.6, 1, u); // 0 = full cinematic, 1 = first person (handheld noise fades)
       return out;
     },
@@ -184,20 +210,49 @@ function buildOrbit(spec, env) {
   const aPlayer = Math.hypot(E.x - C.x, E.z - C.z) > 1 ? Math.atan2(E.x - C.x, E.z - C.z) : Math.atan2(back.x, back.z);
   const dir = spec.side === -1 ? -1 : 1;
   const a0 = aPlayer + dir * sweep, a1 = aPlayer + dir * sweep * 0.12;
-  const pts = [];
   const N = 9;
-  for (let i = 0; i < N; i++) {
-    const k = i / (N - 1);
-    const a = a0 + (a1 - a0) * k;
-    const r = radius * (1 - 0.14 * k);
-    const h = height + 1.6 * (1 - k);
-    const dirV = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
-    const free = freeDistance(env, C, new THREE.Vector3(dirV.x * r, h - 1.4, dirV.z * r).normalize(), Math.hypot(r, h));
-    const rr = free < Math.hypot(r, h) - 0.5 ? Math.max(3, free * 0.82 * (r / Math.hypot(r, h))) : r;
-    pts.push(keepInBounds(env, new THREE.Vector3(C.x + dirV.x * rr, C.y - 1.4 + h, C.z + dirV.z * rr), 1));
+  const arc = (rot) => {
+    const out = [];
+    for (let i = 0; i < N; i++) {
+      const k = i / (N - 1);
+      out.push({ a: a0 + (a1 - a0) * k + rot, r: radius * (1 - 0.14 * k), h: height + 1.6 * (1 - k) });
+    }
+    return out;
+  };
+  // Clutter between the lens and the subject: first rotate the arc to the clearest sector
+  // (staying near the player's side), then lift the whole arc (one height, so the move stays
+  // level and smooth), and only then pull individual points in.
+  const clear = (sm, lift) => {
+    const off = new THREE.Vector3(Math.sin(sm.a) * sm.r, sm.h + lift - 1.4, Math.cos(sm.a) * sm.r);
+    const L = off.length();
+    return freeDistance(env, C, off.normalize(), L) >= L - 0.4;
+  };
+  let samples = arc(0);
+  if (env.clearance) {
+    let bestScore = -Infinity;
+    for (const deg of [0, 30, -30, 60, -60, 100, -100, 150, -150, 180]) {
+      const cand = arc(deg * DEG);
+      const score = cand.reduce((n, sm) => n + (clear(sm, 0) ? 1 : 0) + (clear(sm, 5) ? 0.5 : 0), 0)
+        - Math.abs(deg) / 180 * 1.5
+        - cand.reduce((n, sm) => n + (inBounds(env, new THREE.Vector3(C.x + Math.sin(sm.a) * sm.r, 0, C.z + Math.cos(sm.a) * sm.r), 1) ? 0 : 2), 0);
+      if (score > bestScore + 1e-6) { bestScore = score; samples = cand; }
+    }
   }
+  let lift = 0;
+  for (const l of [0, 3, 6, 10, 14]) { lift = l; if (samples.every((sm) => clear(sm, l))) break; }
+  for (const sm of samples) {
+    if (clear(sm, lift)) continue;
+    const off = new THREE.Vector3(Math.sin(sm.a) * sm.r, sm.h + lift - 1.4, Math.cos(sm.a) * sm.r);
+    const L = off.length();
+    sm.r = Math.max(3, sm.r * (freeDistance(env, C, off.normalize(), L) / L) * 0.85);
+  }
+  for (let pass = 0; pass < 2; pass++) {
+    const rs = samples.map((sm) => sm.r);
+    for (let i = 1; i < N - 1; i++) samples[i].r = Math.min(rs[i], (rs[i - 1] + 2 * rs[i] + rs[i + 1]) / 4);
+  }
+  const pts = samples.map((sm) => keepInBounds(env, new THREE.Vector3(C.x + Math.sin(sm.a) * sm.r, C.y - 1.4 + sm.h + lift, C.z + Math.cos(sm.a) * sm.r), 1));
   const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-  const fovH = Number(spec.fov) || 46;
+  const lens = Number(spec.fov) || 31;
   const target = new THREE.Vector3();
   return {
     kind: 'orbit', duration, endsAtEye: false,
@@ -207,7 +262,7 @@ function buildOrbit(spec, env) {
       target.copy(C).addScaledVector(UP, -0.4 * u);
       lookQuat(out.position, target, out.quaternion);
       applyRoll(out.quaternion, -dir * 1.2 * DEG * Math.sin(Math.PI * u));
-      out.fov = vFovFromH(fovH - 4 * u);
+      out.fov = lens - 3 * u;
       out.settle = 0;
       return out;
     },
@@ -251,7 +306,7 @@ function buildPan(spec, env) {
     B.clone().addScaledVector(n, off * 0.9).addScaledVector(UP, h * 0.88).addScaledVector(D, 1),
   ].map((v) => keepInBounds(env, v, 1));
   const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-  const fovH = Number(spec.fov) || 44;
+  const lens = Number(spec.fov) || 30;
   const target = new THREE.Vector3();
   return {
     kind: 'pan', duration, endsAtEye: false,
@@ -262,7 +317,7 @@ function buildPan(spec, env) {
       // the look target leads the dolly slightly, like an operator anticipating the move
       target.copy(A).lerp(B, ease.inOutSine(clamp01(k * 1.08 - 0.02)));
       lookQuat(out.position, target, out.quaternion);
-      out.fov = vFovFromH(fovH);
+      out.fov = lens;
       out.settle = 0;
       return out;
     },
@@ -574,9 +629,18 @@ export function createCinematicDirector(ctx, hooks = {}) {
       if (e.code === 'Space' || e.code === 'Escape' || e.code === 'Enter') { if (e.code === 'Space') e.preventDefault(); api.skip(); }
     };
     const onDown = (e) => { if (e.button === 0) api.skip(); };
+    // Esc while pointer-locked is swallowed by the browser (it only releases the lock), so
+    // treat losing the lock mid-shot as the same request.
+    const onLock = () => { if (typeof document !== 'undefined' && !document.pointerLockElement && cur?.wasLocked) api.skip(); };
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('mousedown', onDown, true);
-    detachInput = () => { window.removeEventListener('keydown', onKey, true); window.removeEventListener('mousedown', onDown, true); detachInput = null; };
+    if (typeof document !== 'undefined') document.addEventListener('pointerlockchange', onLock);
+    detachInput = () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('mousedown', onDown, true);
+      if (typeof document !== 'undefined') document.removeEventListener('pointerlockchange', onLock);
+      detachInput = null;
+    };
   }
 
   function envFor(live) {

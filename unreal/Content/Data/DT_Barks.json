@@ -1,0 +1,1882 @@
+[
+  {
+    "Name": "enemy__spotted__00",
+    "Category": "enemy",
+    "Subcategory": "spotted",
+    "Index": 0,
+    "Line": "Contact, contact. One hostile, moving.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__spotted__01",
+    "Category": "enemy",
+    "Subcategory": "spotted",
+    "Index": 1,
+    "Line": "Eyes on. He's in the open.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__spotted__02",
+    "Category": "enemy",
+    "Subcategory": "spotted",
+    "Index": 2,
+    "Line": "There, by the wall. Engaging.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__spotted__03",
+    "Category": "enemy",
+    "Subcategory": "spotted",
+    "Index": 3,
+    "Line": "Contact front. Not one of ours.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__spotted__04",
+    "Category": "enemy",
+    "Subcategory": "spotted",
+    "Index": 4,
+    "Line": "Datum, contact. Movement in my sector.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__spotted__05",
+    "Category": "enemy",
+    "Subcategory": "spotted",
+    "Index": 5,
+    "Line": "I see him. Low and left.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__spotted__06",
+    "Category": "enemy",
+    "Subcategory": "spotted",
+    "Index": 6,
+    "Line": "Hostile, fifty metres, going to ground.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__spotted__07",
+    "Category": "enemy",
+    "Subcategory": "spotted",
+    "Index": 7,
+    "Line": "That's not a patrol. That's a team.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__spotted__08",
+    "Category": "enemy",
+    "Subcategory": "spotted",
+    "Index": 8,
+    "Line": "Got him. Light him up.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__spotted__09",
+    "Category": "enemy",
+    "Subcategory": "spotted",
+    "Index": 9,
+    "Line": "One shooter, dark kit, no markings.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__spotted__10",
+    "Category": "enemy",
+    "Subcategory": "spotted",
+    "Index": 10,
+    "Line": "He's here. On me, on me.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__spotted__11",
+    "Category": "enemy",
+    "Subcategory": "spotted",
+    "Index": 11,
+    "Line": "Contact. Where's my support?",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__spotted__12",
+    "Category": "enemy",
+    "Subcategory": "spotted",
+    "Index": 12,
+    "Line": "Movement on the high ground. Shooter.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__lost__00",
+    "Category": "enemy",
+    "Subcategory": "lost",
+    "Index": 0,
+    "Line": "Lost him. Anyone?",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__lost__01",
+    "Category": "enemy",
+    "Subcategory": "lost",
+    "Index": 1,
+    "Line": "No visual. Say his last position.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__lost__02",
+    "Category": "enemy",
+    "Subcategory": "lost",
+    "Index": 2,
+    "Line": "He's gone to ground somewhere.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__lost__03",
+    "Category": "enemy",
+    "Subcategory": "lost",
+    "Index": 3,
+    "Line": "I had him by the trucks. Now nothing.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__lost__04",
+    "Category": "enemy",
+    "Subcategory": "lost",
+    "Index": 4,
+    "Line": "Where did he go? Talk to me.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__lost__05",
+    "Category": "enemy",
+    "Subcategory": "lost",
+    "Index": 5,
+    "Line": "Lost contact. Hold your sectors.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__lost__06",
+    "Category": "enemy",
+    "Subcategory": "lost",
+    "Index": 6,
+    "Line": "He's moving. I can't see where.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__lost__07",
+    "Category": "enemy",
+    "Subcategory": "lost",
+    "Index": 7,
+    "Line": "Nothing on my side.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__lost__08",
+    "Category": "enemy",
+    "Subcategory": "lost",
+    "Index": 8,
+    "Line": "Check left. He was left.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__lost__09",
+    "Category": "enemy",
+    "Subcategory": "lost",
+    "Index": 9,
+    "Line": "Somebody tell me they've still got him.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__lost__10",
+    "Category": "enemy",
+    "Subcategory": "lost",
+    "Index": 10,
+    "Line": "Gone. Like he was never there.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__lost__11",
+    "Category": "enemy",
+    "Subcategory": "lost",
+    "Index": 11,
+    "Line": "Stay sharp. He's still in here.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__reloading__00",
+    "Category": "enemy",
+    "Subcategory": "reloading",
+    "Index": 0,
+    "Line": "Changing mag.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__reloading__01",
+    "Category": "enemy",
+    "Subcategory": "reloading",
+    "Index": 1,
+    "Line": "Reloading, cover me.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__reloading__02",
+    "Category": "enemy",
+    "Subcategory": "reloading",
+    "Index": 2,
+    "Line": "Mag out. Give me five seconds.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__reloading__03",
+    "Category": "enemy",
+    "Subcategory": "reloading",
+    "Index": 3,
+    "Line": "I'm dry. Reloading.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__reloading__04",
+    "Category": "enemy",
+    "Subcategory": "reloading",
+    "Index": 4,
+    "Line": "Cover. Changing.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__reloading__05",
+    "Category": "enemy",
+    "Subcategory": "reloading",
+    "Index": 5,
+    "Line": "Loading. Watch my side.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__reloading__06",
+    "Category": "enemy",
+    "Subcategory": "reloading",
+    "Index": 6,
+    "Line": "Out. Changing over.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__reloading__07",
+    "Category": "enemy",
+    "Subcategory": "reloading",
+    "Index": 7,
+    "Line": "Need a second. Reloading.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__reloading__08",
+    "Category": "enemy",
+    "Subcategory": "reloading",
+    "Index": 8,
+    "Line": "Stoppage. Clearing it.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__reloading__09",
+    "Category": "enemy",
+    "Subcategory": "reloading",
+    "Index": 9,
+    "Line": "Reloading. Keep him busy.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__reloading__10",
+    "Category": "enemy",
+    "Subcategory": "reloading",
+    "Index": 10,
+    "Line": "Last one in. Make it count.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__grenade__00",
+    "Category": "enemy",
+    "Subcategory": "grenade",
+    "Index": 0,
+    "Line": "Grenade. Move.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__grenade__01",
+    "Category": "enemy",
+    "Subcategory": "grenade",
+    "Index": 1,
+    "Line": "Frag, get clear.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__grenade__02",
+    "Category": "enemy",
+    "Subcategory": "grenade",
+    "Index": 2,
+    "Line": "Grenade, by your feet.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__grenade__03",
+    "Category": "enemy",
+    "Subcategory": "grenade",
+    "Index": 3,
+    "Line": "Throwing. Heads down.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__grenade__04",
+    "Category": "enemy",
+    "Subcategory": "grenade",
+    "Index": 4,
+    "Line": "Frag out, frag out.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__grenade__05",
+    "Category": "enemy",
+    "Subcategory": "grenade",
+    "Index": 5,
+    "Line": "Grenade! Back, back.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__grenade__06",
+    "Category": "enemy",
+    "Subcategory": "grenade",
+    "Index": 6,
+    "Line": "Bang out.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__grenade__07",
+    "Category": "enemy",
+    "Subcategory": "grenade",
+    "Index": 7,
+    "Line": "Down! Grenade.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__grenade__08",
+    "Category": "enemy",
+    "Subcategory": "grenade",
+    "Index": 8,
+    "Line": "He's throwing. Clear the room.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__grenade__09",
+    "Category": "enemy",
+    "Subcategory": "grenade",
+    "Index": 9,
+    "Line": "Explosive, left side.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__grenade__10",
+    "Category": "enemy",
+    "Subcategory": "grenade",
+    "Index": 10,
+    "Line": "Cooking one. Watch.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__grenade__11",
+    "Category": "enemy",
+    "Subcategory": "grenade",
+    "Index": 11,
+    "Line": "Smoke him out. Frag.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__hurt__00",
+    "Category": "enemy",
+    "Subcategory": "hurt",
+    "Index": 0,
+    "Line": "I'm hit.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__hurt__01",
+    "Category": "enemy",
+    "Subcategory": "hurt",
+    "Index": 1,
+    "Line": "Hit. I'm hit.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__hurt__02",
+    "Category": "enemy",
+    "Subcategory": "hurt",
+    "Index": 2,
+    "Line": "Took one in the vest.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__hurt__03",
+    "Category": "enemy",
+    "Subcategory": "hurt",
+    "Index": 3,
+    "Line": "Arm's bad. I can still shoot.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__hurt__04",
+    "Category": "enemy",
+    "Subcategory": "hurt",
+    "Index": 4,
+    "Line": "Christ, that hurt.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__hurt__05",
+    "Category": "enemy",
+    "Subcategory": "hurt",
+    "Index": 5,
+    "Line": "Hit. Still in it.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__hurt__06",
+    "Category": "enemy",
+    "Subcategory": "hurt",
+    "Index": 6,
+    "Line": "I'm bleeding here.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__hurt__07",
+    "Category": "enemy",
+    "Subcategory": "hurt",
+    "Index": 7,
+    "Line": "Do we have a medic? Anyone?",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__hurt__08",
+    "Category": "enemy",
+    "Subcategory": "hurt",
+    "Index": 8,
+    "Line": "Leg. It's my leg.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__hurt__09",
+    "Category": "enemy",
+    "Subcategory": "hurt",
+    "Index": 9,
+    "Line": "Hit, but I'm fine. I'm fine.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__hurt__10",
+    "Category": "enemy",
+    "Subcategory": "hurt",
+    "Index": 10,
+    "Line": "Bastard got me.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__hurt__11",
+    "Category": "enemy",
+    "Subcategory": "hurt",
+    "Index": 11,
+    "Line": "Plate stopped it. Mostly.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__flank__00",
+    "Category": "enemy",
+    "Subcategory": "flank",
+    "Index": 0,
+    "Line": "Flank left. Go now.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__flank__01",
+    "Category": "enemy",
+    "Subcategory": "flank",
+    "Index": 1,
+    "Line": "Take two and go right. I'll hold him.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__flank__02",
+    "Category": "enemy",
+    "Subcategory": "flank",
+    "Index": 2,
+    "Line": "Moving around. Keep him looking at you.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__flank__03",
+    "Category": "enemy",
+    "Subcategory": "flank",
+    "Index": 3,
+    "Line": "Flanking. Don't shoot me on the way.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__flank__04",
+    "Category": "enemy",
+    "Subcategory": "flank",
+    "Index": 4,
+    "Line": "Get behind him.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__flank__05",
+    "Category": "enemy",
+    "Subcategory": "flank",
+    "Index": 5,
+    "Line": "Right side, through the gap. Move.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__flank__06",
+    "Category": "enemy",
+    "Subcategory": "flank",
+    "Index": 6,
+    "Line": "I'm going wide. Watch for me.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__flank__07",
+    "Category": "enemy",
+    "Subcategory": "flank",
+    "Index": 7,
+    "Line": "Pin him. I'm swinging round.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__flank__08",
+    "Category": "enemy",
+    "Subcategory": "flank",
+    "Index": 8,
+    "Line": "Azimuth, push the flank.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__flank__09",
+    "Category": "enemy",
+    "Subcategory": "flank",
+    "Index": 9,
+    "Line": "Cut him off from the back.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__flank__10",
+    "Category": "enemy",
+    "Subcategory": "flank",
+    "Index": 10,
+    "Line": "Two of you, left side. Quietly.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__flank__11",
+    "Category": "enemy",
+    "Subcategory": "flank",
+    "Index": 11,
+    "Line": "He can't watch both sides. Split.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__suppress__00",
+    "Category": "enemy",
+    "Subcategory": "suppress",
+    "Index": 0,
+    "Line": "Suppressing.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__suppress__01",
+    "Category": "enemy",
+    "Subcategory": "suppress",
+    "Index": 1,
+    "Line": "Keep his head down.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__suppress__02",
+    "Category": "enemy",
+    "Subcategory": "suppress",
+    "Index": 2,
+    "Line": "Put rounds on that corner.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__suppress__03",
+    "Category": "enemy",
+    "Subcategory": "suppress",
+    "Index": 3,
+    "Line": "Covering fire. Go.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__suppress__04",
+    "Category": "enemy",
+    "Subcategory": "suppress",
+    "Index": 4,
+    "Line": "Pin him. Don't let him breathe.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__suppress__05",
+    "Category": "enemy",
+    "Subcategory": "suppress",
+    "Index": 5,
+    "Line": "Firing. Move while I'm firing.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__suppress__06",
+    "Category": "enemy",
+    "Subcategory": "suppress",
+    "Index": 6,
+    "Line": "Keep it on him.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__suppress__07",
+    "Category": "enemy",
+    "Subcategory": "suppress",
+    "Index": 7,
+    "Line": "Hose that position.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__suppress__08",
+    "Category": "enemy",
+    "Subcategory": "suppress",
+    "Index": 8,
+    "Line": "Rate of fire. Rate of fire.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__suppress__09",
+    "Category": "enemy",
+    "Subcategory": "suppress",
+    "Index": 9,
+    "Line": "Shoot the cover. He'll stay behind it.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__suppress__10",
+    "Category": "enemy",
+    "Subcategory": "suppress",
+    "Index": 10,
+    "Line": "Suppressing, push up.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__suppress__11",
+    "Category": "enemy",
+    "Subcategory": "suppress",
+    "Index": 11,
+    "Line": "Fix him there.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__allyDown__00",
+    "Category": "enemy",
+    "Subcategory": "allyDown",
+    "Index": 0,
+    "Line": "Man down.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__allyDown__01",
+    "Category": "enemy",
+    "Subcategory": "allyDown",
+    "Index": 1,
+    "Line": "We lost Petrov.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__allyDown__02",
+    "Category": "enemy",
+    "Subcategory": "allyDown",
+    "Index": 2,
+    "Line": "Dimas is down. He's not moving.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__allyDown__03",
+    "Category": "enemy",
+    "Subcategory": "allyDown",
+    "Index": 3,
+    "Line": "Datum, man down. Man down.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__allyDown__04",
+    "Category": "enemy",
+    "Subcategory": "allyDown",
+    "Index": 4,
+    "Line": "They got Hendricks.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__allyDown__05",
+    "Category": "enemy",
+    "Subcategory": "allyDown",
+    "Index": 5,
+    "Line": "He's gone. Leave him.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__allyDown__06",
+    "Category": "enemy",
+    "Subcategory": "allyDown",
+    "Index": 6,
+    "Line": "One of ours is down. Watch that angle.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__allyDown__07",
+    "Category": "enemy",
+    "Subcategory": "allyDown",
+    "Index": 7,
+    "Line": "Varga. Varga, talk to me.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__allyDown__08",
+    "Category": "enemy",
+    "Subcategory": "allyDown",
+    "Index": 8,
+    "Line": "Head shot. Don't go out there.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__allyDown__09",
+    "Category": "enemy",
+    "Subcategory": "allyDown",
+    "Index": 9,
+    "Line": "That's two. That's two of us.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__allyDown__10",
+    "Category": "enemy",
+    "Subcategory": "allyDown",
+    "Index": 10,
+    "Line": "We're losing people. Who are these guys?",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__allyDown__11",
+    "Category": "enemy",
+    "Subcategory": "allyDown",
+    "Index": 11,
+    "Line": "Lost one. Mark the position.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__allyDown__12",
+    "Category": "enemy",
+    "Subcategory": "allyDown",
+    "Index": 12,
+    "Line": "Mendes is down. Someone get his rifle.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__idle__00",
+    "Category": "enemy",
+    "Subcategory": "idle",
+    "Index": 0,
+    "Line": "Four more days of this and I'm buying a boat.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__idle__01",
+    "Category": "enemy",
+    "Subcategory": "idle",
+    "Index": 1,
+    "Line": "You hear back about the bonus?",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__idle__02",
+    "Category": "enemy",
+    "Subcategory": "idle",
+    "Index": 2,
+    "Line": "Radio check. Nothing, as usual.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__idle__03",
+    "Category": "enemy",
+    "Subcategory": "idle",
+    "Index": 3,
+    "Line": "My feet have not been dry since Tuesday.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__idle__04",
+    "Category": "enemy",
+    "Subcategory": "idle",
+    "Index": 4,
+    "Line": "If command calls again, I'm asleep.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__idle__05",
+    "Category": "enemy",
+    "Subcategory": "idle",
+    "Index": 5,
+    "Line": "Anyone been told where we go after this?",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__idle__06",
+    "Category": "enemy",
+    "Subcategory": "idle",
+    "Index": 6,
+    "Line": "They pay us to stand here. Fine. I'll stand.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__idle__07",
+    "Category": "enemy",
+    "Subcategory": "idle",
+    "Index": 7,
+    "Line": "Who's got a light?",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__idle__08",
+    "Category": "enemy",
+    "Subcategory": "idle",
+    "Index": 8,
+    "Line": "This is not what the recruiter said.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__idle__09",
+    "Category": "enemy",
+    "Subcategory": "idle",
+    "Index": 9,
+    "Line": "Sector clear. Same as the last forty times.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__idle__10",
+    "Category": "enemy",
+    "Subcategory": "idle",
+    "Index": 10,
+    "Line": "Stop humming.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__idle__11",
+    "Category": "enemy",
+    "Subcategory": "idle",
+    "Index": 11,
+    "Line": "Somebody said the old man is on site. Look busy.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__idle__12",
+    "Category": "enemy",
+    "Subcategory": "idle",
+    "Index": 12,
+    "Line": "Funny thing. Paperwork on this job is always clean.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__idle__13",
+    "Category": "enemy",
+    "Subcategory": "idle",
+    "Index": 13,
+    "Line": "Datum, post four. All quiet. Out.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__alerted__00",
+    "Category": "enemy",
+    "Subcategory": "alerted",
+    "Index": 0,
+    "Line": "Something's off. Check it.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__alerted__01",
+    "Category": "enemy",
+    "Subcategory": "alerted",
+    "Index": 1,
+    "Line": "Did you hear that?",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__alerted__02",
+    "Category": "enemy",
+    "Subcategory": "alerted",
+    "Index": 2,
+    "Line": "Hold up. Movement.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__alerted__03",
+    "Category": "enemy",
+    "Subcategory": "alerted",
+    "Index": 3,
+    "Line": "Datum, something in my sector. Checking.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__alerted__04",
+    "Category": "enemy",
+    "Subcategory": "alerted",
+    "Index": 4,
+    "Line": "That wasn't the wind.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__alerted__05",
+    "Category": "enemy",
+    "Subcategory": "alerted",
+    "Index": 5,
+    "Line": "Weapons up. Someone's here.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__alerted__06",
+    "Category": "enemy",
+    "Subcategory": "alerted",
+    "Index": 6,
+    "Line": "Somebody kill that light.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__alerted__07",
+    "Category": "enemy",
+    "Subcategory": "alerted",
+    "Index": 7,
+    "Line": "Stay put. I'm looking.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__alerted__08",
+    "Category": "enemy",
+    "Subcategory": "alerted",
+    "Index": 8,
+    "Line": "Hey. Who's there?",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__alerted__09",
+    "Category": "enemy",
+    "Subcategory": "alerted",
+    "Index": 9,
+    "Line": "Wake up, everyone. We've got something.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__alerted__10",
+    "Category": "enemy",
+    "Subcategory": "alerted",
+    "Index": 10,
+    "Line": "Was that you? Answer me.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__alerted__11",
+    "Category": "enemy",
+    "Subcategory": "alerted",
+    "Index": 11,
+    "Line": "Post three's gone quiet. Go and look.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__search__00",
+    "Category": "enemy",
+    "Subcategory": "search",
+    "Index": 0,
+    "Line": "Spread out. Check every corner.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__search__01",
+    "Category": "enemy",
+    "Subcategory": "search",
+    "Index": 1,
+    "Line": "He's close. Slow down.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__search__02",
+    "Category": "enemy",
+    "Subcategory": "search",
+    "Index": 2,
+    "Line": "Check under the trucks.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__search__03",
+    "Category": "enemy",
+    "Subcategory": "search",
+    "Index": 3,
+    "Line": "Clear left. Moving.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__search__04",
+    "Category": "enemy",
+    "Subcategory": "search",
+    "Index": 4,
+    "Line": "Nothing here. Next room.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__search__05",
+    "Category": "enemy",
+    "Subcategory": "search",
+    "Index": 5,
+    "Line": "Pair up. Nobody goes alone.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__search__06",
+    "Category": "enemy",
+    "Subcategory": "search",
+    "Index": 6,
+    "Line": "Look for boot prints.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__search__07",
+    "Category": "enemy",
+    "Subcategory": "search",
+    "Index": 7,
+    "Line": "Torches on. Sweep it.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__search__08",
+    "Category": "enemy",
+    "Subcategory": "search",
+    "Index": 8,
+    "Line": "He can't have gone far.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__search__09",
+    "Category": "enemy",
+    "Subcategory": "search",
+    "Index": 9,
+    "Line": "Clear. Clear. Where are you?",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__search__10",
+    "Category": "enemy",
+    "Subcategory": "search",
+    "Index": 10,
+    "Line": "Check the roof line.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__search__11",
+    "Category": "enemy",
+    "Subcategory": "search",
+    "Index": 11,
+    "Line": "Sweep it and call it in. Every room.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__retreat__00",
+    "Category": "enemy",
+    "Subcategory": "retreat",
+    "Index": 0,
+    "Line": "Falling back.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__retreat__01",
+    "Category": "enemy",
+    "Subcategory": "retreat",
+    "Index": 1,
+    "Line": "Back to the second line. Go.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__retreat__02",
+    "Category": "enemy",
+    "Subcategory": "retreat",
+    "Index": 2,
+    "Line": "Pull back, we're getting chewed up.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__retreat__03",
+    "Category": "enemy",
+    "Subcategory": "retreat",
+    "Index": 3,
+    "Line": "Datum, we're withdrawing. Say alternate.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__retreat__04",
+    "Category": "enemy",
+    "Subcategory": "retreat",
+    "Index": 4,
+    "Line": "Not paid enough for this. Moving back.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__retreat__05",
+    "Category": "enemy",
+    "Subcategory": "retreat",
+    "Index": 5,
+    "Line": "Fall back to the vehicles.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__retreat__06",
+    "Category": "enemy",
+    "Subcategory": "retreat",
+    "Index": 6,
+    "Line": "Break contact. Break contact.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__retreat__07",
+    "Category": "enemy",
+    "Subcategory": "retreat",
+    "Index": 7,
+    "Line": "Back up. Regroup on me.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__retreat__08",
+    "Category": "enemy",
+    "Subcategory": "retreat",
+    "Index": 8,
+    "Line": "I'm moving. Cover me.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__retreat__09",
+    "Category": "enemy",
+    "Subcategory": "retreat",
+    "Index": 9,
+    "Line": "Leave the kit. Just go.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__retreat__10",
+    "Category": "enemy",
+    "Subcategory": "retreat",
+    "Index": 10,
+    "Line": "Collapse to the inner position.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__retreat__11",
+    "Category": "enemy",
+    "Subcategory": "retreat",
+    "Index": 11,
+    "Line": "Pull out. They're too good.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__death__00",
+    "Category": "enemy",
+    "Subcategory": "death",
+    "Index": 0,
+    "Line": "No. No...",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__death__01",
+    "Category": "enemy",
+    "Subcategory": "death",
+    "Index": 1,
+    "Line": "Wait...",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__death__02",
+    "Category": "enemy",
+    "Subcategory": "death",
+    "Index": 2,
+    "Line": "Oh.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__death__03",
+    "Category": "enemy",
+    "Subcategory": "death",
+    "Index": 3,
+    "Line": "Not here...",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__death__04",
+    "Category": "enemy",
+    "Subcategory": "death",
+    "Index": 4,
+    "Line": "Tell them...",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__death__05",
+    "Category": "enemy",
+    "Subcategory": "death",
+    "Index": 5,
+    "Line": "Hit... bad...",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__death__06",
+    "Category": "enemy",
+    "Subcategory": "death",
+    "Index": 6,
+    "Line": "Cold. It's cold.",
+    "Speaker": ""
+  },
+  {
+    "Name": "enemy__death__07",
+    "Category": "enemy",
+    "Subcategory": "death",
+    "Index": 7,
+    "Line": "Mum...",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__reload__00",
+    "Category": "player",
+    "Subcategory": "reload",
+    "Index": 0,
+    "Line": "Reloading.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__reload__01",
+    "Category": "player",
+    "Subcategory": "reload",
+    "Index": 1,
+    "Line": "Changing.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__reload__02",
+    "Category": "player",
+    "Subcategory": "reload",
+    "Index": 2,
+    "Line": "Mag.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__reload__03",
+    "Category": "player",
+    "Subcategory": "reload",
+    "Index": 3,
+    "Line": "Loading.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__reload__04",
+    "Category": "player",
+    "Subcategory": "reload",
+    "Index": 4,
+    "Line": "Changing mags.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__reload__05",
+    "Category": "player",
+    "Subcategory": "reload",
+    "Index": 5,
+    "Line": "Reloading. Cover.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__reload__06",
+    "Category": "player",
+    "Subcategory": "reload",
+    "Index": 6,
+    "Line": "Dry.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__reload__07",
+    "Category": "player",
+    "Subcategory": "reload",
+    "Index": 7,
+    "Line": "Out. Changing.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__reload__08",
+    "Category": "player",
+    "Subcategory": "reload",
+    "Index": 8,
+    "Line": "Swapping.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__frag__00",
+    "Category": "player",
+    "Subcategory": "frag",
+    "Index": 0,
+    "Line": "Frag out.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__frag__01",
+    "Category": "player",
+    "Subcategory": "frag",
+    "Index": 1,
+    "Line": "Frag.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__frag__02",
+    "Category": "player",
+    "Subcategory": "frag",
+    "Index": 2,
+    "Line": "Grenade out.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__frag__03",
+    "Category": "player",
+    "Subcategory": "frag",
+    "Index": 3,
+    "Line": "Throwing.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__frag__04",
+    "Category": "player",
+    "Subcategory": "frag",
+    "Index": 4,
+    "Line": "Frag out. Heads down.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__frag__05",
+    "Category": "player",
+    "Subcategory": "frag",
+    "Index": 5,
+    "Line": "Fire in the hole.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__frag__06",
+    "Category": "player",
+    "Subcategory": "frag",
+    "Index": 6,
+    "Line": "Grenade.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__frag__07",
+    "Category": "player",
+    "Subcategory": "frag",
+    "Index": 7,
+    "Line": "Frag, going in.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__frag__08",
+    "Category": "player",
+    "Subcategory": "frag",
+    "Index": 8,
+    "Line": "Frag. Down.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__flash__00",
+    "Category": "player",
+    "Subcategory": "flash",
+    "Index": 0,
+    "Line": "Flash out.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__flash__01",
+    "Category": "player",
+    "Subcategory": "flash",
+    "Index": 1,
+    "Line": "Bang out.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__flash__02",
+    "Category": "player",
+    "Subcategory": "flash",
+    "Index": 2,
+    "Line": "Flash.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__flash__03",
+    "Category": "player",
+    "Subcategory": "flash",
+    "Index": 3,
+    "Line": "Eyes.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__flash__04",
+    "Category": "player",
+    "Subcategory": "flash",
+    "Index": 4,
+    "Line": "Bang, bang out.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__flash__05",
+    "Category": "player",
+    "Subcategory": "flash",
+    "Index": 5,
+    "Line": "Flash, going in.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__flash__06",
+    "Category": "player",
+    "Subcategory": "flash",
+    "Index": 6,
+    "Line": "Banger.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__flash__07",
+    "Category": "player",
+    "Subcategory": "flash",
+    "Index": 7,
+    "Line": "Cover your eyes.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__flash__08",
+    "Category": "player",
+    "Subcategory": "flash",
+    "Index": 8,
+    "Line": "Flash out. Moving.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__kill__00",
+    "Category": "player",
+    "Subcategory": "kill",
+    "Index": 0,
+    "Line": "Down.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__kill__01",
+    "Category": "player",
+    "Subcategory": "kill",
+    "Index": 1,
+    "Line": "Tango down.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__kill__02",
+    "Category": "player",
+    "Subcategory": "kill",
+    "Index": 2,
+    "Line": "One down.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__kill__03",
+    "Category": "player",
+    "Subcategory": "kill",
+    "Index": 3,
+    "Line": "Got him.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__kill__04",
+    "Category": "player",
+    "Subcategory": "kill",
+    "Index": 4,
+    "Line": "He's down.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__kill__05",
+    "Category": "player",
+    "Subcategory": "kill",
+    "Index": 5,
+    "Line": "Clear.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__kill__06",
+    "Category": "player",
+    "Subcategory": "kill",
+    "Index": 6,
+    "Line": "Hostile down.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__kill__07",
+    "Category": "player",
+    "Subcategory": "kill",
+    "Index": 7,
+    "Line": "Done.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__kill__08",
+    "Category": "player",
+    "Subcategory": "kill",
+    "Index": 8,
+    "Line": "That's one.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__kill__09",
+    "Category": "player",
+    "Subcategory": "kill",
+    "Index": 9,
+    "Line": "Down. Moving.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__lowHealth__00",
+    "Category": "player",
+    "Subcategory": "lowHealth",
+    "Index": 0,
+    "Line": "I'm hit.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__lowHealth__01",
+    "Category": "player",
+    "Subcategory": "lowHealth",
+    "Index": 1,
+    "Line": "Hit. Still up.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__lowHealth__02",
+    "Category": "player",
+    "Subcategory": "lowHealth",
+    "Index": 2,
+    "Line": "Hurting.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__lowHealth__03",
+    "Category": "player",
+    "Subcategory": "lowHealth",
+    "Index": 3,
+    "Line": "Need a second.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__lowHealth__04",
+    "Category": "player",
+    "Subcategory": "lowHealth",
+    "Index": 4,
+    "Line": "Hit. Taking fire.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__lowHealth__05",
+    "Category": "player",
+    "Subcategory": "lowHealth",
+    "Index": 5,
+    "Line": "Bleeding.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__lowHealth__06",
+    "Category": "player",
+    "Subcategory": "lowHealth",
+    "Index": 6,
+    "Line": "Hit. I'm hit.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__lowHealth__07",
+    "Category": "player",
+    "Subcategory": "lowHealth",
+    "Index": 7,
+    "Line": "Fine. I'm fine.",
+    "Speaker": ""
+  },
+  {
+    "Name": "player__lowHealth__08",
+    "Category": "player",
+    "Subcategory": "lowHealth",
+    "Index": 8,
+    "Line": "Not good.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__encourage__00",
+    "Category": "squad",
+    "Subcategory": "encourage",
+    "Index": 0,
+    "Line": "Keep moving, Adair.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__encourage__01",
+    "Category": "squad",
+    "Subcategory": "encourage",
+    "Index": 1,
+    "Line": "Good. Push up.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__encourage__02",
+    "Category": "squad",
+    "Subcategory": "encourage",
+    "Index": 2,
+    "Line": "Steady. Pick your shots.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__encourage__03",
+    "Category": "squad",
+    "Subcategory": "encourage",
+    "Index": 3,
+    "Line": "Next corner is yours. I'm on you.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__encourage__04",
+    "Category": "squad",
+    "Subcategory": "encourage",
+    "Index": 4,
+    "Line": "Eyes forward, Rook.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__encourage__05",
+    "Category": "squad",
+    "Subcategory": "encourage",
+    "Index": 5,
+    "Line": "You're doing fine. Don't rush it.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__encourage__06",
+    "Category": "squad",
+    "Subcategory": "encourage",
+    "Index": 6,
+    "Line": "Move when I fire. Now.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__encourage__07",
+    "Category": "squad",
+    "Subcategory": "encourage",
+    "Index": 7,
+    "Line": "Stay on them. They're breaking.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__encourage__08",
+    "Category": "squad",
+    "Subcategory": "encourage",
+    "Index": 8,
+    "Line": "Watch your spacing. Go.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__checkpoint__00",
+    "Category": "squad",
+    "Subcategory": "checkpoint",
+    "Index": 0,
+    "Line": "Good work. Catch your breath.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__checkpoint__01",
+    "Category": "squad",
+    "Subcategory": "checkpoint",
+    "Index": 1,
+    "Line": "Area secure. Reset.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__checkpoint__02",
+    "Category": "squad",
+    "Subcategory": "checkpoint",
+    "Index": 2,
+    "Line": "That's one done.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__checkpoint__03",
+    "Category": "squad",
+    "Subcategory": "checkpoint",
+    "Index": 3,
+    "Line": "Clean. Check your ammo.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__checkpoint__04",
+    "Category": "squad",
+    "Subcategory": "checkpoint",
+    "Index": 4,
+    "Line": "Hold here a second. Drink some water.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__checkpoint__05",
+    "Category": "squad",
+    "Subcategory": "checkpoint",
+    "Index": 5,
+    "Line": "Nicely done. Next phase.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__checkpoint__06",
+    "Category": "squad",
+    "Subcategory": "checkpoint",
+    "Index": 6,
+    "Line": "Sound off. Good. We move in one.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__checkpoint__07",
+    "Category": "squad",
+    "Subcategory": "checkpoint",
+    "Index": 7,
+    "Line": "Breathe. Then we go again.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__checkpoint__08",
+    "Category": "squad",
+    "Subcategory": "checkpoint",
+    "Index": 8,
+    "Line": "Take what you need from them and move.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__lowHealth__00",
+    "Category": "squad",
+    "Subcategory": "lowHealth",
+    "Index": 0,
+    "Line": "Adair, get to cover.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__lowHealth__01",
+    "Category": "squad",
+    "Subcategory": "lowHealth",
+    "Index": 1,
+    "Line": "Rook, you're hit. Get behind something.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__lowHealth__02",
+    "Category": "squad",
+    "Subcategory": "lowHealth",
+    "Index": 2,
+    "Line": "Back off and patch up.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__lowHealth__03",
+    "Category": "squad",
+    "Subcategory": "lowHealth",
+    "Index": 3,
+    "Line": "Adair. Down. Now.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__lowHealth__04",
+    "Category": "squad",
+    "Subcategory": "lowHealth",
+    "Index": 4,
+    "Line": "You're no good to me dead, Sergeant. Cover.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__lowHealth__05",
+    "Category": "squad",
+    "Subcategory": "lowHealth",
+    "Index": 5,
+    "Line": "Rook, stop moving. You're bleeding.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__lowHealth__06",
+    "Category": "squad",
+    "Subcategory": "lowHealth",
+    "Index": 6,
+    "Line": "Get low. We'll cover you.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__lowHealth__07",
+    "Category": "squad",
+    "Subcategory": "lowHealth",
+    "Index": 7,
+    "Line": "Fall back to me, Adair.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__kill__00",
+    "Category": "squad",
+    "Subcategory": "kill",
+    "Index": 0,
+    "Line": "Good kill.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__kill__01",
+    "Category": "squad",
+    "Subcategory": "kill",
+    "Index": 1,
+    "Line": "Target down.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__kill__02",
+    "Category": "squad",
+    "Subcategory": "kill",
+    "Index": 2,
+    "Line": "Next.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__kill__03",
+    "Category": "squad",
+    "Subcategory": "kill",
+    "Index": 3,
+    "Line": "He's done. Move.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__kill__04",
+    "Category": "squad",
+    "Subcategory": "kill",
+    "Index": 4,
+    "Line": "Good shot.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__kill__05",
+    "Category": "squad",
+    "Subcategory": "kill",
+    "Index": 5,
+    "Line": "That's the shooter. Keep going.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__kill__06",
+    "Category": "squad",
+    "Subcategory": "kill",
+    "Index": 6,
+    "Line": "Down. Watch the others.",
+    "Speaker": ""
+  },
+  {
+    "Name": "squad__kill__07",
+    "Category": "squad",
+    "Subcategory": "kill",
+    "Index": 7,
+    "Line": "Clean.",
+    "Speaker": ""
+  }
+]

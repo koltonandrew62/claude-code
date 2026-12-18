@@ -163,7 +163,7 @@ class PartBuilder {
     return merged;
   }
 }
-const rbox = (w, h, d, r = 0.01, seg = 2) => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4));
+const rbox = (w, h, d, r = 0.01, seg = r >= 0.03 ? 2 : 1) => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4));
 const caps = (r, len, cap = 4, rad = 10) => new THREE.CapsuleGeometry(r, len, cap, rad);
 const sph = (r, ws = 14, hs = 10, ts = 0, tl = Math.PI) => new THREE.SphereGeometry(r, ws, hs, 0, Math.PI * 2, ts, tl);
 const cyl = (rt, rb, h, seg = 10, open = false) => new THREE.CylinderGeometry(rt, rb, h, seg, 1, open);
@@ -637,6 +637,7 @@ export function createEnemyViewSystem() {
         sphere.center.set(x, y + 0.9, z); sphere.radius = 1.4;
         const visible = !haveCam || frustum.intersectsSphere(sphere);
         const lod = dist > 90 ? 2 : dist > 50 ? 1 : 0;
+        if (e.alive === false && !fresh && rig.anim.deathStart >= 0 && rig.anim.deathT > 1.6 && (!rig.drop || rig.drop.t > 0.6)) continue; // settled corpse: static
         trackMotion(rig.anim, x, z, rig.yaw, dt, e);
         const n = shots.get(e.id) || 0;
         let stepDt = dt;

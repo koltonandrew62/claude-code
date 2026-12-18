@@ -16,12 +16,40 @@ export function buildLevelColliders(level) {
     out.push(...propColliders(p.kind, pos, p.yaw || 0, p.scale || 1));
   }
   for (const c of level.colliders || []) out.push({ ...c, surface: c.surface || 'concrete' });
-  return out;
+  return mergeStacked(out);
+}
+
+/** Merge colliders that share an identical XZ footprint and touch vertically (wall piers between
+ *  aligned windows, stacked containers without jitter): fewer AABBs for physics + raycasts. */
+function mergeStacked(list) {
+  const keep = [], groups = new Map();
+  const r = (v) => Math.round(v * 1000);
+  for (const c of list) {
+    if (c.id || c.kind) { keep.push(c); continue; }
+    const key = `${r(c.min.x)},${r(c.max.x)},${r(c.min.z)},${r(c.max.z)},${c.surface}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(c);
+  }
+  for (const g of groups.values()) {
+    g.sort((a, b) => a.min.y - b.min.y);
+    let cur = { min: { ...g[0].min }, max: { ...g[0].max }, surface: g[0].surface };
+    for (let i = 1; i < g.length; i++) {
+      const c = g[i];
+      if (c.min.y <= cur.max.y + 0.002) cur.max.y = Math.max(cur.max.y, c.max.y);
+      else { keep.push(cur); cur = { min: { ...c.min }, max: { ...c.max }, surface: c.surface }; }
+    }
+    keep.push(cur);
+  }
+  return keep;
 }
 
 const SURFACE = { concrete_dark: 'concrete', brick: 'concrete', plaster: 'concrete', metal_painted: 'metal', rust: 'metal', corrugated: 'metal', container_red: 'metal', container_blue: 'metal', container_green: 'metal', container_yellow: 'metal', plywood: 'wood', sandbag: 'sand', marble: 'tile', carpet: 'wood', rock: 'concrete', fabric: 'wood', tarp: 'wood' };
 const KNOWN = new Set(['concrete', 'metal', 'wood', 'sand', 'dirt', 'snow', 'grass', 'glass', 'water', 'asphalt', 'tile']);
-function surfaceFor(mat = 'concrete') { if (KNOWN.has(mat)) return mat; if (SURFACE[mat]) return SURFACE[mat]; if (mat.startsWith('_')) return mat.includes('wood') ? 'wood' : 'metal'; return 'concrete'; }
+function surfaceFor(mat = 'concrete') {
+  if (KNOWN.has(mat)) return mat; if (SURFACE[mat]) return SURFACE[mat];
+  if (mat.startsWith('_')) { if (/wood|goods|awning/.test(mat)) return 'wood'; if (/hull|crane|tank|razor|mesh/.test(mat)) return 'metal'; if (/glow|window/.test(mat)) return 'glass'; if (mat === '_road') return 'asphalt'; return 'concrete'; }
+  return 'concrete';
+}
 
 // ---------------------------------------------------------------------------------------
 // VIEW
@@ -52,6 +80,7 @@ export function createLevelViewSystem() {
       let M = {}, BGU = null, Props = null, kit = null;
       try { M = await import('../render/materials.js'); } catch {}
       try { BGU = await import('three/addons/utils/BufferGeometryUtils.js'); } catch {}
+      try { RBox = (await import('three/addons/geometries/RoundedBoxGeometry.js')).RoundedBoxGeometry; } catch { RBox = null; }
       try { Props = await import('../objects/props.js'); } catch {}
       try { kit = await import('./kit.js'); } catch {}
       if (token !== loadToken) return; // another mission loaded meanwhile
@@ -72,7 +101,7 @@ export function createLevelViewSystem() {
       for (const b of level.blocks || []) {
         const sx = b.max[0] - b.min[0], sy = b.max[1] - b.min[1], sz = b.max[2] - b.min[2];
         if (sx <= 0 || sy <= 0 || sz <= 0) continue;
-        const g = new THREE.BoxGeometry(sx, sy, sz); g.translate(b.min[0] + sx / 2, b.min[1] + sy / 2, b.min[2] + sz / 2);
+        const g = bevelBox(THREE, sx, sy, sz, b.bevel); g.translate(b.min[0] + sx / 2, b.min[1] + sy / 2, b.min[2] + sz / 2);
         worldUV(g, b.uv || uvScale(b.mat || 'concrete'));
         put(b.mat || 'concrete', g, !b.noShadow);
       }
@@ -157,8 +186,19 @@ export function createLevelViewSystem() {
 
 // ---------------------------------------------------------------------------------------
 // Geometry helpers
+let RBox = null;
+/** Box with a small rounded chamfer on every edge (smooth normals), radius scaled to block size.
+ *  Tiny/thin pieces stay plain boxes to keep vertex counts down. bevel: false | metres. */
+function bevelBox(THREE, sx, sy, sz, bevel) {
+  const min = Math.min(sx, sy, sz);
+  if (!RBox || bevel === false || min < 0.07) return new THREE.BoxGeometry(sx, sy, sz);
+  const radius = Math.min(typeof bevel === 'number' ? bevel : Math.min(0.12, 0.025 + min * 0.06), min * 0.45);
+  const segs = min > 0.8 && Math.max(sx, sy, sz) > 3 ? 2 : 1;
+  return new RBox(sx, sy, sz, segs, radius);
+}
+
 function normalizeAttrs(g) {
-  if (g.index) { const ng = g.toNonIndexed(); g.dispose(); g = ng; }
+  if (!g.index) { const n = g.attributes.position.count, idx = new Array(n); for (let i = 0; i < n; i++) idx[i] = i; g.setIndex(idx); }
   for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
   if (!g.attributes.uv) { const n = g.attributes.position.count; g.setAttribute('uv', new g.attributes.position.constructor(new Float32Array(n * 2), 2)); }
   g.morphAttributes = {}; g.clearGroups();
@@ -186,23 +226,23 @@ function decorGeometry(THREE, d, uvScale) {
     case 'box': {
       const sx = d.max[0] - d.min[0], sy = d.max[1] - d.min[1], sz = d.max[2] - d.min[2];
       if (sx <= 0 || sy <= 0 || sz <= 0) return null;
-      const g = new THREE.BoxGeometry(sx, sy, sz); g.translate(d.min[0] + sx / 2, d.min[1] + sy / 2, d.min[2] + sz / 2); return worldUV(g, s);
+      const g = bevelBox(THREE, sx, sy, sz, d.bevel); g.translate(d.min[0] + sx / 2, d.min[1] + sy / 2, d.min[2] + sz / 2); return worldUV(g, s);
     }
     case 'cyl': {
-      const r = d.r, rt = d.rTop ?? r, h = d.h, seg = d.seg || 16;
+      const r = d.r, rt = d.rTop ?? r, h = d.h, seg = Math.min(64, Math.max(d.seg || 16, Math.round(Math.max(r, rt) * 28), 12));
       const g = new THREE.CylinderGeometry(rt, r, h, seg, 1, false);
       const uv = g.attributes.uv; const circ = 2 * Math.PI * Math.max(r, rt);
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * circ / s, uv.getY(i) * h / s);
       g.translate(d.pos[0], d.pos[1] + h / 2, d.pos[2]); return g;
     }
     case 'sphere': {
-      const g = new THREE.SphereGeometry(d.r, 10, 7); if (d.squash) g.scale(1, d.squash, 1); g.translate(...d.pos); return g;
+      const g = new THREE.SphereGeometry(d.r, 18, 12); if (d.squash) g.scale(1, d.squash, 1); g.translate(...d.pos); return g;
     }
     case 'beam': {
       const a = new THREE.Vector3(...d.a), b = new THREE.Vector3(...d.b);
       const len = a.distanceTo(b); if (len < 1e-3) return null;
       const w = d.w ?? 0.1, dd = d.d ?? w;
-      const g = new THREE.BoxGeometry(w, len, dd);
+      const g = bevelBox(THREE, w, len, dd, d.bevel);
       // local UVs by dimension
       const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
       for (let i = 0; i < p.count; i++) {

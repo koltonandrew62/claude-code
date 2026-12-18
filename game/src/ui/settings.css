@@ -155,7 +155,7 @@
 #bm-settings .bms-group-sub .bms-group-label { color: rgba(141, 138, 128, 0.85); letter-spacing: 0.14em; font-size: 13px; }
 #bm-settings .bms-group-bind { padding-bottom: 0; }
 #bm-settings .bms-colhead {
-  display: flex; gap: 12px; width: var(--ctl-w); order: 3; margin-right: 16px;
+  display: flex; gap: 8px; width: var(--ctl-w); order: 3; margin-right: 16px;
   font: 500 13px/1 var(--cond); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim);
 }
 #bm-settings .bms-colhead > span { flex: 1; text-align: center; }
@@ -297,12 +297,12 @@
 #bm-settings .bms-row-bind .bms-row-head { flex-direction: column; align-items: flex-start; gap: 2px; }
 #bm-settings .bms-note { font: 400 14px/1.2 var(--body); color: var(--danger); }
 #bm-settings .bms-note:empty { display: none; }
-#bm-settings .bms-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#bm-settings .bms-slots { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 8px; }
 #bm-settings .bms-slot {
   position: relative;
   min-height: 44px; padding: 0 10px;
   border: 1px solid var(--hair-2);
-  font: 600 17px/42px var(--cond); letter-spacing: 0.05em;
+  font: 600 17px/42px var(--cond); letter-spacing: 0.04em;
   color: var(--fg);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   transition: border-color 120ms var(--ease), color 120ms var(--ease), background-color 120ms var(--ease);
@@ -342,6 +342,8 @@
   user-select: text;
 }
 #bm-settings .bms-info-desc:empty { display: none; }
+#bm-settings .bms-info-opt { margin-top: 10px; font: 400 15px/1.5 var(--body); color: var(--fg-2); padding-left: 12px; border-left: 2px solid rgba(212, 162, 76, 0.6); }
+#bm-settings .bms-info-opt:empty { display: none; }
 #bm-settings .bms-info-meta {
   display: grid; grid-template-columns: auto 1fr; column-gap: 20px;
   margin-top: 22px; border-top: 1px solid var(--hair);

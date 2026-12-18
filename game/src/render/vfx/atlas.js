@@ -362,7 +362,7 @@ export function createDecalAtlas() {
   paintTile(d, H, SIZE, TILES, DECAL.DIRT, (u, v, r, th, o) => {
     const n = N.fbm(u * 4 + 33, v * 4 + 21, 4);
     const crater = 1 - sstep(0.12, 0.4, r + (n - 0.5) * 0.3);
-    const ring = Math.exp(-((r - 0.42) / 0.12) ** 2) * n;
+    const rq = (r - 0.42) / 0.12; const ring = Math.exp(-rq * rq) * n;
     setRGB(o, 0.2 + 0.1 * ring, 0.16 + 0.08 * ring, 0.11 + 0.05 * ring);
     o.a = clamp01(crater * 0.85 + ring * 0.5); o.h = 0.5 - crater * 0.3 + ring * 0.2;
   });

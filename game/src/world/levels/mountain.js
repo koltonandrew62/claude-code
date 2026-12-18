@@ -23,7 +23,7 @@ const markers = {
   sniper_perch: mk(-58, 40, face(-58, 40, -44, 12), 0),
   plans_room: mk(41, -63, 0),
   cabin: mk(94, -88, face(94, -88, 120, -88), 0.4),
-  pk_ridge_ammo: mk(-72, 74), pk_radar_health: mk(-30.5, 22), pk_radar_ammo: mk(-54, 31), pk_bunker_ammo: mk(-17, -26),
+  pk_ridge_ammo: mk(-72, 74), pk_radar_health: mk(-30.5, 22), pk_radar_ammo: mk(-53, 32.2), pk_bunker_ammo: mk(-17, -26),
   pk_barracks_health: mk(26, -50), pk_barracks_ammo: mk(42, -50), pk_comms_ammo: mk(56, 6), pk_comms_health: mk(68.5, -8),
   pk_cable_ammo: mk(79, -86, 0, 0.4), pk_cable_health: mk(97, -79, 0, 0.4),
 };

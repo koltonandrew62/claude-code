@@ -205,7 +205,9 @@ export function createSkyUniforms() {
 
 /** Sky dome mesh. Drawn first, depth-test off, pinned to the far plane. */
 export function createSkyDome(uniforms) {
-  const geometry = new THREE.SphereGeometry(1, 48, 24);
+  // Large radius: if a post pass renders the scene with an override material (depth /
+  // normals for AO), the sphere sits around the level with its back faces culled.
+  const geometry = new THREE.SphereGeometry(1200, 48, 24);
   const material = new THREE.ShaderMaterial({
     name: 'bm_sky',
     uniforms,

@@ -768,7 +768,7 @@ export function createPickupViewSystem() {
   }
   function gunFactory(ctx) {
     if (!gunMod) return null;
-    if (typeof gunMod.createWorldGunModel === 'function') return (id) => gunMod.createWorldGunModel(id, ctx.materials, THREE);
+    if (typeof gunMod.createWorldGunModel === 'function') return (id) => gunMod.createWorldGunModel(id, ctx.materials);
     if (typeof gunMod.createGunModel === 'function') return (id) => gunMod.createGunModel(id, ctx.materials, THREE);
     return () => null;
   }

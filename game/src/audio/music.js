@@ -46,7 +46,7 @@ export function createMusic(ac, out, getBuffer) {
   const padVoices = [0, 1, 2].map((i) => [-9, 8].map((det) => { const o = ac.createOscillator(); o.type = i === 0 ? 'triangle' : 'sawtooth'; o.frequency.value = mtof(PROGS.dark[0][i]); o.detune.value = det; o.connect(padF); o.start(); oscs.push(o); return o; }));
 
   let mood = 'none', intensity = 0, step = 0, nextTime = 0, chordIdx = -1, stinger = 0;
-  let duck = 1;
+  let duck = 1, lastCut = -1, lastDrone = -1;
 
   function targets() {
     const m = MOODS[mood] || MOODS.none;
@@ -134,11 +134,14 @@ export function createMusic(ac, out, getBuffer) {
       const tg = targets();
       for (const k of ['drone', 'pad', 'pulse', 'perc']) {
         const want = tg[k];
-        if (Math.abs(want - L[k].level) > 0.005) { L[k].level += (want - L[k].level) * 0.02; }
-        L[k].g.gain.setTargetAtTime(L[k].level * L[k].base * duck, now, 0.25);
+        if (Math.abs(want - L[k].level) > 0.002) L[k].level += (want - L[k].level) * 0.02;
+        else L[k].level = want;
+        const g = L[k].level * L[k].base * duck;
+        if (Math.abs(g - (L[k].set ?? -1)) > 0.0005) { L[k].g.gain.setTargetAtTime(g, now, 0.25); L[k].set = g; }
       }
-      tone.frequency.setTargetAtTime(tg.cutoff, now, 0.8);
-      droneF.frequency.setTargetAtTime(200 + intensity * 260, now, 1.5);
+      if (Math.abs(tg.cutoff - lastCut) > 10) { tone.frequency.setTargetAtTime(tg.cutoff, now, 0.8); lastCut = tg.cutoff; }
+      const df = 200 + intensity * 260;
+      if (Math.abs(df - lastDrone) > 4) { droneF.frequency.setTargetAtTime(df, now, 1.5); lastDrone = df; }
       const stepDur = 60 / tg.bpm / 4;
       if (nextTime < now - 0.25 || nextTime > now + 2) nextTime = now + 0.05;
       while (nextTime < now + 0.18) {
