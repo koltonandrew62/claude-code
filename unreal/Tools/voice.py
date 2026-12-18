@@ -7,8 +7,11 @@ Engines:
               Speaks English and Mandarin. Lines in Korean or Russian are skipped (kept from ElevenLabs).
   elevenlabs  Uses the environment's ElevenLabs key (added by the proxy). Only voices lines with no WAV yet.
 
+Each line is rendered raw, then mastered by master.py (room acoustics, delivery EQ, radio, level):
+  raw Kokoro renders:      unreal/Tools/.cache/raw/<line_id>.wav   (not in git; re-rendered on demand, free)
+  raw ElevenLabs renders:  unreal/Story/voice_raw/<line_id>.*     (in git; they cost credits)
 Writes, per line:  unreal/Content/Audio/VO/<scene>/<line_id>.wav  (44.1 kHz mono 16-bit, Unreal-ready)
-                   unreal/Content/Audio/VO/manifest.json  (which engine and voice made each line)
+                   unreal/Content/Audio/VO/manifest.json  (engine, voice, render and master version per line)
 Per script:        unreal/Content/Data/DT_Subtitles_<script>.csv  (Name,Scene,Speaker,SpeakerName,Text,Audio,Duration)
                    unreal/Content/Data/DT_DialogueAudio_<script>.csv  (rows for FBMDialogueAudioRow)
 Per scene:         unreal/Story/voice_preview/<scene>.mp3  (all lines back to back, for listening)
@@ -17,16 +20,20 @@ Script line format: [id, speaker, spoken, fx?, subtitle?]; fx is '', 'radio', 'c
 Voices per speaker are in unreal/Story/script/cast.json ('voices' for ElevenLabs, 'kokoro' for Kokoro).
 Needs ffmpeg; Kokoro also needs:  pip install kokoro-onnx soundfile
 
-Usage:  python3 unreal/Tools/voice.py [--engine kokoro|elevenlabs] unreal/Story/script/opening.json [...]
+Usage:  python3 unreal/Tools/voice.py [--engine kokoro|elevenlabs] [--remaster] [script.json ...]
+        (no scripts = all of opening, act1, act2, act3; --remaster re-runs mastering from the raw renders)
 """
-import argparse, csv, hashlib, json, os, re, subprocess, sys, tempfile
+import argparse, csv, hashlib, json, os, re, shutil, subprocess, sys, tempfile
+
+import master as M
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VO_ROOT = os.path.join(ROOT, 'Content', 'Audio', 'VO')
 MANIFEST = os.path.join(VO_ROOT, 'manifest.json')
-RADIO = 'highpass=f=320,lowpass=f=3300,acompressor=threshold=0.1:ratio=4,volume=1.5'
-CHILD = 'asetrate=44100*1.22,aresample=44100,atempo=0.82'
-FX = {'radio': RADIO, 'child': CHILD, 'child_radio': CHILD + ',' + RADIO}
+RAW_KOKORO = os.path.join(ROOT, 'Tools', '.cache', 'raw')
+RAW_ELEVEN = os.path.join(ROOT, 'Story', 'voice_raw')
+RENDER_VERSION = 2          # bump to re-render every Kokoro line
+DELIVERY_SPEED = {'shout': 1.08, 'quiet': 0.92, 'normal': 1.0}
 KOREAN_OR_RUSSIAN = re.compile('[\u0400-\u04ff\uac00-\ud7af\u1100-\u11ff]')
 CJK = re.compile('[\u4e00-\u9fff]')
 
@@ -108,11 +115,13 @@ def load(script_path):
     return data
 
 
-def voice_script(script_path, engine, manifest):
+def voice_script(script_path, engine, manifest, remaster=False):
     data = load(script_path)
     name = os.path.splitext(os.path.basename(script_path))[0]
     rows, tmp, stopped = [], tempfile.mkdtemp(), None
     os.makedirs(os.path.join(ROOT, 'Story', 'voice_preview'), exist_ok=True)
+    os.makedirs(RAW_KOKORO, exist_ok=True)
+    os.makedirs(RAW_ELEVEN, exist_ok=True)
     for scene in data['scenes']:
         vo_dir = os.path.join(VO_ROOT, scene['id'])
         os.makedirs(vo_dir, exist_ok=True)
@@ -123,30 +132,48 @@ def voice_script(script_path, engine, manifest):
             subtitle = line[4] if len(line) > 4 else text
             wav = os.path.join(vo_dir, lid + '.wav')
             digest = hashlib.sha1(f'{text}|{fx}'.encode()).hexdigest()[:12]
+            kind = M.delivery(lid, scene['id'], text)
+            entry = manifest.get(lid, {})
+            raw = os.path.join(ROOT, entry['raw']) if entry.get('raw') else None
+            rendered = False
             if engine == 'kokoro':
                 k = data['kokoro'].get(speaker)
                 todo = (k is not None and not KOREAN_OR_RUSSIAN.search(text) and
-                        (manifest.get(lid, {}).get('engine') != 'kokoro' or
-                         manifest[lid].get('text') != digest or manifest[lid].get('voice') != k['voice']))
+                        (entry.get('engine') != 'kokoro' or entry.get('text') != digest or
+                         entry.get('voice') != k['voice'] or entry.get('rv') != RENDER_VERSION or
+                         not (raw and os.path.exists(raw))))
             else:
                 todo = not os.path.exists(wav) and not stopped
             if todo:
-                print(f'{lid}  {speaker}: {text[:60]}')
-                raw = os.path.join(tmp, lid + ('.mp3' if engine == 'elevenlabs' else '.wav'))
+                print(f'{lid}  {speaker} [{kind}]: {text[:60]}')
                 try:
                     if engine == 'kokoro':
+                        raw = os.path.join(RAW_KOKORO, lid + '.wav')
                         lang = 'cmn' if CJK.search(text) else k.get('lang', 'en-us')
-                        kokoro(k['voice'], text, raw, lang, k.get('speed', 1.0))
-                        manifest[lid] = {'engine': 'kokoro', 'voice': k['voice'], 'text': digest}
+                        kokoro(k['voice'], text, raw, lang, k.get('speed', 1.0) * DELIVERY_SPEED[kind])
+                        entry = {'engine': 'kokoro', 'voice': k['voice'], 'text': digest, 'rv': RENDER_VERSION}
                     else:
+                        raw = os.path.join(RAW_ELEVEN, lid + '.mp3')
                         elevenlabs(data['voices'][speaker], text, raw)
-                        manifest[lid] = {'engine': 'elevenlabs', 'voice': data['voices'][speaker], 'text': digest}
+                        entry = {'engine': 'elevenlabs', 'voice': data['voices'][speaker], 'text': digest}
+                    entry['raw'] = os.path.relpath(raw, ROOT)
+                    manifest[lid] = entry
+                    rendered = True
                 except QuotaError as e:
                     stopped = str(e)[:200]
                     print('STOPPED, out of ElevenLabs credits:', stopped)
                     continue
-                af = ['-af', FX[fx]] if fx else []
-                ffmpeg('-i', raw, *af, '-ar', '44100', '-ac', '1', '-c:a', 'pcm_s16le', wav)
+            elif os.path.exists(wav) and not (raw and os.path.exists(raw)) and entry.get('mv') != M.MASTER_VERSION:
+                # a take from before raw renders were kept (the early ElevenLabs lines): keep it as its own raw
+                raw = os.path.join(RAW_ELEVEN, lid + '.wav')
+                shutil.copyfile(wav, raw)
+                entry = {**entry, 'engine': entry.get('engine', 'elevenlabs'), 'text': digest,
+                         'raw': os.path.relpath(raw, ROOT)}
+                manifest[lid] = entry
+            if raw and os.path.exists(raw) and (rendered or remaster or entry.get('mv') != M.MASTER_VERSION
+                                                or not os.path.exists(wav)):
+                M.master(raw, wav, lid, scene['id'], text, fx)
+                manifest[lid]['mv'] = M.MASTER_VERSION
             if not os.path.exists(wav):
                 continue
             wavs.append(wav)
@@ -185,13 +212,14 @@ def voice_script(script_path, engine, manifest):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--engine', choices=['kokoro', 'elevenlabs'], default='kokoro')
+    ap.add_argument('--remaster', action='store_true', help='re-run mastering for every line from its raw render')
     ap.add_argument('scripts', nargs='*')
     a = ap.parse_args()
     scripts = a.scripts or [os.path.join(ROOT, 'Story', 'script', f + '.json') for f in ('opening', 'act1', 'act2', 'act3')]
     manifest = json.load(open(MANIFEST)) if os.path.exists(MANIFEST) else {}
     try:
         for s in scripts:
-            voice_script(s, a.engine, manifest)
+            voice_script(s, a.engine, manifest, a.remaster)
     finally:
         os.makedirs(VO_ROOT, exist_ok=True)
         with open(MANIFEST, 'w') as f:
