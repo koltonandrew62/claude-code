@@ -327,7 +327,7 @@ export function createCameraFxSystem() {
         live.quaternion.setFromEuler(euler.set(p.pitch || 0, p.yaw || 0, 0, 'YXZ'));
         live.fov = Number(settings().fov) || 70;
       }
-      if (director.frame(dt, cam, clamp(Number(frameDt) || 0, 0, 1))) return;
+      if (director.frame(clamp(Number(frameDt) || 0, 0, 0.25), cam, clamp(Number(frameDt) || 0, 0, 1))) return;
       cam.position.copy(live.position);
       cam.quaternion.copy(live.quaternion);
       director.setFov(cam, live.fov);

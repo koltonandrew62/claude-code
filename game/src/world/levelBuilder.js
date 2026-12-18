@@ -524,29 +524,60 @@ function radialTexture(THREE, size = 64) {
 }
 
 // ---------------------------------------------------------------------------------------
+/**
+ * Lit-window glass: per-room brightness, colour temperature (tungsten vs fluorescent/TV),
+ * dark rooms, half-drawn blinds and a ceiling-light gradient from a world-space cell hash,
+ * so merged window strips stop reading as flat orange rectangles. No extra draw calls.
+ */
+function litWindow(THREE, color, emissive, intensity, darkShare) {
+  const m = new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: intensity, roughness: 0.12, metalness: 0.1 });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBmWin;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n\tvBmWin = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz + cameraPosition;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBmWin;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        vec3 bmCell = floor( vBmWin * vec3( 0.42, 0.31, 0.42 ) + 0.5 );
+        float bmR = fract( sin( dot( bmCell, vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 );
+        float bmR2 = fract( bmR * 17.31 + 0.13 );
+        float bmOn = bmR < ${darkShare.toFixed(3)} ? 0.05 : ( 0.3 + 0.9 * bmR2 * bmR2 );
+        vec3 bmTint = mix( vec3( 1.0, 0.86, 0.68 ), vec3( 0.72, 0.88, 1.12 ), step( 0.8, bmR2 ) );
+        float bmBlind = mix( 1.0, 0.55 + 0.45 * step( 0.45, fract( vBmWin.y * 7.0 ) ), step( 0.6, fract( bmR * 7.7 ) ) );
+        float bmGrad = 0.7 + 0.45 * fract( vBmWin.y * 0.31 + 0.5 );
+        totalEmissiveRadiance *= bmTint * ( bmOn * bmBlind * bmGrad );`);
+  };
+  m.customProgramCacheKey = () => `bm-window-v1-${darkShare}`;
+  return m;
+}
+
 // Materials: library materials + a few builder-owned ones (prefixed '_').
 const LOCAL_UV = { _road: 4, _paint: 2, _mesh_fence: 0.6, _grime: 1 };
 function makeMaterialResolver(THREE, lib, owned) {
   const cache = new Map();
   const libGet = (name) => { try { return lib?.get?.(name) || null; } catch { return null; } };
+  // tinted library materials keep the full PBR set (ORM metal/rough/AO, wetness, world-space
+  // variation) and follow the library's async full-resolution texture swaps
   const tinted = (base, color, extra = {}) => {
+    if (lib?.variant) { try { return lib.variant(base, color, { metalness: 1, ...extra }); } catch (err) { console.warn('[levelView] variant', base, err); } }
     const b = libGet(base);
-    const m = new THREE.MeshStandardMaterial({ color, roughness: b?.roughness ?? 0.8, metalness: b?.metalness ?? 0.2, map: b?.map || null, normalMap: b?.normalMap || null, roughnessMap: b?.roughnessMap || null, ...extra });
+    const m = new THREE.MeshStandardMaterial({ color, roughness: b?.roughness ?? 0.8, metalness: b?.metalnessMap ? 1 : 0.05, metalnessMap: b?.metalnessMap || null, map: b?.map || null, normalMap: b?.normalMap || null, roughnessMap: b?.roughnessMap || null, ...extra });
     if (b?.normalScale) m.normalScale.copy(b.normalScale);
     return m;
   };
   const make = (name) => {
     switch (name) {
-      case '_glow_window': return new THREE.MeshStandardMaterial({ color: 0x1a120a, emissive: 0xffa04a, emissiveIntensity: 1.1, roughness: 0.4 });
-      case '_glow_window_cool': return new THREE.MeshStandardMaterial({ color: 0x0b1216, emissive: 0x9fc4d8, emissiveIntensity: 0.9, roughness: 0.3 });
+      case '_glow_window': return litWindow(THREE, 0x1a120a, 0xffa868, 1.25, 0.18);
+      case '_glow_window_cool': return litWindow(THREE, 0x0b1216, 0xa8c8dc, 1.0, 0.1);
       case '_glow_sodium': return new THREE.MeshStandardMaterial({ color: 0x221408, emissive: 0xff9a3a, emissiveIntensity: 3, roughness: 0.4 });
       case '_glow_red': return new THREE.MeshStandardMaterial({ color: 0x200505, emissive: 0xff2a1a, emissiveIntensity: 2.5 });
       case '_glow_sign': return new THREE.MeshStandardMaterial({ color: 0x100806, emissive: 0xffc77a, emissiveIntensity: 1.8 });
       case '_glow_screen': return new THREE.MeshStandardMaterial({ color: 0x050a0c, emissive: 0x6fd0c8, emissiveIntensity: 1.6 });
       case '_dark': return new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 1 });
       case '_road': { const m = tinted('asphalt', 0x9a9a9a, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); return m; }
-      case '_paint': return new THREE.MeshStandardMaterial({ color: 0xcfc8b0, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-      case '_paint_yellow': return new THREE.MeshStandardMaterial({ color: 0xc89a2a, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      // road paint: worn, textured and wetted like the surface it sits on
+      case '_paint': return lib?.variant ? tinted('concrete', 0xc9c3b0, { roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : new THREE.MeshStandardMaterial({ color: 0xcfc8b0, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      case '_paint_yellow': return lib?.variant ? tinted('concrete', 0xc9952a, { roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : new THREE.MeshStandardMaterial({ color: 0xc89a2a, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       case '_oil': return new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
       case '_crane': return tinted('metal_painted', 0xc0902e, { roughness: 0.65, metalness: 0.35 });
       case '_crane_red': return tinted('metal_painted', 0x9a2f22, { roughness: 0.65, metalness: 0.35 });

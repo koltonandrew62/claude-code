@@ -1424,7 +1424,8 @@ export function createCinematicDirector(ctx, hooks = {}) {
       if (!cur) return false;
       const entry = cur;
       const live = hooks.firstPerson();
-      const step = mode() === 'paused' ? 0 : Math.min(dt, 0.1);
+      // scenes are timed in real seconds (up to 1/4 s per frame) so slow machines don't stretch them
+      const step = mode() === 'paused' ? 0 : Math.min(dt, 0.25);
       entry.t += step;
       entry.age = (entry.age || 0) + (mode() === 'paused' ? 0 : Math.max(step, real));
       try {

@@ -7,7 +7,7 @@
 // direction (MISSION_LOOKS). Everything built here is disposed on mission change.
 // View-only: never imported by sim code, no DOM at module top level.
 import * as THREE from 'three';
-import { BM_NOISE_GLSL, BM_SKY_GLSL, createSkyUniforms, createSkyDome, applyLookToSky, buildEnvironmentMap, dirFromAngles } from './sky.js';
+import { BM_NOISE_GLSL, BM_SKY_GLSL, createSkyUniforms, createSkyDome, applyLookToSky, buildEnvironmentMap, dirFromAngles, installAtmosphereChunks, setAtmosphere, ATMOS } from './sky.js';
 import { createWeather } from './weather.js';
 
 // =====================================================================================
@@ -101,9 +101,10 @@ export const MISSION_LOOKS = {
     grade: { exposure: 1.2, contrast: 1.12, saturation: 0.92, lift: [0.0, 0.012, 0.018], gamma: [1.0, 0.99, 0.97], gain: [1.05, 0.99, 0.92], shadowTint: [0.12, 0.36, 0.42], highlightTint: [1.0, 0.64, 0.3], vignette: 0.34 },
   },
   m02_ash_market: {
-    fogColor: '#a77b5b', fogDensity: 0.0062, horizon: '#e39463', zenith: '#2a3558', sunColor: '#ff8f4e', cloudCover: 0.22,
+    fogColor: '#957a69', fogDensity: 0.0062, horizon: '#d98d62', zenith: '#1c2948', sunColor: '#ff9a5c', cloudCover: 0.22,
+    hemiSky: '#6c7ca4', hemiGround: '#4e3a2e', haze: 0.6,
     smoke: 3, glowColor: '#ff7a3a', glowAmount: 0.04, glowSpread: 0.9,
-    grade: { exposure: 1.05, contrast: 1.1, saturation: 0.95, lift: [0.01, 0.005, 0.0], gamma: [0.98, 1.0, 1.03], gain: [1.06, 0.98, 0.88], shadowTint: [0.28, 0.24, 0.36], highlightTint: [1.0, 0.7, 0.4], vignette: 0.3 },
+    grade: { exposure: 1.05, contrast: 1.1, saturation: 0.9, lift: [0.004, 0.004, 0.008], gamma: [0.99, 1.0, 1.02], gain: [1.04, 0.99, 0.93], shadowTint: [0.22, 0.26, 0.4], highlightTint: [1.0, 0.76, 0.5], vignette: 0.3 },
   },
   m03_glass_desert: {
     sunEl: 48, precipColor: '#c99c64', sheetColor: '#c9a06c', sheetShade: '#7c5a38',
@@ -117,7 +118,7 @@ export const MISSION_LOOKS = {
   m05_white_static: {
     zenith: '#6f7f92', horizon: '#b9c4cf', fogColor: '#aab6c2', sunColor: '#e6eefa', cloudLit: '#d9e0e8', cloudDark: '#7d8896',
     hemiSky: '#c4d2e2', hemiGround: '#8a96a4', precipColor: '#e8eef5',
-    grade: { exposure: 1.0, contrast: 1.04, saturation: 0.72, lift: [0.0, 0.008, 0.02], gamma: [1.01, 1.0, 0.98], gain: [0.97, 1.0, 1.05], shadowTint: [0.3, 0.38, 0.5], highlightTint: [0.92, 0.96, 1.0], vignette: 0.28 },
+    grade: { exposure: 0.8, contrast: 1.08, saturation: 0.74, lift: [0.0, 0.008, 0.02], gamma: [1.01, 1.0, 0.98], gain: [0.97, 1.0, 1.05], shadowTint: [0.3, 0.38, 0.5], highlightTint: [0.92, 0.96, 1.0], vignette: 0.28 },
   },
   m06_iron_ladder: {
     fogDensity: 0.008, zenith: '#03070e', horizon: '#18222e', fogColor: '#18222e', hemiSky: '#3a4f6a', hemiGround: '#2a3340', hemiI: 2.0, sunI: 0.9,
@@ -597,8 +598,16 @@ const UP = new THREE.Vector3(0, 1, 0);
 // System
 // =====================================================================================
 
+// Height-fog falloff (per metre) and forward in-scatter strength per weather / time of day.
+// Missions can override with look.fogFalloff / look.scatter.
+const FOG_FALLOFF = { clear: 0.016, rain: 0.02, storm: 0.018, snow: 0.02, sandstorm: 0.011, fog: 0.05 };
+const SCATTER = { clear: 0.55, rain: 0.22, storm: 0.15, snow: 0.35, sandstorm: 1.15, fog: 0.6 };
+const SCATTER_TOD = { dawn: 1.7, dusk: 1.7, day: 1, night: 0.6 };
+
 export function createEnvironmentSystem() {
+  installAtmosphereChunks();
   let ctxRef = null;
+  let fogBase = null;
   let root = null;               // everything owned per mission
   let built = false;
   let look = null;
@@ -706,6 +715,7 @@ export function createEnvironmentSystem() {
     for (const t of trash) t.dispose?.();
     trash = [];
     billboards.length = 0; bobbers.length = 0;
+    fogBase = null;
     if (envRT) { if (ctx?.scene?.environment === envRT.texture) ctx.scene.environment = null; envRT.dispose(); envRT = null; }
     built = false;
   }
@@ -760,6 +770,15 @@ export function createEnvironmentSystem() {
     shared.uFogDensity.value = L.fogDensity;
     shared.uFogFar.value = L.fogDensity * (L.farHazeScale ?? 0.3);
     shared.uMaxHaze.value = L.maxHaze ?? 0.94;
+
+    // atmosphere for scene materials: height falloff + sun/moon in-scatter in the fog colour
+    const w = L.weather || 'clear';
+    const falloff = L.fogFalloff ?? (FOG_FALLOFF[w] ?? 0.016) * (L.isNight && w === 'clear' ? 1.6 : 1);
+    const scatter = L.scatter ?? (SCATTER[w] ?? 0.5) * (SCATTER_TOD[L.timeOfDay] ?? 1);
+    const sc = new THREE.Color(L.sunColor);
+    const lum = (c) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
+    sc.multiplyScalar((lum(fogCol) + 0.004) * 1.5 / Math.max(1e-3, lum(sc)));
+    setAtmosphere({ falloff, base: fogBase ?? 0, minTerm: w === 'fog' || w === 'sandstorm' ? 0.4 : 0.22, sunDir, scatter: L.sunEl < -2 ? 0 : scatter, sunColor: sc });
 
     // backdrop lighting (mirrors three's Lambert scale so far geometry sits with near)
     shared.uLightDir.value.copy(sunDir);
@@ -1541,6 +1560,12 @@ export function createEnvironmentSystem() {
       // pixel scale for point lights
       const h = ctx.gfx?.renderer?.domElement?.height || ctx.canvas?.height || 720;
       shared.uPxScale.value = h / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov || 70) / 2));
+
+      // height-fog reference follows the player's footing (slowly), so eye-level density
+      // matches the tuned fog anywhere while roofs/masts thin out and drops thicken
+      const footY = (ctx.state?.player?.pos?.y ?? cam.position.y - 1.6);
+      fogBase = fogBase == null ? footY : fogBase + (footY - fogBase) * Math.min(1, d * 0.6);
+      ATMOS.height.y = fogBase;
 
       // shadows follow the view, pushed forward so the map covers what the player sees
       if (sun.castShadow) {

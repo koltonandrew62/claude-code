@@ -27,6 +27,7 @@ import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { CinematicPass, ViewmodelPass, SceneRenderPass, DofPass, hideNonOccluders } from './postfx.js';
 import { defaultGrade, normalizeGrade, lookForTimeOfDay } from './postfxGrades.js';
 import { resolveRenderConfig, colorblindMatrix, QUALITY_LEVELS } from './quality.js';
+import { installAtmosphereChunks } from './sky.js';
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const approach = (v, target, rate, dt) => (v < target ? Math.min(target, v + rate * dt) : Math.max(target, v - rate * dt));
@@ -46,6 +47,7 @@ const num = (v, lo, hi, d) => { const n = Number(v); return v !== null && v !== 
 export function createRenderer(canvas, settings, ctx) {
   const liveSettings = () => ctx?.state?.settings || settings || {};
   const dpr = () => (typeof globalThis.devicePixelRatio === 'number' ? globalThis.devicePixelRatio : 1);
+  installAtmosphereChunks();   // height fog + in-scatter chunks must be in place before any program compiles
 
   const renderer = new THREE.WebGLRenderer({
     canvas,

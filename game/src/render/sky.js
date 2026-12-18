@@ -294,3 +294,85 @@ export function dirFromAngles(azDeg, elDeg, out = new THREE.Vector3()) {
   const az = THREE.MathUtils.degToRad(azDeg), el = THREE.MathUtils.degToRad(elDeg);
   return out.set(-Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
 }
+
+// =====================================================================================
+// Atmosphere: height fog + sun/moon in-scatter for every built-in material
+// =====================================================================================
+// three's FogExp2 is a flat, depth-based fog in one colour. installAtmosphereChunks()
+// swaps the fog chunks so built-in materials get (a) radial distance instead of view
+// depth (no fog shift when turning), (b) exponential height falloff (valleys and
+// streets hold the haze, roofs and masts cut through it: aerial perspective) and
+// (c) forward in-scatter that warms the fog toward the sun. Density at eye height is
+// unchanged, so existing per-mission fog tuning still holds. The extra uniforms are
+// plain {x,y,z,w} objects shared by reference (UniformsUtils.clone only deep-copies
+// three's math types), so one update reaches every material without per-material work.
+// Custom ShaderMaterials that include the fog chunks without these uniforms read zeros,
+// which falls back exactly to the classic fog.
+export const ATMOS = {
+  height: { x: 0, y: 0, z: 0.25, w: 1.6 },  // falloff per metre, base height, min/max height term
+  sun: { x: 0, y: 1, z: 0, w: 0 },          // direction toward sun/moon, in-scatter strength
+  sunCol: { x: 0, y: 0, z: 0 },             // in-scatter colour (linear)
+};
+
+let atmosInstalled = false;
+export function installAtmosphereChunks() {
+  if (atmosInstalled) return;
+  atmosInstalled = true;
+  const C = THREE.ShaderChunk;
+  C.fog_pars_vertex = '#ifdef USE_FOG\n\tvarying float vFogDepth;\n\tvarying vec3 vBmFogRel;\n#endif';
+  C.fog_vertex = '#ifdef USE_FOG\n\tvFogDepth = - mvPosition.z;\n\tvBmFogRel = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz;\n#endif';
+  C.fog_pars_fragment = /* glsl */ `#ifdef USE_FOG
+	uniform vec3 fogColor;
+	varying float vFogDepth;
+	varying vec3 vBmFogRel;
+	uniform vec4 bmFogH;
+	uniform vec4 bmFogSun;
+	uniform vec3 bmFogSunCol;
+	#ifdef FOG_EXP2
+		uniform float fogDensity;
+	#else
+		uniform float fogNear;
+		uniform float fogFar;
+	#endif
+#endif`;
+  C.fog_fragment = /* glsl */ `#ifdef USE_FOG
+	float bmFogDist = length( vBmFogRel );
+	if ( bmFogDist < 1e-4 ) bmFogDist = vFogDepth;
+	#ifdef FOG_EXP2
+		float bmFogHt = 1.0;
+		if ( bmFogH.x > 0.0 ) {
+			float bmFk = bmFogH.x * vBmFogRel.y;
+			float bmFavg = abs( bmFk ) > 1e-3 ? ( 1.0 - exp( - bmFk ) ) / bmFk : 1.0 - 0.5 * bmFk;
+			bmFogHt = clamp( exp( - bmFogH.x * max( cameraPosition.y - bmFogH.y, 0.0 ) ) * bmFavg, bmFogH.z, bmFogH.w );
+		}
+		float fogFactor = 1.0 - exp( - fogDensity * fogDensity * bmFogDist * bmFogDist * bmFogHt );
+	#else
+		float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
+	#endif
+	vec3 bmFogCol = fogColor;
+	if ( bmFogSun.w > 0.0 ) {
+		float bmMu = max( dot( vBmFogRel / max( bmFogDist, 1e-3 ), bmFogSun.xyz ), 0.0 );
+		bmFogCol += bmFogSunCol * ( bmFogSun.w * ( 0.65 * bmMu * bmMu * bmMu * bmMu + 0.35 * pow( bmMu, 24.0 ) ) );
+	}
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, bmFogCol, fogFactor );
+#endif`;
+  const add = (u) => {
+    if (!u || !('fogColor' in u)) return;
+    u.bmFogH = { value: ATMOS.height };
+    u.bmFogSun = { value: ATMOS.sun };
+    u.bmFogSunCol = { value: ATMOS.sunCol };
+  };
+  add(THREE.UniformsLib.fog);
+  for (const k of Object.keys(THREE.ShaderLib)) add(THREE.ShaderLib[k]?.uniforms);
+}
+
+/**
+ * Updates the shared atmosphere uniforms from a resolved look.
+ * falloff: fog density halves every ln(2)/falloff metres above `base`.
+ */
+export function setAtmosphere({ falloff = 0, base = 0, minTerm = 0.25, sunDir = null, scatter = 0, sunColor = null } = {}) {
+  ATMOS.height.x = falloff; ATMOS.height.y = base; ATMOS.height.z = minTerm; ATMOS.height.w = 1.6;
+  if (sunDir) { ATMOS.sun.x = sunDir.x; ATMOS.sun.y = sunDir.y; ATMOS.sun.z = sunDir.z; }
+  ATMOS.sun.w = scatter;
+  if (sunColor) { ATMOS.sunCol.x = sunColor.r; ATMOS.sunCol.y = sunColor.g; ATMOS.sunCol.z = sunColor.b; }
+}
