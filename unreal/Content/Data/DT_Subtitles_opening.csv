@@ -1,99 +1,99 @@
 Name,Scene,Speaker,SpeakerName,Text,Audio,Duration
-c00_010,c00_flash,ski,Ski,"Cal? Cal, you there?",/Game/Audio/VO/c00_flash/c00_010.c00_010,1.39
-c00_020,c00_flash,ski,Ski,I can't... I can't see right. Everything's purple.,/Game/Audio/VO/c00_flash/c00_020.c00_020,3.48
-c00_030,c00_flash,ski,Ski,Cal... I think I looked at it.,/Game/Audio/VO/c00_flash/c00_030.c00_030,1.58
-c00_040,c00_flash,cal,Cal,Ski. Stay on the net. I'm coming. I'm coming.,/Game/Audio/VO/c00_flash/c00_040.c00_040,4.64
-m01_010,m01_tomorrow_island,ray,Ray,Ice is good out to the ridge. Past that it's young ice. Grey. See it? Grey means it's thinking about it.,/Game/Audio/VO/m01_tomorrow_island/m01_010.m01_010,6.59
-m01_020,m01_tomorrow_island,pops,Pops,"You heard the man. Grey ice, we go around.",/Game/Audio/VO/m01_tomorrow_island/m01_020.m01_020,3.25
-m01_030,m01_tomorrow_island,ski,Ski,What's white ice mean?,/Game/Audio/VO/m01_tomorrow_island/m01_030.m01_030,1.49
-m01_040,m01_tomorrow_island,ray,Ray,White means maybe.,/Game/Audio/VO/m01_tomorrow_island/m01_040.m01_040,1.3
-m01_050,m01_tomorrow_island,delgado,Delgado,Love that. Love maybe.,/Game/Audio/VO/m01_tomorrow_island/m01_050.m01_050,1.53
-m01_060,m01_tomorrow_island,pops,Pops,"Big Diomede, two-seven-zero. Four klicks. That's Russia. And over there it's already tomorrow.",/Game/Audio/VO/m01_tomorrow_island/m01_060.m01_060,7.66
-m01_070,m01_tomorrow_island,pops,Pops,"The line is right there. Halfway. You cross it, you're in tomorrow, and tomorrow doesn't want you.",/Game/Audio/VO/m01_tomorrow_island/m01_070.m01_070,7.2
-m01_080,m01_tomorrow_island,ski,Ski,"Sarge, if I walk over there and come back, do I get a day older?",/Game/Audio/VO/m01_tomorrow_island/m01_080.m01_080,3.34
-m01_090,m01_tomorrow_island,delgado,Delgado,"You'd get shot, Ski. You'd get a lot older.",/Game/Audio/VO/m01_tomorrow_island/m01_090.m01_090,2.32
-m01_100,m01_tomorrow_island,jay,Jay,Drone's up. Nothing on the ice but us and one seal who looks real disappointed in us.,/Game/Audio/VO/m01_tomorrow_island/m01_100.m01_100,4.74
-m01_110,m01_tomorrow_island,ski,Ski,Race you to the pressure ridge. Loser buys reindeer dogs.,/Game/Audio/VO/m01_tomorrow_island/m01_110.m01_110,3.76
-m01_120,m01_tomorrow_island,cal,Cal,You're on.,/Game/Audio/VO/m01_tomorrow_island/m01_120.m01_120,0.88
-m01_130,m01_tomorrow_island,deuce,Deuce,Somebody's gotta supervise. I'll supervise from the back. With my eyes closed.,/Game/Audio/VO/m01_tomorrow_island/m01_130.m01_130,4.37
-m01_140_lose,m01_tomorrow_island,ski,Ski,Ha! Reindeer dogs! Extra onions!,/Game/Audio/VO/m01_tomorrow_island/m01_140_lose.m01_140_lose,2.55
-m01_140_win,m01_tomorrow_island,ski,Ski,"That's cheating. I don't know how, but that's cheating.",/Game/Audio/VO/m01_tomorrow_island/m01_140_win.m01_140_win,3.07
-m01_150,m01_tomorrow_island,jay,Jay,Weather's coming in off the strait. Fast. I'm losing the picture.,/Game/Audio/VO/m01_tomorrow_island/m01_150.m01_150,3.62
-m01_160,m01_tomorrow_island,pops,Pops,Whiteout. Tighten up. Thermals on. Nobody wanders.,/Game/Audio/VO/m01_tomorrow_island/m01_160.m01_160,4.18
-m01_170,m01_tomorrow_island,jay,Jay,"Contact. Thermal. Four... five people on the ice, eight hundred meters. Our side of the line.",/Game/Audio/VO/m01_tomorrow_island/m01_170.m01_170,5.39
-m01_180,m01_tomorrow_island,delgado,Delgado,Fishermen?,/Game/Audio/VO/m01_tomorrow_island/m01_180.m01_180,0.88
-m01_190,m01_tomorrow_island,jay,Jay,Fishermen don't carry long guns.,/Game/Audio/VO/m01_tomorrow_island/m01_190.m01_190,1.72
-m01_200,m01_tomorrow_island,pops,Pops,Hold fire. Hold. Let's see what they're doing.,/Game/Audio/VO/m01_tomorrow_island/m01_200.m01_200,3.2
-m01_210,m01_tomorrow_island,jay,Jay,"They're cutting the ice. They've got a winch. Pops, the fiber line runs right under there.",/Game/Audio/VO/m01_tomorrow_island/m01_210.m01_210,4.32
-m01_220,m01_tomorrow_island,pops,Pops,They're tapping the cable.,/Game/Audio/VO/m01_tomorrow_island/m01_220.m01_220,1.63
-m01_230,m01_tomorrow_island,russian,Russian soldier,Тихо. Кто-то есть на льду.,/Game/Audio/VO/m01_tomorrow_island/m01_230.m01_230,1.95
-m01_240,m01_tomorrow_island,russian,Russian soldier,Американцы! Огонь!,/Game/Audio/VO/m01_tomorrow_island/m01_240.m01_240,1.9
-m01_250,m01_tomorrow_island,pops,Pops,Contact front! Return fire!,/Game/Audio/VO/m01_tomorrow_island/m01_250.m01_250,1.9
-m01_260,m01_tomorrow_island,delgado,Delgado,"Deuce, light 'em up!",/Game/Audio/VO/m01_tomorrow_island/m01_260.m01_260,1.3
-m01_270,m01_tomorrow_island,deuce,Deuce,Talking now!,/Game/Audio/VO/m01_tomorrow_island/m01_270.m01_270,1.11
-m01_280,m01_tomorrow_island,cal,Cal,Moving! Cover me!,/Game/Audio/VO/m01_tomorrow_island/m01_280.m01_280,1.25
-m01_290,m01_tomorrow_island,jay,Jay,Two moving left along the ridge!,/Game/Audio/VO/m01_tomorrow_island/m01_290.m01_290,1.63
-m01_300,m01_tomorrow_island,delgado,Delgado,"Cal, flank right! Use the ice blocks!",/Game/Audio/VO/m01_tomorrow_island/m01_300.m01_300,2.28
-m01_310,m01_tomorrow_island,ski,Ski,I can't see a thing! I'm shooting at snow!,/Game/Audio/VO/m01_tomorrow_island/m01_310.m01_310,2.55
-m01_320,m01_tomorrow_island,pops,Pops,Short bursts. Pick your targets.,/Game/Audio/VO/m01_tomorrow_island/m01_320.m01_320,2.23
-m01_330,m01_tomorrow_island,deuce,Deuce,Ice! The ice is going!,/Game/Audio/VO/m01_tomorrow_island/m01_330.m01_330,1.76
-m01_340,m01_tomorrow_island,deuce,Deuce,Cal! Grab it! Grab the sling!,/Game/Audio/VO/m01_tomorrow_island/m01_340.m01_340,2.0
-m01_350,m01_tomorrow_island,cal,Cal,"I got you. Kick! Kick, Deuce!",/Game/Audio/VO/m01_tomorrow_island/m01_350.m01_350,2.23
-m01_360,m01_tomorrow_island,deuce,Deuce,Cold... that's... that's real cold.,/Game/Audio/VO/m01_tomorrow_island/m01_360.m01_360,2.83
-m01_370,m01_tomorrow_island,pops,Pops,"Get him in a bag, now. Ski, stove. Go.",/Game/Audio/VO/m01_tomorrow_island/m01_370.m01_370,4.13
-m01_380,m01_tomorrow_island,delgado,Delgado,Last one's down. Ice is clear.,/Game/Audio/VO/m01_tomorrow_island/m01_380.m01_380,1.9
-m01_390,m01_tomorrow_island,pops,Pops,"Nobody fired first. You understand me? Nobody. That's what the report says, because that's what's true.",/Game/Audio/VO/m01_tomorrow_island/m01_390.m01_390,8.36
-m01_400,m01_tomorrow_island,jay,Jay,Pops. The officer had a tablet. There's a map on it.,/Game/Audio/VO/m01_tomorrow_island/m01_400.m01_400,3.16
-m01_410,m01_tomorrow_island,jay,Jay,It's the strait. Dashed line straight down the middle. It says... something meridian.,/Game/Audio/VO/m01_tomorrow_island/m01_410.m01_410,4.64
-m01_420,m01_tomorrow_island,ski,Ski,Black. It says black. I did Russian on Duolingo for three days.,/Game/Audio/VO/m01_tomorrow_island/m01_420.m01_420,4.32
-m01_430,m01_tomorrow_island,pops,Pops,"Bag it. All of it. Then we go home, and I write the shortest report of my life.",/Game/Audio/VO/m01_tomorrow_island/m01_430.m01_430,5.43
-b01_010,b01_seventy_two_hours,delgado,Delgado,"Seventy-two hours, people. No ice, no rifles, no Pops.",/Game/Audio/VO/b01_seventy_two_hours/b01_010.b01_010,3.48
-b01_020,b01_seventy_two_hours,pops,Pops,I'm right here.,/Game/Audio/VO/b01_seventy_two_hours/b01_020.b01_020,0.98
-b01_030,b01_seventy_two_hours,delgado,Delgado,No Pops in a supervisory capacity.,/Game/Audio/VO/b01_seventy_two_hours/b01_030.b01_030,2.28
-b01_040,b01_seventy_two_hours,ski,Ski,Okay. Okay okay okay. Jeweler's on the second floor. I made a map.,/Game/Audio/VO/b01_seventy_two_hours/b01_040.b01_040,3.81
-b01_050,b01_seventy_two_hours,deuce,Deuce,He made a map.,/Game/Audio/VO/b01_seventy_two_hours/b01_050.b01_050,1.07
-b01_060,b01_seventy_two_hours,ski,Ski,It's a big mall!,/Game/Audio/VO/b01_seventy_two_hours/b01_060.b01_060,1.3
-b01_100,b01_seventy_two_hours,hal,Jeweller,"Welcome in. Let me guess. Engagement ring, and you've been saving since basic.",/Game/Audio/VO/b01_seventy_two_hours/b01_100.b01_100,4.41
-b01_110,b01_seventy_two_hours,ski,Ski,How'd you know that?,/Game/Audio/VO/b01_seventy_two_hours/b01_110.b01_110,1.16
-b01_120,b01_seventy_two_hours,hal,Jeweller,"The haircut, son. And your hands are shaking.",/Game/Audio/VO/b01_seventy_two_hours/b01_120.b01_120,2.28
-b01_130,b01_seventy_two_hours,ski,Ski,Okay. This one says I love you. And this one says I love you and I have a credit score.,/Game/Audio/VO/b01_seventy_two_hours/b01_130.b01_130,6.36
-b01_140,b01_seventy_two_hours,hal,Jeweller,They both say she's a lucky girl.,/Game/Audio/VO/b01_seventy_two_hours/b01_140.b01_140,1.81
-b01_150_band,b01_seventy_two_hours,ski,Ski,"Simple. She's simple. I mean, she's not simple, she's... you know what I mean.",/Game/Audio/VO/b01_seventy_two_hours/b01_150_band.b01_150_band,5.9
-b01_150_stone,b01_seventy_two_hours,deuce,Deuce,Get the stone. I'll spot you the difference. Pay me back at the wedding. In cake.,/Game/Audio/VO/b01_seventy_two_hours/b01_150_stone.b01_150_stone,4.74
-b01_160_stone,b01_seventy_two_hours,ski,Ski,"Deuce, man, I can't let you...",/Game/Audio/VO/b01_seventy_two_hours/b01_160_stone.b01_160_stone,1.72
-b01_170_stone,b01_seventy_two_hours,deuce,Deuce,You're not letting me. I'm doing it. Shut up and buy the ring.,/Game/Audio/VO/b01_seventy_two_hours/b01_170_stone.b01_170_stone,3.25
-b01_200,b01_seventy_two_hours,delgado,Delgado,Photo booth! Everybody in. Nobody argues.,/Game/Audio/VO/b01_seventy_two_hours/b01_200.b01_200,2.65
-b01_210,b01_seventy_two_hours,pops,Pops,I am not getting in a photo booth.,/Game/Audio/VO/b01_seventy_two_hours/b01_210.b01_210,2.23
-b01_220,b01_seventy_two_hours,delgado,Delgado,"You're getting in the photo booth, Pops.",/Game/Audio/VO/b01_seventy_two_hours/b01_220.b01_220,1.9
-b01_230,b01_seventy_two_hours,jay,Jay,"Four pictures. One serious, three stupid. That's the rule.",/Game/Audio/VO/b01_seventy_two_hours/b01_230.b01_230,2.83
-b01_240_photobomb,b01_seventy_two_hours,pops,Pops,...Fine. One. I'm doing one.,/Game/Audio/VO/b01_seventy_two_hours/b01_240_photobomb.b01_240_photobomb,2.51
-b01_300,b01_seventy_two_hours,walt,Walt,Where are they sending you?,/Game/Audio/VO/b01_seventy_two_hours/b01_300.b01_300,1.63
-b01_310,b01_seventy_two_hours,cal,Cal,"Can't say, sir.",/Game/Audio/VO/b01_seventy_two_hours/b01_310.b01_310,1.16
-b01_320,b01_seventy_two_hours,walt,Walt,That means north. It's always north.,/Game/Audio/VO/b01_seventy_two_hours/b01_320.b01_320,2.79
-b01_330_coffee,b01_seventy_two_hours,cal,Cal,"Can I get you a refill, sir?",/Game/Audio/VO/b01_seventy_two_hours/b01_330_coffee.b01_330_coffee,1.67
-b01_340_coffee,b01_seventy_two_hours,walt,Walt,"Ha. Black. Thank you, son. Sit a minute. I was up at Wainwright in seventy-one. Cold then, too. Cold's the one thing they never fix.",/Game/Audio/VO/b01_seventy_two_hours/b01_340_coffee.b01_340_coffee,10.91
-b01_350_coffee,b01_seventy_two_hours,walt,Walt,Look after the young one with the ring. The young ones always think they're the lucky one.,/Game/Audio/VO/b01_seventy_two_hours/b01_350_coffee.b01_350_coffee,5.39
-b01_400,b01_seventy_two_hours,lupe,Lupe,Reindeer dog. What do you want on it?,/Game/Audio/VO/b01_seventy_two_hours/b01_400.b01_400,2.32
-b01_410,b01_seventy_two_hours,deuce,Deuce,Everything.,/Game/Audio/VO/b01_seventy_two_hours/b01_410.b01_410,0.93
-b01_420,b01_seventy_two_hours,lupe,Lupe,"Everything is a lot, mijo.",/Game/Audio/VO/b01_seventy_two_hours/b01_420.b01_420,1.49
-b01_430,b01_seventy_two_hours,deuce,Deuce,I'm a lot.,/Game/Audio/VO/b01_seventy_two_hours/b01_430.b01_430,0.88
-b01_440,b01_seventy_two_hours,lupe,Lupe,...Okay. Everything.,/Game/Audio/VO/b01_seventy_two_hours/b01_440.b01_440,1.67
-b01_500,b01_seventy_two_hours,jay,Jay,It's for my halmeoni. My grandma. She's always cold. She says LA is cold. It's seventy degrees.,/Game/Audio/VO/b01_seventy_two_hours/b01_500.b01_500,5.67
-b01_510,b01_seventy_two_hours,jay,Jay,She was born in Hamhung. In the North. Her brother stayed behind in nineteen fifty. She still sets a place for him at New Year's.,/Game/Audio/VO/b01_seventy_two_hours/b01_510.b01_510,6.59
-b01_520,b01_seventy_two_hours,jay,Jay,He'd be ninety-nine.,/Game/Audio/VO/b01_seventy_two_hours/b01_520.b01_520,1.25
-b01_600,b01_seventy_two_hours,ellen,Ellen Harker,"Dale, you look tired. You look old, honey.",/Game/Audio/VO/b01_seventy_two_hours/b01_600.b01_600,2.23
-b01_610,b01_seventy_two_hours,pops,Pops,Your mother says I look old.,/Game/Audio/VO/b01_seventy_two_hours/b01_610.b01_610,1.67
-b01_620,b01_seventy_two_hours,delgado,Delgado,"You are old, Pops.",/Game/Audio/VO/b01_seventy_two_hours/b01_620.b01_620,1.3
-b01_700,b01_seventy_two_hours,news,News anchor,Talks in Geneva collapsed this afternoon after the Russian and Chinese delegations walked out of the room.,/Game/Audio/VO/b01_seventy_two_hours/b01_700.b01_700,6.87
-b01_710,b01_seventy_two_hours,news,News anchor,"Beijing confirmed a third test of its orbital strike system, calling it, quote, purely defensive.",/Game/Audio/VO/b01_seventy_two_hours/b01_710.b01_710,6.92
-b01_720,b01_seventy_two_hours,news,News anchor,"In Pyongyang today, a military parade showed what analysts describe as an entirely new long-range missile.",/Game/Audio/VO/b01_seventy_two_hours/b01_720.b01_720,8.31
-b01_800,b01_seventy_two_hours,ski,Ski,You think I'm too young?,/Game/Audio/VO/b01_seventy_two_hours/b01_800.b01_800,1.3
-b01_810_yes,b01_seventy_two_hours,cal,Cal,"Honestly? Yeah. Yeah, I do.",/Game/Audio/VO/b01_seventy_two_hours/b01_810_yes.b01_810_yes,2.55
-b01_820_yes,b01_seventy_two_hours,ski,Ski,Yeah. She's gonna say yes anyway.,/Game/Audio/VO/b01_seventy_two_hours/b01_820_yes.b01_820_yes,2.18
-b01_810_no,b01_seventy_two_hours,cal,Cal,No. I think you know what you want. Most people never do.,/Game/Audio/VO/b01_seventy_two_hours/b01_810_no.b01_810_no,3.48
-b01_820_no,b01_seventy_two_hours,ski,Ski,Cal. That's the nicest thing you've ever said to me.,/Game/Audio/VO/b01_seventy_two_hours/b01_820_no.b01_820_no,3.16
-b01_900,b01_seventy_two_hours,news,News anchor,We're interrupting this... We have breaking news. A North Korean missile has overflown northern Japan. Officials say it came down roughly three hundred kilometers off Kodiak Island.,/Game/Audio/VO/b01_seventy_two_hours/b01_900.b01_900,13.28
-b01_910,b01_seventy_two_hours,pops,Pops,Alright. Fun's over. That's a recall.,/Game/Audio/VO/b01_seventy_two_hours/b01_910.b01_910,3.2
-b01_920,b01_seventy_two_hours,pops,Pops,Ski. Put that ring somewhere you won't lose it.,/Game/Audio/VO/b01_seventy_two_hours/b01_920.b01_920,3.25
-b01_930,b01_seventy_two_hours,ski,Ski,It's in my sock.,/Game/Audio/VO/b01_seventy_two_hours/b01_930.b01_930,1.35
-b01_940,b01_seventy_two_hours,pops,Pops,...Good man.,/Game/Audio/VO/b01_seventy_two_hours/b01_940.b01_940,1.07
+c00_010,c00_flash,ski,Ski,"Cal? Cal, you there?",/Game/Audio/VO/c00_flash/c00_010.c00_010,1.11
+c00_020,c00_flash,ski,Ski,I can't... I can't see right. Everything's purple.,/Game/Audio/VO/c00_flash/c00_020.c00_020,2.54
+c00_030,c00_flash,ski,Ski,Cal... I think I looked at it.,/Game/Audio/VO/c00_flash/c00_030.c00_030,1.47
+c00_040,c00_flash,cal,Cal,Ski. Stay on the net. I'm coming. I'm coming.,/Game/Audio/VO/c00_flash/c00_040.c00_040,3.03
+m01_010,m01_tomorrow_island,ray,Ray,Ice is good out to the ridge. Past that it's young ice. Grey. See it? Grey means it's thinking about it.,/Game/Audio/VO/m01_tomorrow_island/m01_010.m01_010,5.76
+m01_020,m01_tomorrow_island,pops,Pops,"You heard the man. Grey ice, we go around.",/Game/Audio/VO/m01_tomorrow_island/m01_020.m01_020,2.28
+m01_030,m01_tomorrow_island,ski,Ski,What's white ice mean?,/Game/Audio/VO/m01_tomorrow_island/m01_030.m01_030,1.19
+m01_040,m01_tomorrow_island,ray,Ray,White means maybe.,/Game/Audio/VO/m01_tomorrow_island/m01_040.m01_040,1.73
+m01_050,m01_tomorrow_island,delgado,Delgado,Love that. Love maybe.,/Game/Audio/VO/m01_tomorrow_island/m01_050.m01_050,1.6
+m01_060,m01_tomorrow_island,pops,Pops,"Big Diomede, two-seven-zero. Four klicks. That's Russia. And over there it's already tomorrow.",/Game/Audio/VO/m01_tomorrow_island/m01_060.m01_060,5.35
+m01_070,m01_tomorrow_island,pops,Pops,"The line is right there. Halfway. You cross it, you're in tomorrow, and tomorrow doesn't want you.",/Game/Audio/VO/m01_tomorrow_island/m01_070.m01_070,5.38
+m01_080,m01_tomorrow_island,ski,Ski,"Sarge, if I walk over there and come back, do I get a day older?",/Game/Audio/VO/m01_tomorrow_island/m01_080.m01_080,3.69
+m01_090,m01_tomorrow_island,delgado,Delgado,"You'd get shot, Ski. You'd get a lot older.",/Game/Audio/VO/m01_tomorrow_island/m01_090.m01_090,2.39
+m01_100,m01_tomorrow_island,jay,Jay,Drone's up. Nothing on the ice but us and one seal who looks real disappointed in us.,/Game/Audio/VO/m01_tomorrow_island/m01_100.m01_100,4.42
+m01_110,m01_tomorrow_island,ski,Ski,Race you to the pressure ridge. Loser buys reindeer dogs.,/Game/Audio/VO/m01_tomorrow_island/m01_110.m01_110,3.54
+m01_120,m01_tomorrow_island,cal,Cal,You're on.,/Game/Audio/VO/m01_tomorrow_island/m01_120.m01_120,0.94
+m01_130,m01_tomorrow_island,deuce,Deuce,Somebody's gotta supervise. I'll supervise from the back. With my eyes closed.,/Game/Audio/VO/m01_tomorrow_island/m01_130.m01_130,5.1
+m01_140_lose,m01_tomorrow_island,ski,Ski,Ha! Reindeer dogs! Extra onions!,/Game/Audio/VO/m01_tomorrow_island/m01_140_lose.m01_140_lose,2.01
+m01_140_win,m01_tomorrow_island,ski,Ski,"That's cheating. I don't know how, but that's cheating.",/Game/Audio/VO/m01_tomorrow_island/m01_140_win.m01_140_win,2.54
+m01_150,m01_tomorrow_island,jay,Jay,Weather's coming in off the strait. Fast. I'm losing the picture.,/Game/Audio/VO/m01_tomorrow_island/m01_150.m01_150,3.14
+m01_160,m01_tomorrow_island,pops,Pops,Whiteout. Tighten up. Thermals on. Nobody wanders.,/Game/Audio/VO/m01_tomorrow_island/m01_160.m01_160,3.05
+m01_170,m01_tomorrow_island,jay,Jay,"Contact. Thermal. Four... five people on the ice, eight hundred meters. Our side of the line.",/Game/Audio/VO/m01_tomorrow_island/m01_170.m01_170,4.65
+m01_180,m01_tomorrow_island,delgado,Delgado,Fishermen?,/Game/Audio/VO/m01_tomorrow_island/m01_180.m01_180,0.73
+m01_190,m01_tomorrow_island,jay,Jay,Fishermen don't carry long guns.,/Game/Audio/VO/m01_tomorrow_island/m01_190.m01_190,2.13
+m01_200,m01_tomorrow_island,pops,Pops,Hold fire. Hold. Let's see what they're doing.,/Game/Audio/VO/m01_tomorrow_island/m01_200.m01_200,2.18
+m01_210,m01_tomorrow_island,jay,Jay,"They're cutting the ice. They've got a winch. Pops, the fiber line runs right under there.",/Game/Audio/VO/m01_tomorrow_island/m01_210.m01_210,4.27
+m01_220,m01_tomorrow_island,pops,Pops,They're tapping the cable.,/Game/Audio/VO/m01_tomorrow_island/m01_220.m01_220,1.17
+m01_230,m01_tomorrow_island,russian,Russian soldier,Quiet. Someone is on the ice.,/Game/Audio/VO/m01_tomorrow_island/m01_230.m01_230,1.95
+m01_240,m01_tomorrow_island,russian,Russian soldier,Americans! Fire!,/Game/Audio/VO/m01_tomorrow_island/m01_240.m01_240,1.9
+m01_250,m01_tomorrow_island,pops,Pops,Contact front! Return fire!,/Game/Audio/VO/m01_tomorrow_island/m01_250.m01_250,1.69
+m01_260,m01_tomorrow_island,delgado,Delgado,"Deuce, light 'em up!",/Game/Audio/VO/m01_tomorrow_island/m01_260.m01_260,1.28
+m01_270,m01_tomorrow_island,deuce,Deuce,Talking now!,/Game/Audio/VO/m01_tomorrow_island/m01_270.m01_270,1.13
+m01_280,m01_tomorrow_island,cal,Cal,Moving! Cover me!,/Game/Audio/VO/m01_tomorrow_island/m01_280.m01_280,1.28
+m01_290,m01_tomorrow_island,jay,Jay,Two moving left along the ridge!,/Game/Audio/VO/m01_tomorrow_island/m01_290.m01_290,2.05
+m01_300,m01_tomorrow_island,delgado,Delgado,"Cal, flank right! Use the ice blocks!",/Game/Audio/VO/m01_tomorrow_island/m01_300.m01_300,2.39
+m01_310,m01_tomorrow_island,ski,Ski,I can't see a thing! I'm shooting at snow!,/Game/Audio/VO/m01_tomorrow_island/m01_310.m01_310,2.15
+m01_320,m01_tomorrow_island,pops,Pops,Short bursts. Pick your targets.,/Game/Audio/VO/m01_tomorrow_island/m01_320.m01_320,1.66
+m01_330,m01_tomorrow_island,deuce,Deuce,Ice! The ice is going!,/Game/Audio/VO/m01_tomorrow_island/m01_330.m01_330,2.13
+m01_340,m01_tomorrow_island,deuce,Deuce,Cal! Grab it! Grab the sling!,/Game/Audio/VO/m01_tomorrow_island/m01_340.m01_340,2.43
+m01_350,m01_tomorrow_island,cal,Cal,"I got you. Kick! Kick, Deuce!",/Game/Audio/VO/m01_tomorrow_island/m01_350.m01_350,1.98
+m01_360,m01_tomorrow_island,deuce,Deuce,Cold... that's... that's real cold.,/Game/Audio/VO/m01_tomorrow_island/m01_360.m01_360,2.65
+m01_370,m01_tomorrow_island,pops,Pops,"Get him in a bag, now. Ski, stove. Go.",/Game/Audio/VO/m01_tomorrow_island/m01_370.m01_370,2.24
+m01_380,m01_tomorrow_island,delgado,Delgado,Last one's down. Ice is clear.,/Game/Audio/VO/m01_tomorrow_island/m01_380.m01_380,2.11
+m01_390,m01_tomorrow_island,pops,Pops,"Nobody fired first. You understand me? Nobody. That's what the report says, because that's what's true.",/Game/Audio/VO/m01_tomorrow_island/m01_390.m01_390,5.87
+m01_400,m01_tomorrow_island,jay,Jay,Pops. The officer had a tablet. There's a map on it.,/Game/Audio/VO/m01_tomorrow_island/m01_400.m01_400,2.65
+m01_410,m01_tomorrow_island,jay,Jay,It's the strait. Dashed line straight down the middle. It says... something meridian.,/Game/Audio/VO/m01_tomorrow_island/m01_410.m01_410,3.75
+m01_420,m01_tomorrow_island,ski,Ski,Black. It says black. I did Russian on Duolingo for three days.,/Game/Audio/VO/m01_tomorrow_island/m01_420.m01_420,3.84
+m01_430,m01_tomorrow_island,pops,Pops,"Bag it. All of it. Then we go home, and I write the shortest report of my life.",/Game/Audio/VO/m01_tomorrow_island/m01_430.m01_430,4.67
+b01_010,b01_seventy_two_hours,delgado,Delgado,"Seventy-two hours, people. No ice, no rifles, no Pops.",/Game/Audio/VO/b01_seventy_two_hours/b01_010.b01_010,4.07
+b01_020,b01_seventy_two_hours,pops,Pops,I'm right here.,/Game/Audio/VO/b01_seventy_two_hours/b01_020.b01_020,0.87
+b01_030,b01_seventy_two_hours,delgado,Delgado,No Pops in a supervisory capacity.,/Game/Audio/VO/b01_seventy_two_hours/b01_030.b01_030,2.11
+b01_040,b01_seventy_two_hours,ski,Ski,Okay. Okay okay okay. Jeweler's on the second floor. I made a map.,/Game/Audio/VO/b01_seventy_two_hours/b01_040.b01_040,4.25
+b01_050,b01_seventy_two_hours,deuce,Deuce,He made a map.,/Game/Audio/VO/b01_seventy_two_hours/b01_050.b01_050,1.11
+b01_060,b01_seventy_two_hours,ski,Ski,It's a big mall!,/Game/Audio/VO/b01_seventy_two_hours/b01_060.b01_060,1.0
+b01_100,b01_seventy_two_hours,hal,Jeweller,"Welcome in. Let me guess. Engagement ring, and you've been saving since basic.",/Game/Audio/VO/b01_seventy_two_hours/b01_100.b01_100,5.03
+b01_110,b01_seventy_two_hours,ski,Ski,How'd you know that?,/Game/Audio/VO/b01_seventy_two_hours/b01_110.b01_110,0.98
+b01_120,b01_seventy_two_hours,hal,Jeweller,"The haircut, son. And your hands are shaking.",/Game/Audio/VO/b01_seventy_two_hours/b01_120.b01_120,3.01
+b01_130,b01_seventy_two_hours,ski,Ski,Okay. This one says I love you. And this one says I love you and I have a credit score.,/Game/Audio/VO/b01_seventy_two_hours/b01_130.b01_130,5.1
+b01_140,b01_seventy_two_hours,hal,Jeweller,They both say she's a lucky girl.,/Game/Audio/VO/b01_seventy_two_hours/b01_140.b01_140,2.52
+b01_150_band,b01_seventy_two_hours,ski,Ski,"Simple. She's simple. I mean, she's not simple, she's... you know what I mean.",/Game/Audio/VO/b01_seventy_two_hours/b01_150_band.b01_150_band,4.25
+b01_150_stone,b01_seventy_two_hours,deuce,Deuce,Get the stone. I'll spot you the difference. Pay me back at the wedding. In cake.,/Game/Audio/VO/b01_seventy_two_hours/b01_150_stone.b01_150_stone,4.5
+b01_160_stone,b01_seventy_two_hours,ski,Ski,"Deuce, man, I can't let you...",/Game/Audio/VO/b01_seventy_two_hours/b01_160_stone.b01_160_stone,1.56
+b01_170_stone,b01_seventy_two_hours,deuce,Deuce,You're not letting me. I'm doing it. Shut up and buy the ring.,/Game/Audio/VO/b01_seventy_two_hours/b01_170_stone.b01_170_stone,3.52
+b01_200,b01_seventy_two_hours,delgado,Delgado,Photo booth! Everybody in. Nobody argues.,/Game/Audio/VO/b01_seventy_two_hours/b01_200.b01_200,2.94
+b01_210,b01_seventy_two_hours,pops,Pops,I am not getting in a photo booth.,/Game/Audio/VO/b01_seventy_two_hours/b01_210.b01_210,1.66
+b01_220,b01_seventy_two_hours,delgado,Delgado,"You're getting in the photo booth, Pops.",/Game/Audio/VO/b01_seventy_two_hours/b01_220.b01_220,2.09
+b01_230,b01_seventy_two_hours,jay,Jay,"Four pictures. One serious, three stupid. That's the rule.",/Game/Audio/VO/b01_seventy_two_hours/b01_230.b01_230,3.14
+b01_240_photobomb,b01_seventy_two_hours,pops,Pops,...Fine. One. I'm doing one.,/Game/Audio/VO/b01_seventy_two_hours/b01_240_photobomb.b01_240_photobomb,1.49
+b01_300,b01_seventy_two_hours,walt,Walt,Where are they sending you?,/Game/Audio/VO/b01_seventy_two_hours/b01_300.b01_300,1.37
+b01_310,b01_seventy_two_hours,cal,Cal,"Can't say, sir.",/Game/Audio/VO/b01_seventy_two_hours/b01_310.b01_310,1.22
+b01_320,b01_seventy_two_hours,walt,Walt,That means north. It's always north.,/Game/Audio/VO/b01_seventy_two_hours/b01_320.b01_320,2.6
+b01_330_coffee,b01_seventy_two_hours,cal,Cal,"Can I get you a refill, sir?",/Game/Audio/VO/b01_seventy_two_hours/b01_330_coffee.b01_330_coffee,1.81
+b01_340_coffee,b01_seventy_two_hours,walt,Walt,"Ha. Black. Thank you, son. Sit a minute. I was up at Wainwright in seventy-one. Cold then, too. Cold's the one thing they never fix.",/Game/Audio/VO/b01_seventy_two_hours/b01_340_coffee.b01_340_coffee,8.34
+b01_350_coffee,b01_seventy_two_hours,walt,Walt,Look after the young one with the ring. The young ones always think they're the lucky one.,/Game/Audio/VO/b01_seventy_two_hours/b01_350_coffee.b01_350_coffee,5.06
+b01_400,b01_seventy_two_hours,lupe,Lupe,Reindeer dog. What do you want on it?,/Game/Audio/VO/b01_seventy_two_hours/b01_400.b01_400,2.5
+b01_410,b01_seventy_two_hours,deuce,Deuce,Everything.,/Game/Audio/VO/b01_seventy_two_hours/b01_410.b01_410,0.95
+b01_420,b01_seventy_two_hours,lupe,Lupe,"Everything is a lot, mijo.",/Game/Audio/VO/b01_seventy_two_hours/b01_420.b01_420,2.3
+b01_430,b01_seventy_two_hours,deuce,Deuce,I'm a lot.,/Game/Audio/VO/b01_seventy_two_hours/b01_430.b01_430,1.13
+b01_440,b01_seventy_two_hours,lupe,Lupe,...Okay. Everything.,/Game/Audio/VO/b01_seventy_two_hours/b01_440.b01_440,1.92
+b01_500,b01_seventy_two_hours,jay,Jay,It's for my halmeoni. My grandma. She's always cold. She says LA is cold. It's seventy degrees.,/Game/Audio/VO/b01_seventy_two_hours/b01_500.b01_500,5.33
+b01_510,b01_seventy_two_hours,jay,Jay,She was born in Hamhung. In the North. Her brother stayed behind in nineteen fifty. She still sets a place for him at New Year's.,/Game/Audio/VO/b01_seventy_two_hours/b01_510.b01_510,6.42
+b01_520,b01_seventy_two_hours,jay,Jay,He'd be ninety-nine.,/Game/Audio/VO/b01_seventy_two_hours/b01_520.b01_520,1.41
+b01_600,b01_seventy_two_hours,ellen,Ellen Harker,"Dale, you look tired. You look old, honey.",/Game/Audio/VO/b01_seventy_two_hours/b01_600.b01_600,2.07
+b01_610,b01_seventy_two_hours,pops,Pops,Your mother says I look old.,/Game/Audio/VO/b01_seventy_two_hours/b01_610.b01_610,1.37
+b01_620,b01_seventy_two_hours,delgado,Delgado,"You are old, Pops.",/Game/Audio/VO/b01_seventy_two_hours/b01_620.b01_620,1.15
+b01_700,b01_seventy_two_hours,news,News anchor,Talks in Geneva collapsed this afternoon after the Russian and Chinese delegations walked out of the room.,/Game/Audio/VO/b01_seventy_two_hours/b01_700.b01_700,6.4
+b01_710,b01_seventy_two_hours,news,News anchor,"Beijing confirmed a third test of its orbital strike system, calling it, quote, purely defensive.",/Game/Audio/VO/b01_seventy_two_hours/b01_710.b01_710,6.17
+b01_720,b01_seventy_two_hours,news,News anchor,"In Pyongyang today, a military parade showed what analysts describe as an entirely new long-range missile.",/Game/Audio/VO/b01_seventy_two_hours/b01_720.b01_720,6.7
+b01_800,b01_seventy_two_hours,ski,Ski,You think I'm too young?,/Game/Audio/VO/b01_seventy_two_hours/b01_800.b01_800,1.24
+b01_810_yes,b01_seventy_two_hours,cal,Cal,"Honestly? Yeah. Yeah, I do.",/Game/Audio/VO/b01_seventy_two_hours/b01_810_yes.b01_810_yes,2.18
+b01_820_yes,b01_seventy_two_hours,ski,Ski,Yeah. She's gonna say yes anyway.,/Game/Audio/VO/b01_seventy_two_hours/b01_820_yes.b01_820_yes,1.77
+b01_810_no,b01_seventy_two_hours,cal,Cal,No. I think you know what you want. Most people never do.,/Game/Audio/VO/b01_seventy_two_hours/b01_810_no.b01_810_no,3.54
+b01_820_no,b01_seventy_two_hours,ski,Ski,Cal. That's the nicest thing you've ever said to me.,/Game/Audio/VO/b01_seventy_two_hours/b01_820_no.b01_820_no,2.47
+b01_900,b01_seventy_two_hours,news,News anchor,We're interrupting this... We have breaking news. A North Korean missile has overflown northern Japan. Officials say it came down roughly three hundred kilometers off Kodiak Island.,/Game/Audio/VO/b01_seventy_two_hours/b01_900.b01_900,10.22
+b01_910,b01_seventy_two_hours,pops,Pops,Alright. Fun's over. That's a recall.,/Game/Audio/VO/b01_seventy_two_hours/b01_910.b01_910,1.96
+b01_920,b01_seventy_two_hours,pops,Pops,Ski. Put that ring somewhere you won't lose it.,/Game/Audio/VO/b01_seventy_two_hours/b01_920.b01_920,2.24
+b01_930,b01_seventy_two_hours,ski,Ski,It's in my sock.,/Game/Audio/VO/b01_seventy_two_hours/b01_930.b01_930,1.05
+b01_940,b01_seventy_two_hours,pops,Pops,...Good man.,/Game/Audio/VO/b01_seventy_two_hours/b01_940.b01_940,0.81

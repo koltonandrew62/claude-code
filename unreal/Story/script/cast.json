@@ -1,28 +1,224 @@
 {
-  "about": "Shared cast for all script files: speaker id -> ElevenLabs voice id (premade voices that work on the free plan) and subtitle name.",
-  "voices": {
-    "cal": "TX3LPaxmHKxFdv7VOQHJ", "delgado": "FGY2WhTYpPnrIDTdsKH5", "deuce": "nPczCjzI2devNBz1zQrb",
-    "ski": "bIHbv24MWmeRgasZH58o", "jay": "iP95p4xoKVk53GoZ742B", "pops": "pqHfZKP75CvOlQylNhV4",
-    "okoro": "pFZP5JQG7iQjIQuC4Bku", "nakamura": "EXAVITQu4vr4xnSDxMaL", "rhee": "CwhRBWXzGAHq8TQ4Fs17",
-    "hale": "cjVigY5qzO86Huf0OWal", "ostrov": "JBFqnCBsd6RMkjVDRZzb", "garin": "onwK4e9ZLuTAKqWW03F9",
-    "kang": "IKne3meq5aSn9XLyUdCD", "yun": "N2lVS1w4EtoT3dr4eOWO", "zhou": "SOYHLrjzK2X1ezoPC6cr",
-    "lin": "Xb7hH8MSUJpSbSDYk0k2", "sailor": "IKne3meq5aSn9XLyUdCD", "nk_soldier": "SOYHLrjzK2X1ezoPC6cr",
-    "russian": "SOYHLrjzK2X1ezoPC6cr", "president": "pNInz6obpgDQGcFmaJgB", "commander": "pNInz6obpgDQGcFmaJgB",
-    "hq": "pNInz6obpgDQGcFmaJgB", "chaplain": "pNInz6obpgDQGcFmaJgB", "farmer": "CwhRBWXzGAHq8TQ4Fs17",
-    "kayla": "XrExE9yKIg1WjnnlVkGX", "diane": "hpp4J3VqNfWAUOO0d1Us", "jesse": "TX3LPaxmHKxFdv7VOQHJ",
-    "nora": "cgSgspJ2msm6clMCkdW9", "ortega": "SAz9YHcvj6GT2YYXdXww", "ruby": "SAz9YHcvj6GT2YYXdXww",
-    "halmeoni": "SAz9YHcvj6GT2YYXdXww", "walt": "N2lVS1w4EtoT3dr4eOWO", "lupe": "hpp4J3VqNfWAUOO0d1Us",
-    "news": "onwK4e9ZLuTAKqWW03F9", "ray": "CwhRBWXzGAHq8TQ4Fs17", "hal": "cjVigY5qzO86Huf0OWal",
-    "ellen": "SAz9YHcvj6GT2YYXdXww"
+ "about": "Shared cast for all script files. 'voices': ElevenLabs voice ids (premade, free-plan). 'kokoro': free Kokoro voice (or a weighted blend), language and speed. Speakers with no 'kokoro' entry only speak Korean or Russian and use ElevenLabs.",
+ "voices": {
+  "cal": "TX3LPaxmHKxFdv7VOQHJ",
+  "delgado": "FGY2WhTYpPnrIDTdsKH5",
+  "deuce": "nPczCjzI2devNBz1zQrb",
+  "ski": "bIHbv24MWmeRgasZH58o",
+  "jay": "iP95p4xoKVk53GoZ742B",
+  "pops": "pqHfZKP75CvOlQylNhV4",
+  "okoro": "pFZP5JQG7iQjIQuC4Bku",
+  "nakamura": "EXAVITQu4vr4xnSDxMaL",
+  "rhee": "CwhRBWXzGAHq8TQ4Fs17",
+  "hale": "cjVigY5qzO86Huf0OWal",
+  "ostrov": "JBFqnCBsd6RMkjVDRZzb",
+  "garin": "onwK4e9ZLuTAKqWW03F9",
+  "kang": "IKne3meq5aSn9XLyUdCD",
+  "yun": "N2lVS1w4EtoT3dr4eOWO",
+  "zhou": "SOYHLrjzK2X1ezoPC6cr",
+  "lin": "Xb7hH8MSUJpSbSDYk0k2",
+  "sailor": "IKne3meq5aSn9XLyUdCD",
+  "nk_soldier": "SOYHLrjzK2X1ezoPC6cr",
+  "russian": "SOYHLrjzK2X1ezoPC6cr",
+  "president": "pNInz6obpgDQGcFmaJgB",
+  "commander": "pNInz6obpgDQGcFmaJgB",
+  "hq": "pNInz6obpgDQGcFmaJgB",
+  "chaplain": "pNInz6obpgDQGcFmaJgB",
+  "farmer": "CwhRBWXzGAHq8TQ4Fs17",
+  "kayla": "XrExE9yKIg1WjnnlVkGX",
+  "diane": "hpp4J3VqNfWAUOO0d1Us",
+  "jesse": "TX3LPaxmHKxFdv7VOQHJ",
+  "nora": "cgSgspJ2msm6clMCkdW9",
+  "ortega": "SAz9YHcvj6GT2YYXdXww",
+  "ruby": "SAz9YHcvj6GT2YYXdXww",
+  "halmeoni": "SAz9YHcvj6GT2YYXdXww",
+  "walt": "N2lVS1w4EtoT3dr4eOWO",
+  "lupe": "hpp4J3VqNfWAUOO0d1Us",
+  "news": "onwK4e9ZLuTAKqWW03F9",
+  "ray": "CwhRBWXzGAHq8TQ4Fs17",
+  "hal": "cjVigY5qzO86Huf0OWal",
+  "ellen": "SAz9YHcvj6GT2YYXdXww"
+ },
+ "names": {
+  "cal": "Cal",
+  "delgado": "Delgado",
+  "deuce": "Deuce",
+  "ski": "Ski",
+  "jay": "Jay",
+  "pops": "Pops",
+  "okoro": "Okoro",
+  "nakamura": "Nakamura",
+  "rhee": "Gull",
+  "hale": "Hale",
+  "ostrov": "Ostrov",
+  "garin": "Garin",
+  "kang": "Kang",
+  "yun": "Yun",
+  "zhou": "Zhou",
+  "lin": "Lin",
+  "sailor": "Sailor",
+  "nk_soldier": "Soldier",
+  "russian": "Russian soldier",
+  "president": "The President",
+  "commander": "Lt. Col. Briggs",
+  "hq": "Hollis Command",
+  "chaplain": "Chaplain",
+  "farmer": "Farmer",
+  "kayla": "Kayla",
+  "diane": "Mom",
+  "jesse": "Jesse",
+  "nora": "Nora",
+  "ortega": "Lt. Ortega",
+  "ruby": "Ruby",
+  "halmeoni": "Halmeoni",
+  "walt": "Walt",
+  "lupe": "Lupe",
+  "news": "News anchor",
+  "ray": "Ray",
+  "hal": "Jeweller",
+  "ellen": "Ellen Harker"
+ },
+ "kokoro": {
+  "cal": {
+   "voice": "am_michael",
+   "lang": "en-us"
   },
-  "names": {
-    "cal": "Cal", "delgado": "Delgado", "deuce": "Deuce", "ski": "Ski", "jay": "Jay", "pops": "Pops",
-    "okoro": "Okoro", "nakamura": "Nakamura", "rhee": "Gull", "hale": "Hale", "ostrov": "Ostrov",
-    "garin": "Garin", "kang": "Kang", "yun": "Yun", "zhou": "Zhou", "lin": "Lin", "sailor": "Sailor",
-    "nk_soldier": "Soldier", "russian": "Russian soldier", "president": "The President",
-    "commander": "Lt. Col. Briggs", "hq": "Hollis Command", "chaplain": "Chaplain", "farmer": "Farmer",
-    "kayla": "Kayla", "diane": "Mom", "jesse": "Jesse", "nora": "Nora", "ortega": "Lt. Ortega",
-    "ruby": "Ruby", "halmeoni": "Halmeoni", "walt": "Walt", "lupe": "Lupe", "news": "News anchor",
-    "ray": "Ray", "hal": "Jeweller", "ellen": "Ellen Harker"
+  "ski": {
+   "voice": "am_puck",
+   "lang": "en-us"
+  },
+  "deuce": {
+   "voice": "am_onyx",
+   "lang": "en-us"
+  },
+  "pops": {
+   "voice": "am_fenrir",
+   "lang": "en-us"
+  },
+  "jay": {
+   "voice": "am_eric",
+   "lang": "en-us"
+  },
+  "delgado": {
+   "voice": "af_bella",
+   "lang": "en-us"
+  },
+  "okoro": {
+   "voice": "bf_emma",
+   "lang": "en-gb"
+  },
+  "nakamura": {
+   "voice": "af_sarah",
+   "lang": "en-us"
+  },
+  "rhee": {
+   "voice": "am_liam",
+   "lang": "en-us"
+  },
+  "hale": {
+   "voice": "am_adam",
+   "lang": "en-us"
+  },
+  "ostrov": {
+   "voice": "bm_george",
+   "lang": "en-gb",
+   "speed": 0.95
+  },
+  "garin": {
+   "voice": "bm_daniel",
+   "lang": "en-gb"
+  },
+  "walt": {
+   "voice": "am_santa",
+   "lang": "en-us"
+  },
+  "ray": {
+   "voice": "am_echo",
+   "lang": "en-us"
+  },
+  "hal": {
+   "voice": "bm_fable",
+   "lang": "en-gb"
+  },
+  "chaplain": {
+   "voice": {
+    "am_michael": 0.4,
+    "am_santa": 0.6
+   },
+   "lang": "en-us"
+  },
+  "president": {
+   "voice": {
+    "am_adam": 0.5,
+    "am_onyx": 0.5
+   },
+   "lang": "en-us"
+  },
+  "commander": {
+   "voice": {
+    "am_echo": 0.5,
+    "am_eric": 0.5
+   },
+   "lang": "en-us"
+  },
+  "hq": {
+   "voice": "am_echo",
+   "lang": "en-us"
+  },
+  "farmer": {
+   "voice": {
+    "am_santa": 0.5,
+    "am_fenrir": 0.5
+   },
+   "lang": "en-us"
+  },
+  "news": {
+   "voice": "af_alloy",
+   "lang": "en-us"
+  },
+  "kayla": {
+   "voice": "af_heart",
+   "lang": "en-us"
+  },
+  "diane": {
+   "voice": "af_jessica",
+   "lang": "en-us"
+  },
+  "jesse": {
+   "voice": "am_michael",
+   "lang": "en-us"
+  },
+  "nora": {
+   "voice": "af_sky",
+   "lang": "en-us"
+  },
+  "ortega": {
+   "voice": "af_kore",
+   "lang": "en-us"
+  },
+  "ruby": {
+   "voice": "af_river",
+   "lang": "en-us"
+  },
+  "lupe": {
+   "voice": "af_nova",
+   "lang": "en-us"
+  },
+  "ellen": {
+   "voice": "af_aoede",
+   "lang": "en-us"
+  },
+  "lin": {
+   "voice": "zf_xiaoyi",
+   "lang": "en-us"
+  },
+  "zhou": {
+   "voice": "zm_yunjian",
+   "lang": "en-us"
+  },
+  "sailor": {
+   "voice": "zm_yunxi",
+   "lang": "en-us"
   }
+ }
 }

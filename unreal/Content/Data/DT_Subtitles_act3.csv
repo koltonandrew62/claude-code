@@ -1,0 +1,112 @@
+Name,Scene,Speaker,SpeakerName,Text,Audio,Duration
+m10_010,m10_kangs_road,okoro,Okoro,Ryanggang Province. Colonel General Yun Sok-gu sleeps in a bunker under that dam. We need him alive. His word is the one Washington can't ignore.,/Game/Audio/VO/m10_kangs_road/m10_010.m10_010,8.45
+m10_020,m10_kangs_road,rhee,Gull,"Dropping you in the valley. Below their radar, above the trees. Mostly above the trees.",/Game/Audio/VO/m10_kangs_road/m10_020.m10_020,4.65
+m10_040_kang,m10_kangs_road,jay,Jay,He says his mom's in Hyesan. Under the target list. He'll take us.,/Game/Audio/VO/m10_kangs_road/m10_040_kang.m10_040_kang,3.52
+m10_050_kang,m10_kangs_road,delgado,Delgado,And if he walks us into a trap?,/Game/Audio/VO/m10_kangs_road/m10_050_kang.m10_050_kang,1.45
+m10_060_kang,m10_kangs_road,jay,Jay,"Then he walks into it too. He's not even wearing a coat, Sarge. He's not going anywhere without us.",/Game/Audio/VO/m10_kangs_road/m10_060_kang.m10_060_kang,5.03
+m10_080_kang,m10_kangs_road,jay,Jay,That's his town. His house has its lights on.,/Game/Audio/VO/m10_kangs_road/m10_080_kang.m10_080_kang,2.5
+m10_090_kang,m10_kangs_road,cal,Cal,Then let's keep them on.,/Game/Audio/VO/m10_kangs_road/m10_090_kang.m10_090_kang,1.69
+m10_030_hard,m10_kangs_road,okoro,Okoro,"Without a guide, we take the long road. Over the ridge and through the checkpoint. It'll be loud.",/Game/Audio/VO/m10_kangs_road/m10_030_hard.m10_030_hard,4.86
+m10_040_hard,m10_kangs_road,deuce,Deuce,Loud I can do.,/Game/Audio/VO/m10_kangs_road/m10_040_hard.m10_040_hard,1.56
+m10_100,m10_kangs_road,jay,Jay,Patrol. Four on the dam road. Dogs.,/Game/Audio/VO/m10_kangs_road/m10_100.m10_100,2.37
+m10_110,m10_kangs_road,delgado,Delgado,Wait for it. Wait. Take them.,/Game/Audio/VO/m10_kangs_road/m10_110.m10_110,1.96
+m10_120,m10_kangs_road,cal,Cal,Moving to the bunker door.,/Game/Audio/VO/m10_kangs_road/m10_120.m10_120,1.6
+m10_140,m10_kangs_road,okoro,Okoro,That's the alarm. Push! Get to Yun before he runs!,/Game/Audio/VO/m10_kangs_road/m10_140.m10_140,2.79
+m10_150,m10_kangs_road,deuce,Deuce,Coming through!,/Game/Audio/VO/m10_kangs_road/m10_150.m10_150,1.11
+m10_160,m10_kangs_road,cal,Cal,Yun! Hands! Hands up!,/Game/Audio/VO/m10_kangs_road/m10_160.m10_160,1.51
+m10_190,m10_kangs_road,jay,Jay,He's going for his pistol!,/Game/Audio/VO/m10_kangs_road/m10_190.m10_190,1.71
+m10_200_disarm,m10_kangs_road,cal,Cal,Don't! ...Got it. Got the gun. He's alive.,/Game/Audio/VO/m10_kangs_road/m10_200_disarm.m10_200_disarm,2.41
+m10_210_disarm,m10_kangs_road,okoro,Okoro,Alive. Good. Bag him. He's the most valuable man in Asia tonight.,/Game/Audio/VO/m10_kangs_road/m10_210_disarm.m10_210_disarm,3.97
+m10_200_shoot,m10_kangs_road,okoro,Okoro,He's dead. Damn it. His testimony died with him.,/Game/Audio/VO/m10_kangs_road/m10_200_shoot.m10_200_shoot,2.65
+m10_210_shoot,m10_kangs_road,jay,Jay,His laptop's still on. Maybe it's enough. Maybe.,/Game/Audio/VO/m10_kangs_road/m10_210_shoot.m10_210_shoot,2.69
+m10_300,m10_kangs_road,rhee,Gull,"Gull inbound. Whatever you've got, bring it. We're leaving.",/Game/Audio/VO/m10_kangs_road/m10_300.m10_300,2.92
+b04_010,b04_nome,ruby,Ruby,"Coffee's hot. It's terrible, but it's hot. Thirty years I've flown this strait. Never seen it this quiet.",/Game/Audio/VO/b04_nome/b04_010.b04_010,5.03
+b04_020,b04_nome,okoro,Okoro,"Ostrov's icebreaker. Severny Krest. Steaming for the Date Line, and there's a shipping container on her deck. Garin swears it isn't cargo.",/Game/Audio/VO/b04_nome/b04_020.b04_020,7.72
+b04_030,b04_nome,nakamura,Nakamura,"If America stands down, Ostrov fires anyway. A second Chinese strike on Alaska, an hour after we stopped. No president survives that. The war happens.",/Game/Audio/VO/b04_nome/b04_030.b04_030,9.98
+b04_040,b04_nome,pops,Pops,So we stop it.,/Game/Audio/VO/b04_nome/b04_040.b04_040,0.96
+b04_050,b04_nome,okoro,Okoro,"Hale's frozen us out. Officially, we're not here.",/Game/Audio/VO/b04_nome/b04_050.b04_050,2.69
+b04_060,b04_nome,pops,Pops,Officially I've got a bad knee. We've all got problems.,/Game/Audio/VO/b04_nome/b04_060.b04_060,3.18
+b04_100,b04_nome,delgado,Delgado,"When this is done, I'm going to my mom's house in El Paso, and I'm sleeping for a month with the AC on sixty.",/Game/Audio/VO/b04_nome/b04_100.b04_100,6.78
+b04_110,b04_nome,delgado,Delgado,In December. I don't care. Sixty.,/Game/Audio/VO/b04_nome/b04_110.b04_110,2.26
+b04_200,b04_nome,deuce,Deuce,I've been texting Ski's phone. I know. I know.,/Game/Audio/VO/b04_nome/b04_200.b04_200,3.18
+b04_210,b04_nome,deuce,Deuce,I just like seeing delivered.,/Game/Audio/VO/b04_nome/b04_210.b04_210,2.2
+b04_300,b04_nome,jay,Jay,Halmeoni called. She asked if I've seen the North now. She asked if it was beautiful.,/Game/Audio/VO/b04_nome/b04_300.b04_300,4.03
+b04_310,b04_nome,jay,Jay,I didn't know what to tell her. What do I tell her?,/Game/Audio/VO/b04_nome/b04_310.b04_310,2.39
+b04_320_beautiful,b04_nome,cal,Cal,Tell her it was. The mountains were. The snow was. Tell her that.,/Game/Audio/VO/b04_nome/b04_320_beautiful.b04_320_beautiful,3.75
+b04_330_beautiful,b04_nome,jay,Jay,"Yeah. It was, wasn't it. Under all of it.",/Game/Audio/VO/b04_nome/b04_330_beautiful.b04_330_beautiful,2.18
+b04_320_truth,b04_nome,cal,Cal,Tell her the truth. She lived through the last one. She can take it.,/Game/Audio/VO/b04_nome/b04_320_truth.b04_320_truth,3.86
+b04_330_truth,b04_nome,jay,Jay,Yeah. She'd know if I lied anyway. She always knows.,/Game/Audio/VO/b04_nome/b04_330_truth.b04_330_truth,2.84
+b04_400,b04_nome,rhee,Gull,Weather's clear at midnight. That's all I've got.,/Game/Audio/VO/b04_nome/b04_400.b04_400,2.47
+b04_410,b04_nome,rhee,Gull,It's enough.,/Game/Audio/VO/b04_nome/b04_410.b04_410,0.9
+b04_500,b04_nome,pops,Pops,"Sit down, Cal. Take a load off. You still got that photo strip?",/Game/Audio/VO/b04_nome/b04_500.b04_500,3.63
+b04_510,b04_nome,pops,Pops,Keep it in your helmet. Not for luck. So they know who you were fighting for.,/Game/Audio/VO/b04_nome/b04_510.b04_510,3.95
+b04_520,b04_nome,pops,Pops,"Something happens to me, you take the team. Delgado'll argue. Let her. She's usually right.",/Game/Audio/VO/b04_nome/b04_520.b04_520,5.4
+b04_530,b04_nome,cal,Cal,"Nothing's gonna happen to you, Pops.",/Game/Audio/VO/b04_nome/b04_530.b04_530,2.05
+b04_540,b04_nome,pops,Pops,Sure. Sure it isn't. Get some sleep.,/Game/Audio/VO/b04_nome/b04_540.b04_540,1.69
+m11_010,m11_last_relay,nakamura,Nakamura,"Cape Station. The last relay on the continent with a direct line to Strategic Command. Hale can't touch it. Give me time, and they'll hear everything.",/Game/Audio/VO/m11_last_relay/m11_010.m11_010,8.96
+m11_020,m11_last_relay,delgado,Delgado,How much time?,/Game/Audio/VO/m11_last_relay/m11_020.m11_020,0.94
+m11_030,m11_last_relay,nakamura,Nakamura,Depends what we've got. Every piece of evidence pushes it through faster.,/Game/Audio/VO/m11_last_relay/m11_030.m11_030,4.14
+m11_040,m11_last_relay,jay,Jay,Thermal on the ice. Lots of thermal. They're coming across from the west.,/Game/Audio/VO/m11_last_relay/m11_040.m11_040,3.5
+m11_050,m11_last_relay,pops,Pops,"Here they come. Hold the line, Deadhorse.",/Game/Audio/VO/m11_last_relay/m11_050.m11_050,1.98
+m11_060,m11_last_relay,delgado,Delgado,"Deuce, north wall! Cal, the dome!",/Game/Audio/VO/m11_last_relay/m11_060.m11_060,2.2
+m11_070,m11_last_relay,deuce,Deuce,Talking!,/Game/Audio/VO/m11_last_relay/m11_070.m11_070,0.85
+m11_080,m11_last_relay,nakamura,Nakamura,Upload at thirty percent!,/Game/Audio/VO/m11_last_relay/m11_080.m11_080,1.45
+m11_090,m11_last_relay,cal,Cal,Snowmobiles! Flanking right!,/Game/Audio/VO/m11_last_relay/m11_090.m11_090,1.92
+m11_100,m11_last_relay,nakamura,Nakamura,Sixty percent!,/Game/Audio/VO/m11_last_relay/m11_100.m11_100,1.11
+m11_110,m11_last_relay,jay,Jay,Mortar! Get down!,/Game/Audio/VO/m11_last_relay/m11_110.m11_110,1.3
+m11_120,m11_last_relay,nakamura,Nakamura,Ninety! Ninety-five! It's through! It's through!,/Game/Audio/VO/m11_last_relay/m11_120.m11_120,2.24
+m11_130,m11_last_relay,president,The President,"All forces. This is the President. Stand down. I say again, stand down.",/Game/Audio/VO/m11_last_relay/m11_130.m11_130,4.14
+m11_140,m11_last_relay,okoro,Okoro,They stood down.,/Game/Audio/VO/m11_last_relay/m11_140.m11_140,1.19
+m11_150,m11_last_relay,deuce,Deuce,We did that? We did that!,/Game/Audio/VO/m11_last_relay/m11_150.m11_150,1.58
+m11_200,m11_last_relay,hale,Hale,Captain Okoro. You've made a very serious mistake. China is still the threat.,/Game/Audio/VO/m11_last_relay/m11_200.m11_200,4.31
+m11_210,m11_last_relay,okoro,Okoro,"China didn't bomb Anchorage, Marcus. You knew in November, and you let it happen.",/Game/Audio/VO/m11_last_relay/m11_210.m11_210,4.22
+m11_220,m11_last_relay,hale,Hale,I let it be useful. There's a difference. History will see the difference.,/Game/Audio/VO/m11_last_relay/m11_220.m11_220,3.56
+m11_230,m11_last_relay,hale,Hale,Who is that? I didn't... You can't just walk into my...,/Game/Audio/VO/m11_last_relay/m11_230.m11_230,2.88
+m11_240,m11_last_relay,okoro,Okoro,"Goodbye, Marcus.",/Game/Audio/VO/m11_last_relay/m11_240.m11_240,1.37
+m11_300,m11_last_relay,nakamura,Nakamura,"Radar. Big return. Thirty kilometers out. An icebreaker, steaming straight for the Date Line.",/Game/Audio/VO/m11_last_relay/m11_300.m11_300,5.57
+m11_310,m11_last_relay,pops,Pops,"It's eleven-fifteen. Gull, spin up. We're going for a boat ride.",/Game/Audio/VO/m11_last_relay/m11_310.m11_310,3.69
+m12_010,m12_black_meridian,rhee,Gull,"Severny Krest, dead ahead. She's breaking ice like it owes her money. Two minutes.",/Game/Audio/VO/m12_black_meridian/m12_010.m12_010,4.01
+m12_020,m12_black_meridian,jay,Jay,Container's on the aft deck. It's moving. The roof's opening.,/Game/Audio/VO/m12_black_meridian/m12_020.m12_020,3.11
+m12_030,m12_black_meridian,rhee,Gull,Guns on the deck. I'm taking hits! Hold on! I'm putting her down anyway!,/Game/Audio/VO/m12_black_meridian/m12_030.m12_030,3.9
+m12_040,m12_black_meridian,pops,Pops,Off! Everybody off! Go!,/Game/Audio/VO/m12_black_meridian/m12_040.m12_040,1.39
+m12_050,m12_black_meridian,delgado,Delgado,Push aft! To the launcher!,/Game/Audio/VO/m12_black_meridian/m12_050.m12_050,1.73
+m12_060,m12_black_meridian,cal,Cal,Moving!,/Game/Audio/VO/m12_black_meridian/m12_060.m12_060,0.83
+m12_080,m12_black_meridian,jay,Jay,Launcher's rising. It's going vertical. We've got minutes.,/Game/Audio/VO/m12_black_meridian/m12_080.m12_080,2.79
+m12_090,m12_black_meridian,pops,Pops,"Helideck's the only way back, and they're coming up behind us. I'll hold it.",/Game/Audio/VO/m12_black_meridian/m12_090.m12_090,4.12
+m12_100,m12_black_meridian,cal,Cal,"Pops, no. We go together.",/Game/Audio/VO/m12_black_meridian/m12_100.m12_100,1.94
+m12_110,m12_black_meridian,pops,Pops,"Go. That's an order. Last one, so make it count.",/Game/Audio/VO/m12_black_meridian/m12_110.m12_110,2.62
+m12_120,m12_black_meridian,pops,Pops,"Go, Cal. Take the team.",/Game/Audio/VO/m12_black_meridian/m12_120.m12_120,1.32
+m12_130,m12_black_meridian,delgado,Delgado,Cal! Come on!,/Game/Audio/VO/m12_black_meridian/m12_130.m12_130,0.96
+m12_140,m12_black_meridian,pops,Pops,"Plenty of them. Plenty of me. Tell my girls I was cold, but I was happy.",/Game/Audio/VO/m12_black_meridian/m12_140.m12_140,4.39
+m12_150,m12_black_meridian,delgado,Delgado,Charges on the hydraulics! Thirty seconds!,/Game/Audio/VO/m12_black_meridian/m12_150.m12_150,2.62
+m12_160,m12_black_meridian,jay,Jay,Guidance unit's out! I've got it! It's out!,/Game/Audio/VO/m12_black_meridian/m12_160.m12_160,2.39
+m12_170,m12_black_meridian,delgado,Delgado,Hydraulics are gone! It's not going anywhere!,/Game/Audio/VO/m12_black_meridian/m12_170.m12_170,2.62
+m12_180,m12_black_meridian,ostrov,Ostrov,"Very good. Very brave. But a missile does not need a guidance unit to fall on someone. Manual control from the bridge, Corporal.",/Game/Audio/VO/m12_black_meridian/m12_180.m12_180,8.7
+m12_190,m12_black_meridian,cal,Cal,He's on the bridge. I'm going up.,/Game/Audio/VO/m12_black_meridian/m12_190.m12_190,2.18
+m12_200,m12_black_meridian,ostrov,Ostrov,Corporal Calder. Come in. You must be cold. I apologize for the weather.,/Game/Audio/VO/m12_black_meridian/m12_200.m12_200,5.06
+m12_210,m12_black_meridian,ostrov,Ostrov,Look at the clock. Eleven fifty-nine. We are crossing the line. Watch.,/Game/Audio/VO/m12_black_meridian/m12_210.m12_210,4.74
+m12_220,m12_black_meridian,ostrov,Ostrov,"You see, Corporal? On this side, it is already tomorrow. You are too late.",/Game/Audio/VO/m12_black_meridian/m12_220.m12_220,4.86
+m12_230,m12_black_meridian,cal,Cal,Then we'll do it tomorrow.,/Game/Audio/VO/m12_black_meridian/m12_230.m12_230,1.62
+m12_240,m12_black_meridian,ostrov,Ostrov,You think this ends anything? There is always another line.,/Game/Audio/VO/m12_black_meridian/m12_240.m12_240,3.88
+m12_250,m12_black_meridian,cal,Cal,Not tonight.,/Game/Audio/VO/m12_black_meridian/m12_250.m12_250,1.13
+m12_300,m12_black_meridian,delgado,Delgado,"Cal! Cal, are you there?",/Game/Audio/VO/m12_black_meridian/m12_300.m12_300,1.64
+m12_310,m12_black_meridian,cal,Cal,Bridge is clear. Ostrov's on the ice. The launch is dead.,/Game/Audio/VO/m12_black_meridian/m12_310.m12_310,3.8
+m12_320,m12_black_meridian,delgado,Delgado,Pops?,/Game/Audio/VO/m12_black_meridian/m12_320.m12_320,0.68
+m12_330,m12_black_meridian,cal,Cal,Pops is on the helideck.,/Game/Audio/VO/m12_black_meridian/m12_330.m12_330,1.73
+m12_400,m12_black_meridian,rhee,Gull,"Second bird's coming. Sun's coming up. Hold on, everybody. Hold on.",/Game/Audio/VO/m12_black_meridian/m12_400.m12_400,4.03
+e01_010,e01_toledo,kayla,Kayla,"Cal? Oh. You're in your... come in. Come in, it's raining.",/Game/Audio/VO/e01_toledo/e01_010.e01_010,3.05
+e01_020,e01_toledo,cal,Cal,Kayla. He asked me to bring you this. He was going to do it properly. One knee. In the snow.,/Game/Audio/VO/e01_toledo/e01_020.e01_020,5.59
+e01_030,e01_toledo,kayla,Kayla,"He kept it in his sock, didn't he?",/Game/Audio/VO/e01_toledo/e01_030.e01_030,1.83
+e01_040,e01_toledo,cal,Cal,Through all of it.,/Game/Audio/VO/e01_toledo/e01_040.e01_040,1.26
+e01_050,e01_toledo,kayla,Kayla,Of course he did.,/Game/Audio/VO/e01_toledo/e01_050.e01_050,1.11
+e01_060,e01_toledo,kayla,Kayla,Was it quick? Did he...,/Game/Audio/VO/e01_toledo/e01_060.e01_060,1.3
+e01_070_truth,e01_toledo,cal,Cal,"No. It wasn't quick. But he wasn't alone. Not for one second. He carried a little girl to a truck with his eyes burned, and he talked about you the whole way.",/Game/Audio/VO/e01_toledo/e01_070_truth.e01_070_truth,9.9
+e01_080_truth,e01_toledo,kayla,Kayla,That sounds like him. That sounds exactly like him.,/Game/Audio/VO/e01_toledo/e01_080_truth.e01_080_truth,2.94
+e01_070_gentle,e01_toledo,cal,Cal,He didn't suffer. He was talking about you. He was happy.,/Game/Audio/VO/e01_toledo/e01_070_gentle.e01_070_gentle,3.31
+e01_080_gentle,e01_toledo,kayla,Kayla,Thank you. I know you're lying. Thank you.,/Game/Audio/VO/e01_toledo/e01_080_gentle.e01_080_gentle,2.18
+e01_100_video,e01_toledo,kayla,Kayla,There's a video? He made me a video?,/Game/Audio/VO/e01_toledo/e01_100_video.e01_100_video,2.03
+e01_110_video,e01_toledo,kayla,Kayla,"Hi, Tommy.",/Game/Audio/VO/e01_toledo/e01_110_video.e01_110_video,0.94
+e01_200,e01_toledo,kayla,Kayla,"Stay for dinner, Cal. He'd want you to stay for dinner.",/Game/Audio/VO/e01_toledo/e01_200.e01_200,2.71
+e01_300_beautiful,e01_toledo,jay,Jay,"It was beautiful, Halmeoni. The mountains. The snow. I'll take you one day.",/Game/Audio/VO/e01_toledo/e01_300_beautiful.e01_300_beautiful,3.54
+e01_300_truth,e01_toledo,jay,Jay,"It was hard, Halmeoni. But I'm home. Set a place for me too.",/Game/Audio/VO/e01_toledo/e01_300_truth.e01_300_truth,3.35
+e01_400,e01_toledo,news,News anchor,"Today on Little Diomede, delegates from four nations signed what is already being called the Diomede Accord.",/Game/Audio/VO/e01_toledo/e01_400.e01_400,6.36

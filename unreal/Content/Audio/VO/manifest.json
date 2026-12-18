@@ -1,0 +1,2510 @@
+{
+"b01_010": {
+"engine": "kokoro",
+"text": "686cf6f5a3ef",
+"voice": "af_bella"
+},
+"b01_020": {
+"engine": "kokoro",
+"text": "ccd1d5934853",
+"voice": "am_fenrir"
+},
+"b01_030": {
+"engine": "kokoro",
+"text": "cf6094515278",
+"voice": "af_bella"
+},
+"b01_040": {
+"engine": "kokoro",
+"text": "72ab4b37513e",
+"voice": "am_puck"
+},
+"b01_050": {
+"engine": "kokoro",
+"text": "195c6e8d7e25",
+"voice": "am_onyx"
+},
+"b01_060": {
+"engine": "kokoro",
+"text": "89c883f1d60e",
+"voice": "am_puck"
+},
+"b01_100": {
+"engine": "kokoro",
+"text": "003dadf484f8",
+"voice": "bm_fable"
+},
+"b01_110": {
+"engine": "kokoro",
+"text": "2449221cb657",
+"voice": "am_puck"
+},
+"b01_120": {
+"engine": "kokoro",
+"text": "b634e6997d40",
+"voice": "bm_fable"
+},
+"b01_130": {
+"engine": "kokoro",
+"text": "ec76f3db6ea6",
+"voice": "am_puck"
+},
+"b01_140": {
+"engine": "kokoro",
+"text": "88c94fc137b7",
+"voice": "bm_fable"
+},
+"b01_150_band": {
+"engine": "kokoro",
+"text": "5a92f8bdf137",
+"voice": "am_puck"
+},
+"b01_150_stone": {
+"engine": "kokoro",
+"text": "5779adf8c535",
+"voice": "am_onyx"
+},
+"b01_160_stone": {
+"engine": "kokoro",
+"text": "36afd18bbd90",
+"voice": "am_puck"
+},
+"b01_170_stone": {
+"engine": "kokoro",
+"text": "c935366e9fea",
+"voice": "am_onyx"
+},
+"b01_200": {
+"engine": "kokoro",
+"text": "5954f3dc4ef3",
+"voice": "af_bella"
+},
+"b01_210": {
+"engine": "kokoro",
+"text": "2a00bbb4e5f2",
+"voice": "am_fenrir"
+},
+"b01_220": {
+"engine": "kokoro",
+"text": "9c904f5d9fe2",
+"voice": "af_bella"
+},
+"b01_230": {
+"engine": "kokoro",
+"text": "81d9804a2f19",
+"voice": "am_eric"
+},
+"b01_240_photobomb": {
+"engine": "kokoro",
+"text": "56bea03a169c",
+"voice": "am_fenrir"
+},
+"b01_300": {
+"engine": "kokoro",
+"text": "f28495e6b8a8",
+"voice": "am_santa"
+},
+"b01_310": {
+"engine": "kokoro",
+"text": "678b98777cb8",
+"voice": "am_michael"
+},
+"b01_320": {
+"engine": "kokoro",
+"text": "2e9d40e3f3c8",
+"voice": "am_santa"
+},
+"b01_330_coffee": {
+"engine": "kokoro",
+"text": "4dbafb77ca4f",
+"voice": "am_michael"
+},
+"b01_340_coffee": {
+"engine": "kokoro",
+"text": "88db1bdf6c0b",
+"voice": "am_santa"
+},
+"b01_350_coffee": {
+"engine": "kokoro",
+"text": "005eed136291",
+"voice": "am_santa"
+},
+"b01_400": {
+"engine": "kokoro",
+"text": "da6592752a50",
+"voice": "af_nova"
+},
+"b01_410": {
+"engine": "kokoro",
+"text": "ff7af06cd3cd",
+"voice": "am_onyx"
+},
+"b01_420": {
+"engine": "kokoro",
+"text": "58bf19e6d792",
+"voice": "af_nova"
+},
+"b01_430": {
+"engine": "kokoro",
+"text": "ad2f55e5eec9",
+"voice": "am_onyx"
+},
+"b01_440": {
+"engine": "kokoro",
+"text": "55224d8a6ce8",
+"voice": "af_nova"
+},
+"b01_500": {
+"engine": "kokoro",
+"text": "69d4371af903",
+"voice": "am_eric"
+},
+"b01_510": {
+"engine": "kokoro",
+"text": "7875b95d0351",
+"voice": "am_eric"
+},
+"b01_520": {
+"engine": "kokoro",
+"text": "4969f3d3b405",
+"voice": "am_eric"
+},
+"b01_600": {
+"engine": "kokoro",
+"text": "c309983037b3",
+"voice": "af_aoede"
+},
+"b01_610": {
+"engine": "kokoro",
+"text": "2ceddeb939f5",
+"voice": "am_fenrir"
+},
+"b01_620": {
+"engine": "kokoro",
+"text": "92378552b386",
+"voice": "af_bella"
+},
+"b01_700": {
+"engine": "kokoro",
+"text": "2ade0ec6c26b",
+"voice": "af_alloy"
+},
+"b01_710": {
+"engine": "kokoro",
+"text": "524228a3dc3a",
+"voice": "af_alloy"
+},
+"b01_720": {
+"engine": "kokoro",
+"text": "5ec2ebb528d2",
+"voice": "af_alloy"
+},
+"b01_800": {
+"engine": "kokoro",
+"text": "04e3ff9ab413",
+"voice": "am_puck"
+},
+"b01_810_no": {
+"engine": "kokoro",
+"text": "4db8f06f37b2",
+"voice": "am_michael"
+},
+"b01_810_yes": {
+"engine": "kokoro",
+"text": "497d8366b910",
+"voice": "am_michael"
+},
+"b01_820_no": {
+"engine": "kokoro",
+"text": "809cfc34852a",
+"voice": "am_puck"
+},
+"b01_820_yes": {
+"engine": "kokoro",
+"text": "9fa30a9ca07e",
+"voice": "am_puck"
+},
+"b01_900": {
+"engine": "kokoro",
+"text": "4d089a36b9fd",
+"voice": "af_alloy"
+},
+"b01_910": {
+"engine": "kokoro",
+"text": "9407ee13b217",
+"voice": "am_fenrir"
+},
+"b01_920": {
+"engine": "kokoro",
+"text": "5475aa573dfd",
+"voice": "am_fenrir"
+},
+"b01_930": {
+"engine": "kokoro",
+"text": "b85cba8f0fca",
+"voice": "am_puck"
+},
+"b01_940": {
+"engine": "kokoro",
+"text": "d0f6f0f96dfc",
+"voice": "am_fenrir"
+},
+"b02_010": {
+"engine": "kokoro",
+"text": "2a33307d0278",
+"voice": {
+"am_michael": 0.4,
+"am_santa": 0.6
+}
+},
+"b02_020": {
+"engine": "kokoro",
+"text": "c0de7a9f34cf",
+"voice": "am_onyx"
+},
+"b02_030": {
+"engine": "kokoro",
+"text": "d64fd4437311",
+"voice": {
+"am_michael": 0.4,
+"am_santa": 0.6
+}
+},
+"b02_100": {
+"engine": "kokoro",
+"text": "ad883d6e11eb",
+"voice": "af_jessica"
+},
+"b02_110": {
+"engine": "kokoro",
+"text": "5fd92119b22a",
+"voice": "am_michael"
+},
+"b02_120": {
+"engine": "kokoro",
+"text": "30e40c814e64",
+"voice": "am_michael"
+},
+"b02_130": {
+"engine": "kokoro",
+"text": "3247b09c1a94",
+"voice": "af_jessica"
+},
+"b02_140": {
+"engine": "kokoro",
+"text": "6d5055d95dfb",
+"voice": "am_michael"
+},
+"b02_150_subject": {
+"engine": "kokoro",
+"text": "582f6da4af53",
+"voice": "am_michael"
+},
+"b02_150_truth": {
+"engine": "kokoro",
+"text": "183d87fdf143",
+"voice": "am_michael"
+},
+"b02_160_subject": {
+"engine": "kokoro",
+"text": "596cd0d1b8d5",
+"voice": "am_michael"
+},
+"b02_160_truth": {
+"engine": "kokoro",
+"text": "8cba7d9de15c",
+"voice": "am_michael"
+},
+"b02_170": {
+"engine": "kokoro",
+"text": "16c58ea70ba0",
+"voice": "af_jessica"
+},
+"b02_200": {
+"engine": "kokoro",
+"text": "3558a0c19f78",
+"voice": "am_puck"
+},
+"b02_210": {
+"engine": "kokoro",
+"text": "eb2e4c91c2d5",
+"voice": "am_puck"
+},
+"b02_220": {
+"engine": "kokoro",
+"text": "56281452bc8c",
+"voice": "am_onyx"
+},
+"b02_230": {
+"engine": "kokoro",
+"text": "34d3ec067169",
+"voice": "am_michael"
+},
+"b02_300": {
+"engine": "kokoro",
+"text": "a54b555e0f67",
+"voice": "af_heart"
+},
+"b02_310": {
+"engine": "kokoro",
+"text": "648b0139fc70",
+"voice": "am_puck"
+},
+"b02_320": {
+"engine": "kokoro",
+"text": "f1d3cc807932",
+"voice": "af_heart"
+},
+"b02_330": {
+"engine": "kokoro",
+"text": "89de7565676e",
+"voice": "am_michael"
+},
+"b02_340": {
+"engine": "kokoro",
+"text": "2c6e0ae79ef0",
+"voice": "af_heart"
+},
+"b02_350": {
+"engine": "kokoro",
+"text": "8ae3df3a21c0",
+"voice": "am_puck"
+},
+"b02_360": {
+"engine": "kokoro",
+"text": "6460f7cdb389",
+"voice": "af_heart"
+},
+"b02_400": {
+"engine": "kokoro",
+"text": "8966940b4a70",
+"voice": "af_bella"
+},
+"b02_410": {
+"engine": "kokoro",
+"text": "0b30135411d9",
+"voice": "af_bella"
+},
+"b02_510": {
+"engine": "kokoro",
+"text": "2f9d3915e07f",
+"voice": "am_eric"
+},
+"b02_520": {
+"engine": "kokoro",
+"text": "95a3e09fe1dc",
+"voice": "am_eric"
+},
+"b02_600": {
+"engine": "kokoro",
+"text": "9319d218c173",
+"voice": "bf_emma"
+},
+"b02_610": {
+"engine": "kokoro",
+"text": "8e53ff3a774e",
+"voice": "bf_emma"
+},
+"b02_620": {
+"engine": "kokoro",
+"text": "0c30dd9343d6",
+"voice": "am_fenrir"
+},
+"b02_630": {
+"engine": "kokoro",
+"text": "9be1650237cd",
+"voice": "bf_emma"
+},
+"b02_640": {
+"engine": "kokoro",
+"text": "9e0b196ceace",
+"voice": "am_fenrir"
+},
+"b02_650": {
+"engine": "kokoro",
+"text": "b241c1ebc17b",
+"voice": "bf_emma"
+},
+"b03_010": {
+"engine": "kokoro",
+"text": "37a1661a456e",
+"voice": "af_kore"
+},
+"b03_020": {
+"engine": "kokoro",
+"text": "3ea576e53bcc",
+"voice": "af_kore"
+},
+"b03_030": {
+"engine": "kokoro",
+"text": "25145c60ad0e",
+"voice": "af_sky"
+},
+"b03_040": {
+"engine": "kokoro",
+"text": "84203f778d56",
+"voice": "am_michael"
+},
+"b03_100": {
+"engine": "kokoro",
+"text": "dea8aa15377f",
+"voice": {
+"am_adam": 0.5,
+"am_onyx": 0.5
+}
+},
+"b03_110": {
+"engine": "kokoro",
+"text": "91045fbf1dff",
+"voice": {
+"am_adam": 0.5,
+"am_onyx": 0.5
+}
+},
+"b03_120": {
+"engine": "kokoro",
+"text": "47568b320268",
+"voice": "am_eric"
+},
+"b03_130": {
+"engine": "kokoro",
+"text": "9a1c77ea9d74",
+"voice": "am_fenrir"
+},
+"b03_140": {
+"engine": "kokoro",
+"text": "63f3db08c26c",
+"voice": "am_onyx"
+},
+"b03_150": {
+"engine": "kokoro",
+"text": "08b413cfc90a",
+"voice": "am_fenrir"
+},
+"b03_200": {
+"engine": "kokoro",
+"text": "76ca0fc8df3a",
+"voice": "am_puck"
+},
+"b03_210": {
+"engine": "kokoro",
+"text": "7947c01499c2",
+"voice": "am_michael"
+},
+"b03_220": {
+"engine": "kokoro",
+"text": "c0e1518f4c75",
+"voice": "am_puck"
+},
+"b03_230": {
+"engine": "kokoro",
+"text": "dab7db02a4fc",
+"voice": "am_michael"
+},
+"b03_240": {
+"engine": "kokoro",
+"text": "1c13f53331f1",
+"voice": "am_puck"
+},
+"b03_250": {
+"engine": "kokoro",
+"text": "de4f7d7dfd7d",
+"voice": "am_puck"
+},
+"b03_260_hand": {
+"engine": "kokoro",
+"text": "4a75f9cc1415",
+"voice": "am_michael"
+},
+"b03_260_video": {
+"engine": "kokoro",
+"text": "347c18aca8da",
+"voice": "am_michael"
+},
+"b03_270_hand": {
+"engine": "kokoro",
+"text": "14907a83f59e",
+"voice": "am_puck"
+},
+"b03_270_video": {
+"engine": "kokoro",
+"text": "3a406a86169e",
+"voice": "am_puck"
+},
+"b03_280_video": {
+"engine": "kokoro",
+"text": "9a2a4449d622",
+"voice": "am_puck"
+},
+"b03_300": {
+"engine": "kokoro",
+"text": "fdde65e8b638",
+"voice": "am_puck"
+},
+"b03_400": {
+"engine": "kokoro",
+"text": "7fdd6aef514e",
+"voice": "am_onyx"
+},
+"b03_410": {
+"engine": "kokoro",
+"text": "6fa3cb7cc617",
+"voice": "bf_emma"
+},
+"b03_420": {
+"engine": "kokoro",
+"text": "730cc9085e8c",
+"voice": "bf_emma"
+},
+"b03_430": {
+"engine": "kokoro",
+"text": "4b8f163b8f02",
+"voice": "af_sarah"
+},
+"b04_010": {
+"engine": "kokoro",
+"text": "d7ffda05ec1a",
+"voice": "af_river"
+},
+"b04_020": {
+"engine": "kokoro",
+"text": "4bc492664a81",
+"voice": "bf_emma"
+},
+"b04_030": {
+"engine": "kokoro",
+"text": "f37c8e652ee0",
+"voice": "af_sarah"
+},
+"b04_040": {
+"engine": "kokoro",
+"text": "cf2b088957ad",
+"voice": "am_fenrir"
+},
+"b04_050": {
+"engine": "kokoro",
+"text": "ce394487e67a",
+"voice": "bf_emma"
+},
+"b04_060": {
+"engine": "kokoro",
+"text": "944b1784a85e",
+"voice": "am_fenrir"
+},
+"b04_100": {
+"engine": "kokoro",
+"text": "452657d0c8ee",
+"voice": "af_bella"
+},
+"b04_110": {
+"engine": "kokoro",
+"text": "bf433dce85de",
+"voice": "af_bella"
+},
+"b04_200": {
+"engine": "kokoro",
+"text": "72ceed577147",
+"voice": "am_onyx"
+},
+"b04_210": {
+"engine": "kokoro",
+"text": "38018fb87b90",
+"voice": "am_onyx"
+},
+"b04_300": {
+"engine": "kokoro",
+"text": "813afd044870",
+"voice": "am_eric"
+},
+"b04_310": {
+"engine": "kokoro",
+"text": "fcb3d1a43fbf",
+"voice": "am_eric"
+},
+"b04_320_beautiful": {
+"engine": "kokoro",
+"text": "f5f8baae41ee",
+"voice": "am_michael"
+},
+"b04_320_truth": {
+"engine": "kokoro",
+"text": "ca3746962a22",
+"voice": "am_michael"
+},
+"b04_330_beautiful": {
+"engine": "kokoro",
+"text": "b1d72345aad7",
+"voice": "am_eric"
+},
+"b04_330_truth": {
+"engine": "kokoro",
+"text": "34a8f9d7ed32",
+"voice": "am_eric"
+},
+"b04_400": {
+"engine": "kokoro",
+"text": "36e0c860d2ec",
+"voice": "am_liam"
+},
+"b04_410": {
+"engine": "kokoro",
+"text": "9b16e76adec1",
+"voice": "am_liam"
+},
+"b04_500": {
+"engine": "kokoro",
+"text": "461385f81e16",
+"voice": "am_fenrir"
+},
+"b04_510": {
+"engine": "kokoro",
+"text": "cb87db480b75",
+"voice": "am_fenrir"
+},
+"b04_520": {
+"engine": "kokoro",
+"text": "c9fda84f53f1",
+"voice": "am_fenrir"
+},
+"b04_530": {
+"engine": "kokoro",
+"text": "24b682c7eb82",
+"voice": "am_michael"
+},
+"b04_540": {
+"engine": "kokoro",
+"text": "7988d5bbc2bf",
+"voice": "am_fenrir"
+},
+"c00_010": {
+"engine": "kokoro",
+"text": "40dc3aa3100b",
+"voice": "am_puck"
+},
+"c00_020": {
+"engine": "kokoro",
+"text": "0d7ff3edb75e",
+"voice": "am_puck"
+},
+"c00_030": {
+"engine": "kokoro",
+"text": "303d90bfa6e2",
+"voice": "am_puck"
+},
+"c00_040": {
+"engine": "kokoro",
+"text": "9b182c6a61c2",
+"voice": "am_michael"
+},
+"e01_010": {
+"engine": "kokoro",
+"text": "ef633e1e02ff",
+"voice": "af_heart"
+},
+"e01_020": {
+"engine": "kokoro",
+"text": "492a465ffbc0",
+"voice": "am_michael"
+},
+"e01_030": {
+"engine": "kokoro",
+"text": "ad05826af297",
+"voice": "af_heart"
+},
+"e01_040": {
+"engine": "kokoro",
+"text": "71294ceb67e7",
+"voice": "am_michael"
+},
+"e01_050": {
+"engine": "kokoro",
+"text": "edadbb8c11de",
+"voice": "af_heart"
+},
+"e01_060": {
+"engine": "kokoro",
+"text": "85493034a423",
+"voice": "af_heart"
+},
+"e01_070_gentle": {
+"engine": "kokoro",
+"text": "1a8dca810816",
+"voice": "am_michael"
+},
+"e01_070_truth": {
+"engine": "kokoro",
+"text": "3056499544dc",
+"voice": "am_michael"
+},
+"e01_080_gentle": {
+"engine": "kokoro",
+"text": "3e3f4195f9d7",
+"voice": "af_heart"
+},
+"e01_080_truth": {
+"engine": "kokoro",
+"text": "14ee2080c145",
+"voice": "af_heart"
+},
+"e01_100_video": {
+"engine": "kokoro",
+"text": "b3c998a68f85",
+"voice": "af_heart"
+},
+"e01_110_video": {
+"engine": "kokoro",
+"text": "6d5a30033e85",
+"voice": "af_heart"
+},
+"e01_200": {
+"engine": "kokoro",
+"text": "66c98faacc03",
+"voice": "af_heart"
+},
+"e01_300_beautiful": {
+"engine": "kokoro",
+"text": "68460bb1aafa",
+"voice": "am_eric"
+},
+"e01_300_truth": {
+"engine": "kokoro",
+"text": "45c6a1bb0a3f",
+"voice": "am_eric"
+},
+"e01_400": {
+"engine": "kokoro",
+"text": "26aae55b72f5",
+"voice": "af_alloy"
+},
+"m01_010": {
+"engine": "kokoro",
+"text": "bd7cf05de38c",
+"voice": "am_echo"
+},
+"m01_020": {
+"engine": "kokoro",
+"text": "d1613a20405f",
+"voice": "am_fenrir"
+},
+"m01_030": {
+"engine": "kokoro",
+"text": "96a8417b0a90",
+"voice": "am_puck"
+},
+"m01_040": {
+"engine": "kokoro",
+"text": "958f2ab9f357",
+"voice": "am_echo"
+},
+"m01_050": {
+"engine": "kokoro",
+"text": "a3ea882045e5",
+"voice": "af_bella"
+},
+"m01_060": {
+"engine": "kokoro",
+"text": "8a98daef52d4",
+"voice": "am_fenrir"
+},
+"m01_070": {
+"engine": "kokoro",
+"text": "450580d19e6d",
+"voice": "am_fenrir"
+},
+"m01_080": {
+"engine": "kokoro",
+"text": "5e754f8b29dc",
+"voice": "am_puck"
+},
+"m01_090": {
+"engine": "kokoro",
+"text": "02ca6bb5ecd2",
+"voice": "af_bella"
+},
+"m01_100": {
+"engine": "kokoro",
+"text": "99184e8bd541",
+"voice": "am_eric"
+},
+"m01_110": {
+"engine": "kokoro",
+"text": "520440fca241",
+"voice": "am_puck"
+},
+"m01_120": {
+"engine": "kokoro",
+"text": "80597f5d4700",
+"voice": "am_michael"
+},
+"m01_130": {
+"engine": "kokoro",
+"text": "c0ef25ef240c",
+"voice": "am_onyx"
+},
+"m01_140_lose": {
+"engine": "kokoro",
+"text": "44e43c3b6c54",
+"voice": "am_puck"
+},
+"m01_140_win": {
+"engine": "kokoro",
+"text": "cefce67a729c",
+"voice": "am_puck"
+},
+"m01_150": {
+"engine": "kokoro",
+"text": "69f6d8a8a940",
+"voice": "am_eric"
+},
+"m01_160": {
+"engine": "kokoro",
+"text": "e748d0b54237",
+"voice": "am_fenrir"
+},
+"m01_170": {
+"engine": "kokoro",
+"text": "de3a6fdaa03b",
+"voice": "am_eric"
+},
+"m01_180": {
+"engine": "kokoro",
+"text": "5b09d75a9703",
+"voice": "af_bella"
+},
+"m01_190": {
+"engine": "kokoro",
+"text": "a0578fd99428",
+"voice": "am_eric"
+},
+"m01_200": {
+"engine": "kokoro",
+"text": "7099423679b8",
+"voice": "am_fenrir"
+},
+"m01_210": {
+"engine": "kokoro",
+"text": "940aece88538",
+"voice": "am_eric"
+},
+"m01_220": {
+"engine": "kokoro",
+"text": "03f86b84a42c",
+"voice": "am_fenrir"
+},
+"m01_250": {
+"engine": "kokoro",
+"text": "819d1a98d121",
+"voice": "am_fenrir"
+},
+"m01_260": {
+"engine": "kokoro",
+"text": "c8dd2c9fe89c",
+"voice": "af_bella"
+},
+"m01_270": {
+"engine": "kokoro",
+"text": "c212cdf9c613",
+"voice": "am_onyx"
+},
+"m01_280": {
+"engine": "kokoro",
+"text": "51066b884fea",
+"voice": "am_michael"
+},
+"m01_290": {
+"engine": "kokoro",
+"text": "fd9433c445a1",
+"voice": "am_eric"
+},
+"m01_300": {
+"engine": "kokoro",
+"text": "7aba4f6a1547",
+"voice": "af_bella"
+},
+"m01_310": {
+"engine": "kokoro",
+"text": "bc08f08aed33",
+"voice": "am_puck"
+},
+"m01_320": {
+"engine": "kokoro",
+"text": "42e0ff3437b3",
+"voice": "am_fenrir"
+},
+"m01_330": {
+"engine": "kokoro",
+"text": "8d771a0f0116",
+"voice": "am_onyx"
+},
+"m01_340": {
+"engine": "kokoro",
+"text": "fa194f3c923d",
+"voice": "am_onyx"
+},
+"m01_350": {
+"engine": "kokoro",
+"text": "de5c90a1672a",
+"voice": "am_michael"
+},
+"m01_360": {
+"engine": "kokoro",
+"text": "316935ae6d8d",
+"voice": "am_onyx"
+},
+"m01_370": {
+"engine": "kokoro",
+"text": "8ac3e30af453",
+"voice": "am_fenrir"
+},
+"m01_380": {
+"engine": "kokoro",
+"text": "b3f3e4384823",
+"voice": "af_bella"
+},
+"m01_390": {
+"engine": "kokoro",
+"text": "699e96fdbb9b",
+"voice": "am_fenrir"
+},
+"m01_400": {
+"engine": "kokoro",
+"text": "cb278e72ca2c",
+"voice": "am_eric"
+},
+"m01_410": {
+"engine": "kokoro",
+"text": "684af5ae2b03",
+"voice": "am_eric"
+},
+"m01_420": {
+"engine": "kokoro",
+"text": "d9353ebe533d",
+"voice": "am_puck"
+},
+"m01_430": {
+"engine": "kokoro",
+"text": "2d85fa0aa691",
+"voice": "am_fenrir"
+},
+"m02_010": {
+"engine": "kokoro",
+"text": "69655a83e899",
+"voice": "am_fenrir"
+},
+"m02_020": {
+"engine": "kokoro",
+"text": "6c404bed3156",
+"voice": "am_onyx"
+},
+"m02_030": {
+"engine": "kokoro",
+"text": "71e509ac78f8",
+"voice": "af_bella"
+},
+"m02_040": {
+"engine": "kokoro",
+"text": "daccdb29953c",
+"voice": "am_puck"
+},
+"m02_050": {
+"engine": "kokoro",
+"text": "504f229ccbe3",
+"voice": "am_echo"
+},
+"m02_060": {
+"engine": "kokoro",
+"text": "4a69e8891991",
+"voice": "am_fenrir"
+},
+"m02_070": {
+"engine": "kokoro",
+"text": "f082ebe72723",
+"voice": "am_eric"
+},
+"m02_080": {
+"engine": "kokoro",
+"text": "c07cb050b87f",
+"voice": "am_fenrir"
+},
+"m02_090": {
+"engine": "kokoro",
+"text": "db473e5e5d92",
+"voice": "am_eric"
+},
+"m02_100": {
+"engine": "kokoro",
+"text": "0cb3af5630f4",
+"voice": "af_bella"
+},
+"m02_110": {
+"engine": "kokoro",
+"text": "5f38f64088ef",
+"voice": "am_fenrir"
+},
+"m02_120": {
+"engine": "kokoro",
+"text": "b9eb8edeabe2",
+"voice": "am_onyx"
+},
+"m02_130": {
+"engine": "kokoro",
+"text": "f2205850a9f0",
+"voice": "am_michael"
+},
+"m02_140": {
+"engine": "kokoro",
+"text": "4cd49a6b78b5",
+"voice": "af_bella"
+},
+"m02_150": {
+"engine": "kokoro",
+"text": "70e6e0b6c36b",
+"voice": "am_puck"
+},
+"m02_160": {
+"engine": "kokoro",
+"text": "c66a06ce13af",
+"voice": "am_eric"
+},
+"m02_190": {
+"engine": "kokoro",
+"text": "6abea5b2aa33",
+"voice": "am_fenrir"
+},
+"m02_200_shoot": {
+"engine": "kokoro",
+"text": "46183e7f634f",
+"voice": "am_eric"
+},
+"m02_200_spare": {
+"engine": "kokoro",
+"text": "8509d0964f7b",
+"voice": "am_michael"
+},
+"m02_210_shoot": {
+"engine": "kokoro",
+"text": "8db6620994f4",
+"voice": "am_fenrir"
+},
+"m02_210_spare": {
+"engine": "kokoro",
+"text": "bc0b6c0279ee",
+"voice": "am_eric"
+},
+"m02_220_shoot": {
+"engine": "kokoro",
+"text": "fa8de29053c8",
+"voice": "am_eric"
+},
+"m02_220_spare": {
+"engine": "kokoro",
+"text": "f70771d7defb",
+"voice": "am_puck"
+},
+"m02_250_spare": {
+"engine": "kokoro",
+"text": "e7b9dfd8ef03",
+"voice": "am_eric"
+},
+"m02_260": {
+"engine": "kokoro",
+"text": "e852f0b1ed38",
+"voice": "am_fenrir"
+},
+"m02_270": {
+"engine": "kokoro",
+"text": "eb5756031039",
+"voice": "af_bella"
+},
+"m02_280": {
+"engine": "kokoro",
+"text": "61a3842d6b6b",
+"voice": "am_fenrir"
+},
+"m03_010": {
+"engine": "kokoro",
+"text": "4bafba77937e",
+"voice": "am_fenrir"
+},
+"m03_020": {
+"engine": "kokoro",
+"text": "55ff448b1df3",
+"voice": "am_onyx"
+},
+"m03_030": {
+"engine": "kokoro",
+"text": "f9406108dd12",
+"voice": "am_puck"
+},
+"m03_040": {
+"engine": "kokoro",
+"text": "431219386725",
+"voice": "am_eric"
+},
+"m03_050": {
+"engine": "kokoro",
+"text": "646fa1e1ca69",
+"voice": "af_bella"
+},
+"m03_060": {
+"engine": "kokoro",
+"text": "f944c3c127b2",
+"voice": "am_fenrir"
+},
+"m03_070": {
+"engine": "kokoro",
+"text": "7727e8ef1a5a",
+"voice": "am_michael"
+},
+"m03_080": {
+"engine": "kokoro",
+"text": "2c3a8fd4f37a",
+"voice": "af_bella"
+},
+"m03_090": {
+"engine": "kokoro",
+"text": "f8f650234c6d",
+"voice": "am_onyx"
+},
+"m03_100": {
+"engine": "kokoro",
+"text": "cd2d27f69ff6",
+"voice": "am_fenrir"
+},
+"m03_110": {
+"engine": "kokoro",
+"text": "16da881fd4ba",
+"voice": "am_eric"
+},
+"m03_120": {
+"engine": "kokoro",
+"text": "2a744a1ec7d4",
+"voice": "am_puck"
+},
+"m03_130": {
+"engine": "kokoro",
+"text": "4d78b9eca1fa",
+"voice": "am_fenrir"
+},
+"m03_150": {
+"engine": "kokoro",
+"text": "a503b9a668c8",
+"voice": "am_fenrir"
+},
+"m03_160": {
+"engine": "kokoro",
+"text": "48c61fc7d479",
+"voice": "af_bella"
+},
+"m03_170": {
+"engine": "kokoro",
+"text": "c8d4e63696c8",
+"voice": "am_michael"
+},
+"m03_180": {
+"engine": "kokoro",
+"text": "8f2abbceec21",
+"voice": "am_eric"
+},
+"m03_190": {
+"engine": "kokoro",
+"text": "546dce027fa9",
+"voice": "am_eric"
+},
+"m03_200": {
+"engine": "kokoro",
+"text": "33c2b606eceb",
+"voice": "af_bella"
+},
+"m03_210": {
+"engine": "kokoro",
+"text": "e5c4aa50dc44",
+"voice": "am_eric"
+},
+"m03_220": {
+"engine": "kokoro",
+"text": "7a1baf8c9f02",
+"voice": "am_onyx"
+},
+"m03_240": {
+"engine": "kokoro",
+"text": "448ad5bb138c",
+"voice": "am_fenrir"
+},
+"m03_250": {
+"engine": "kokoro",
+"text": "c3ce9653df9d",
+"voice": "am_puck"
+},
+"m03_260": {
+"engine": "kokoro",
+"text": "9bf9632e8958",
+"voice": "am_michael"
+},
+"m03_270": {
+"engine": "kokoro",
+"text": "5042b87e24a4",
+"voice": "bf_emma"
+},
+"m03_280": {
+"engine": "kokoro",
+"text": "3c246b24abd2",
+"voice": "bf_emma"
+},
+"m03_290": {
+"engine": "kokoro",
+"text": "6993a9849b5f",
+"voice": "am_fenrir"
+},
+"m03_300": {
+"engine": "kokoro",
+"text": "f05dfe7a98e4",
+"voice": "bf_emma"
+},
+"m04_010": {
+"engine": "kokoro",
+"text": "bc4f7e5c6d63",
+"voice": "af_sarah"
+},
+"m04_020": {
+"engine": "kokoro",
+"text": "41b5c1b674c7",
+"voice": {
+"am_echo": 0.5,
+"am_eric": 0.5
+}
+},
+"m04_030": {
+"engine": "kokoro",
+"text": "27041ead18bc",
+"voice": "af_sarah"
+},
+"m04_040": {
+"engine": "kokoro",
+"text": "0d9b6efdd9d1",
+"voice": "af_sarah"
+},
+"m04_050": {
+"engine": "kokoro",
+"text": "b950bf98357e",
+"voice": "af_sarah"
+},
+"m04_060": {
+"engine": "kokoro",
+"text": "a5e8ea7b7e9f",
+"voice": {
+"am_echo": 0.5,
+"am_eric": 0.5
+}
+},
+"m04_070": {
+"engine": "kokoro",
+"text": "4567097232e1",
+"voice": "af_sarah"
+},
+"m04_080": {
+"engine": "kokoro",
+"text": "124111c1233d",
+"voice": {
+"am_echo": 0.5,
+"am_eric": 0.5
+}
+},
+"m04_090": {
+"engine": "kokoro",
+"text": "4cfbf6fd226e",
+"voice": "af_sarah"
+},
+"m04_100": {
+"engine": "kokoro",
+"text": "1cc650a62976",
+"voice": "am_liam"
+},
+"m04_110": {
+"engine": "kokoro",
+"text": "85db2c393ea6",
+"voice": "af_sarah"
+},
+"m04_120": {
+"engine": "kokoro",
+"text": "1edf5b86166f",
+"voice": "af_sarah"
+},
+"m04_130": {
+"engine": "kokoro",
+"text": "06b3ef4ef72b",
+"voice": "am_liam"
+},
+"m04_140": {
+"engine": "kokoro",
+"text": "2165fd957d5b",
+"voice": "am_fenrir"
+},
+"m04_150": {
+"engine": "kokoro",
+"text": "6f0c98bfd396",
+"voice": "af_sarah"
+},
+"m04_160": {
+"engine": "kokoro",
+"text": "64dfd2c507aa",
+"voice": "af_sarah"
+},
+"m04_170": {
+"engine": "kokoro",
+"text": "e235302741cd",
+"voice": "af_sarah"
+},
+"m04_180": {
+"engine": "kokoro",
+"text": "91ff1b278308",
+"voice": "af_sarah"
+},
+"m04_190": {
+"engine": "kokoro",
+"text": "88029b502732",
+"voice": "af_sarah"
+},
+"m04_200": {
+"engine": "kokoro",
+"text": "5364622c5f56",
+"voice": {
+"am_echo": 0.5,
+"am_eric": 0.5
+}
+},
+"m04_210": {
+"engine": "kokoro",
+"text": "f75aeb804993",
+"voice": "af_sarah"
+},
+"m05_010": {
+"engine": "kokoro",
+"text": "3c47514fae3c",
+"voice": "am_liam"
+},
+"m05_020": {
+"engine": "kokoro",
+"text": "bdedbab5909f",
+"voice": "am_fenrir"
+},
+"m05_030": {
+"engine": "kokoro",
+"text": "19c550a08023",
+"voice": "am_puck"
+},
+"m05_040": {
+"engine": "kokoro",
+"text": "15da29822f5d",
+"voice": "af_bella"
+},
+"m05_050": {
+"engine": "kokoro",
+"text": "4e216d13353d",
+"voice": "am_onyx"
+},
+"m05_060": {
+"engine": "kokoro",
+"text": "2ab6284cfd24",
+"voice": "am_fenrir"
+},
+"m05_070": {
+"engine": "kokoro",
+"text": "c96f04b1f747",
+"voice": "am_michael"
+},
+"m05_080": {
+"engine": "kokoro",
+"text": "5cc26f454fa8",
+"voice": "am_eric"
+},
+"m05_090": {
+"engine": "kokoro",
+"text": "e87242e239ab",
+"voice": "af_bella"
+},
+"m05_100": {
+"engine": "kokoro",
+"text": "51ed78fef6c1",
+"voice": "am_michael"
+},
+"m05_110": {
+"engine": "kokoro",
+"text": "c3d510679a1b",
+"voice": "am_fenrir"
+},
+"m05_120": {
+"engine": "kokoro",
+"text": "e65530fc5c3e",
+"voice": "am_puck"
+},
+"m05_130": {
+"engine": "kokoro",
+"text": "3ddaaa96a5e5",
+"voice": "am_eric"
+},
+"m05_140": {
+"engine": "kokoro",
+"text": "b2dc817625b2",
+"voice": "bm_george"
+},
+"m05_150": {
+"engine": "kokoro",
+"text": "3d6218e4e4b1",
+"voice": "bm_george"
+},
+"m05_160": {
+"engine": "kokoro",
+"text": "78ce110f6cbd",
+"voice": "am_fenrir"
+},
+"m05_170": {
+"engine": "kokoro",
+"text": "ebb6510ed6db",
+"voice": "bm_george"
+},
+"m05_180": {
+"engine": "kokoro",
+"text": "d4600f73b0e4",
+"voice": "am_eric"
+},
+"m05_190": {
+"engine": "kokoro",
+"text": "97f73e9480a4",
+"voice": "am_fenrir"
+},
+"m05_200": {
+"engine": "kokoro",
+"text": "e46d88e3d705",
+"voice": "af_bella"
+},
+"m05_210": {
+"engine": "kokoro",
+"text": "60a9dd21c9f0",
+"voice": "am_fenrir"
+},
+"m05_220": {
+"engine": "kokoro",
+"text": "7625077ce559",
+"voice": "am_onyx"
+},
+"m05_230": {
+"engine": "kokoro",
+"text": "68c80d74e882",
+"voice": "am_liam"
+},
+"m05_240": {
+"engine": "kokoro",
+"text": "1a33e222ce61",
+"voice": "am_michael"
+},
+"m05_250": {
+"engine": "kokoro",
+"text": "d80312393f4f",
+"voice": "am_liam"
+},
+"m05_300": {
+"engine": "kokoro",
+"text": "0759c65a220f",
+"voice": "am_adam"
+},
+"m05_310": {
+"engine": "kokoro",
+"text": "f8a6cfe6d51b",
+"voice": "am_fenrir"
+},
+"m05_320": {
+"engine": "kokoro",
+"text": "eed4d7e67c86",
+"voice": "am_adam"
+},
+"m05_330": {
+"engine": "kokoro",
+"text": "a1af5c23d5d0",
+"voice": "bf_emma"
+},
+"m05_340": {
+"engine": "kokoro",
+"text": "52b869e63016",
+"voice": "am_adam"
+},
+"m05_350": {
+"engine": "kokoro",
+"text": "87cca50f14ed",
+"voice": "am_adam"
+},
+"m05_360": {
+"engine": "kokoro",
+"text": "ef094003400c",
+"voice": "af_bella"
+},
+"m05_370": {
+"engine": "kokoro",
+"text": "d1efa9168759",
+"voice": "am_fenrir"
+},
+"m06_010": {
+"engine": "kokoro",
+"text": "3c29aefb0d4e",
+"voice": "am_fenrir"
+},
+"m06_020": {
+"engine": "kokoro",
+"text": "b4e8d6e5c6b7",
+"voice": "am_puck"
+},
+"m06_030": {
+"engine": "kokoro",
+"text": "d637b74f7322",
+"voice": "am_michael"
+},
+"m06_040": {
+"engine": "kokoro",
+"text": "d69f660b1fc3",
+"voice": "am_puck"
+},
+"m06_050": {
+"engine": "kokoro",
+"text": "b3c95cf9f6f1",
+"voice": "am_puck"
+},
+"m06_060": {
+"engine": "kokoro",
+"text": "68aa51065c9c",
+"voice": "am_eric"
+},
+"m06_070": {
+"engine": "kokoro",
+"text": "df38ca62d9ed",
+"voice": "am_fenrir"
+},
+"m06_080": {
+"engine": "kokoro",
+"text": "e7e6444c3a44",
+"voice": "af_bella"
+},
+"m06_090": {
+"engine": "kokoro",
+"text": "8d2d2339c823",
+"voice": "am_puck"
+},
+"m06_100": {
+"engine": "kokoro",
+"text": "afefcd9b8e6a",
+"voice": "am_michael"
+},
+"m06_110": {
+"engine": "kokoro",
+"text": "d9c08585f164",
+"voice": "am_onyx"
+},
+"m06_120": {
+"engine": "kokoro",
+"text": "464922f5ffbc",
+"voice": "am_fenrir"
+},
+"m06_130": {
+"engine": "kokoro",
+"text": "e398dd7b7b2d",
+"voice": "am_eric"
+},
+"m06_140": {
+"engine": "kokoro",
+"text": "126c805a1c13",
+"voice": "bf_emma"
+},
+"m06_150": {
+"engine": "kokoro",
+"text": "c2e8476e938d",
+"voice": "am_fenrir"
+},
+"m06_160": {
+"engine": "kokoro",
+"text": "236e1406dd6a",
+"voice": "af_bella"
+},
+"m06_170": {
+"engine": "kokoro",
+"text": "4e690541a220",
+"voice": "am_fenrir"
+},
+"m06_180": {
+"engine": "kokoro",
+"text": "f6c58d77919f",
+"voice": "am_puck"
+},
+"m06_190": {
+"engine": "kokoro",
+"text": "bb0bf5b27745",
+"voice": "am_fenrir"
+},
+"m06_200": {
+"engine": "kokoro",
+"text": "f78dbeb5b633",
+"voice": "am_puck"
+},
+"m06_210": {
+"engine": "kokoro",
+"text": "a9b70aee024c",
+"voice": "am_onyx"
+},
+"m06_220": {
+"engine": "kokoro",
+"text": "4a11ade7ce34",
+"voice": "am_eric"
+},
+"m06_230": {
+"engine": "kokoro",
+"text": "14d1fe1562e5",
+"voice": "am_fenrir"
+},
+"m07_010": {
+"engine": "kokoro",
+"text": "5c1d88f5b998",
+"voice": "am_michael"
+},
+"m07_020": {
+"engine": "kokoro",
+"text": "7bf9fb42427f",
+"voice": "af_bella"
+},
+"m07_030": {
+"engine": "kokoro",
+"text": "70abf7167eb8",
+"voice": "am_onyx"
+},
+"m07_040": {
+"engine": "kokoro",
+"text": "1fd7eb0fcdf5",
+"voice": "am_fenrir"
+},
+"m07_050": {
+"engine": "kokoro",
+"text": "60acdf3a18a7",
+"voice": "am_michael"
+},
+"m07_060": {
+"engine": "kokoro",
+"text": "000149c8a6df",
+"voice": "am_puck"
+},
+"m07_070": {
+"engine": "kokoro",
+"text": "39555ab93951",
+"voice": "am_eric"
+},
+"m07_080": {
+"engine": "kokoro",
+"text": "bcd041213e80",
+"voice": "am_puck"
+},
+"m07_090": {
+"engine": "kokoro",
+"text": "b676c1cc2ecf",
+"voice": "am_michael"
+},
+"m07_100": {
+"engine": "kokoro",
+"text": "d44e93d8622f",
+"voice": "am_eric"
+},
+"m07_110": {
+"engine": "kokoro",
+"text": "139073b51b8c",
+"voice": "am_fenrir"
+},
+"m07_120_farm": {
+"engine": "kokoro",
+"text": "b30ea1e84e73",
+"voice": "am_fenrir"
+},
+"m07_120_walt": {
+"engine": "kokoro",
+"text": "7830b2ee3cd6",
+"voice": "am_santa"
+},
+"m07_130_farm": {
+"engine": "kokoro",
+"text": "21cbd00114f9",
+"voice": {
+"am_fenrir": 0.5,
+"am_santa": 0.5
+}
+},
+"m07_130_walt": {
+"engine": "kokoro",
+"text": "308fe8f5ddf7",
+"voice": "am_santa"
+},
+"m07_140_farm": {
+"engine": "kokoro",
+"text": "06a0ab864fc0",
+"voice": "am_michael"
+},
+"m07_140_walt": {
+"engine": "kokoro",
+"text": "3519afd047c5",
+"voice": "am_michael"
+},
+"m07_150_farm": {
+"engine": "kokoro",
+"text": "249963e71e27",
+"voice": {
+"am_fenrir": 0.5,
+"am_santa": 0.5
+}
+},
+"m07_150_walt": {
+"engine": "kokoro",
+"text": "7d64399b0b9e",
+"voice": "am_santa"
+},
+"m07_200": {
+"engine": "kokoro",
+"text": "2f4fb5c4c459",
+"voice": "af_bella"
+},
+"m07_210": {
+"engine": "kokoro",
+"text": "b6b6c0d27422",
+"voice": "af_sky"
+},
+"m07_220": {
+"engine": "kokoro",
+"text": "e4fd4db916be",
+"voice": "am_michael"
+},
+"m07_230": {
+"engine": "kokoro",
+"text": "8494b6f71dd6",
+"voice": "af_sky"
+},
+"m07_240": {
+"engine": "kokoro",
+"text": "608173228b7c",
+"voice": "am_michael"
+},
+"m07_250": {
+"engine": "kokoro",
+"text": "7697b75ecf73",
+"voice": "am_puck"
+},
+"m07_300": {
+"engine": "kokoro",
+"text": "b46ac1bc5cbe",
+"voice": "bf_emma"
+},
+"m07_310": {
+"engine": "kokoro",
+"text": "862acfaefc55",
+"voice": "bf_emma"
+},
+"m07_320": {
+"engine": "kokoro",
+"text": "e5d184bc866a",
+"voice": "am_fenrir"
+},
+"m07_330": {
+"engine": "kokoro",
+"text": "0bccbd2cd52d",
+"voice": "am_puck"
+},
+"m07_400": {
+"engine": "kokoro",
+"text": "706a3c93b6f7",
+"voice": "am_eric"
+},
+"m07_410": {
+"engine": "kokoro",
+"text": "7fa5e5fbbc9e",
+"voice": "am_onyx"
+},
+"m07_420": {
+"engine": "kokoro",
+"text": "2fca868a7fc3",
+"voice": "af_bella"
+},
+"m07_430": {
+"engine": "kokoro",
+"text": "b45c173d683a",
+"voice": "am_michael"
+},
+"m07_440": {
+"engine": "kokoro",
+"text": "b872c3b13ab5",
+"voice": "am_eric"
+},
+"m07_450": {
+"engine": "kokoro",
+"text": "4747943832a3",
+"voice": "af_bella"
+},
+"m07_470": {
+"engine": "kokoro",
+"text": "580f38805e1e",
+"voice": "am_onyx"
+},
+"m07_480": {
+"engine": "kokoro",
+"text": "2759ee1f3e77",
+"voice": "af_nova"
+},
+"m07_490": {
+"engine": "kokoro",
+"text": "3e156c1cbaea",
+"voice": "af_bella"
+},
+"m07_500_chase": {
+"engine": "kokoro",
+"text": "ef629fbd95d5",
+"voice": "am_michael"
+},
+"m07_500_save": {
+"engine": "kokoro",
+"text": "730b9c90eb2d",
+"voice": "am_michael"
+},
+"m07_510_chase": {
+"engine": "kokoro",
+"text": "baf8c7a562fa",
+"voice": "af_bella"
+},
+"m07_510_save": {
+"engine": "kokoro",
+"text": "d6c179a90420",
+"voice": "af_nova"
+},
+"m07_520_save": {
+"engine": "kokoro",
+"text": "c7df9fc031cd",
+"voice": "am_onyx"
+},
+"m07_600": {
+"engine": "kokoro",
+"text": "c5b6e7cb9ee7",
+"voice": "af_bella"
+},
+"m07_610": {
+"engine": "kokoro",
+"text": "e7034b36f844",
+"voice": "am_eric"
+},
+"m08_010": {
+"engine": "kokoro",
+"text": "5642de5d972d",
+"voice": "bf_emma"
+},
+"m08_020_chase": {
+"engine": "kokoro",
+"text": "5c03fc55bd09",
+"voice": "af_sarah"
+},
+"m08_020_save": {
+"engine": "kokoro",
+"text": "00f9f0708728",
+"voice": "af_sarah"
+},
+"m08_030": {
+"engine": "kokoro",
+"text": "c4d1af513356",
+"voice": "am_fenrir"
+},
+"m08_040": {
+"engine": "kokoro",
+"text": "6f6a604ccc4a",
+"voice": "af_bella"
+},
+"m08_050": {
+"engine": "kokoro",
+"text": "bb5817b41609",
+"voice": "am_onyx"
+},
+"m08_060": {
+"engine": "kokoro",
+"text": "2462ce889893",
+"voice": "am_michael"
+},
+"m08_080": {
+"engine": "kokoro",
+"text": "a03fb404e5f8",
+"voice": "af_bella"
+},
+"m08_090": {
+"engine": "kokoro",
+"text": "2927e8ffe998",
+"voice": "am_eric"
+},
+"m08_100": {
+"engine": "kokoro",
+"text": "99ae5b0b3fca",
+"voice": "am_michael"
+},
+"m08_110": {
+"engine": "kokoro",
+"text": "5d73d71d4b1f",
+"voice": "am_onyx"
+},
+"m08_120": {
+"engine": "kokoro",
+"text": "22ef4e496b35",
+"voice": "af_bella"
+},
+"m08_130": {
+"engine": "kokoro",
+"text": "66001ed00f52",
+"voice": "am_michael"
+},
+"m08_140": {
+"engine": "kokoro",
+"text": "a99c28d301c1",
+"voice": "bm_daniel"
+},
+"m08_200": {
+"engine": "kokoro",
+"text": "d71d5cffaa1a",
+"voice": "bm_daniel"
+},
+"m08_210_tell": {
+"engine": "kokoro",
+"text": "3df46d0a8a03",
+"voice": "am_michael"
+},
+"m08_210_threat": {
+"engine": "kokoro",
+"text": "7129fe444912",
+"voice": "am_michael"
+},
+"m08_220_tell": {
+"engine": "kokoro",
+"text": "3e4b6fbad98b",
+"voice": "bm_daniel"
+},
+"m08_220_threat": {
+"engine": "kokoro",
+"text": "8fbb029092fd",
+"voice": "bm_daniel"
+},
+"m08_230_tell": {
+"engine": "kokoro",
+"text": "05620aaa45a2",
+"voice": "bm_daniel"
+},
+"m08_230_threat": {
+"engine": "kokoro",
+"text": "f64919ac414d",
+"voice": "bm_daniel"
+},
+"m08_240_tell": {
+"engine": "kokoro",
+"text": "c28e0be29d3d",
+"voice": "bm_daniel"
+},
+"m08_300": {
+"engine": "kokoro",
+"text": "67f237056950",
+"voice": "bf_emma"
+},
+"m08_310": {
+"engine": "kokoro",
+"text": "e5285e57f39f",
+"voice": "af_sarah"
+},
+"m08_320": {
+"engine": "kokoro",
+"text": "43c77e744473",
+"voice": "af_bella"
+},
+"m08_330": {
+"engine": "kokoro",
+"text": "48a3f50d57cf",
+"voice": "af_sarah"
+},
+"m09_010": {
+"engine": "kokoro",
+"text": "4080d2ee7cbf",
+"voice": "zm_yunxi"
+},
+"m09_020": {
+"engine": "kokoro",
+"text": "9802a83f6b89",
+"voice": "zf_xiaoyi"
+},
+"m09_030": {
+"engine": "kokoro",
+"text": "81dd4594e432",
+"voice": "zm_yunjian"
+},
+"m09_040": {
+"engine": "kokoro",
+"text": "f826b853171f",
+"voice": "zf_xiaoyi"
+},
+"m09_050": {
+"engine": "kokoro",
+"text": "4d330d1f8510",
+"voice": "zm_yunjian"
+},
+"m09_060": {
+"engine": "kokoro",
+"text": "3fa0cd551509",
+"voice": "zf_xiaoyi"
+},
+"m09_070": {
+"engine": "kokoro",
+"text": "43ecc403795e",
+"voice": "zm_yunjian"
+},
+"m09_080": {
+"engine": "kokoro",
+"text": "90a43af8d0f9",
+"voice": "zf_xiaoyi"
+},
+"m09_090": {
+"engine": "kokoro",
+"text": "05b161523df0",
+"voice": "zm_yunjian"
+},
+"m09_100": {
+"engine": "kokoro",
+"text": "aab4bcad9544",
+"voice": "zf_xiaoyi"
+},
+"m09_110": {
+"engine": "kokoro",
+"text": "6a2af48b3f6c",
+"voice": "zm_yunxi"
+},
+"m09_120": {
+"engine": "kokoro",
+"text": "554ae2832f0b",
+"voice": "zf_xiaoyi"
+},
+"m09_130": {
+"engine": "kokoro",
+"text": "79aabddcc92c",
+"voice": "zm_yunxi"
+},
+"m09_140": {
+"engine": "kokoro",
+"text": "30dc475c7d7a",
+"voice": "zf_xiaoyi"
+},
+"m09_150": {
+"engine": "kokoro",
+"text": "ecf86d31967a",
+"voice": "zm_yunjian"
+},
+"m09_160": {
+"engine": "kokoro",
+"text": "ea4deeb238da",
+"voice": "zf_xiaoyi"
+},
+"m09_170": {
+"engine": "kokoro",
+"text": "18206c043348",
+"voice": "zf_xiaoyi"
+},
+"m09_180": {
+"engine": "kokoro",
+"text": "2c99b602f743",
+"voice": "zm_yunjian"
+},
+"m09_190": {
+"engine": "kokoro",
+"text": "e7a4572dcd90",
+"voice": "zf_xiaoyi"
+},
+"m09_200": {
+"engine": "kokoro",
+"text": "ee6a25e084c4",
+"voice": "zf_xiaoyi"
+},
+"m09_210": {
+"engine": "kokoro",
+"text": "bd26f416a0df",
+"voice": "zm_yunxi"
+},
+"m09_220": {
+"engine": "kokoro",
+"text": "c4acea826b35",
+"voice": "zf_xiaoyi"
+},
+"m09_230": {
+"engine": "kokoro",
+"text": "d3d0cc5d2c36",
+"voice": "zf_xiaoyi"
+},
+"m09_240": {
+"engine": "kokoro",
+"text": "c079b995a7f6",
+"voice": "zf_xiaoyi"
+},
+"m09_250": {
+"engine": "kokoro",
+"text": "93120ad7d63d",
+"voice": "af_sarah"
+},
+"m10_010": {
+"engine": "kokoro",
+"text": "c90d2417cad4",
+"voice": "bf_emma"
+},
+"m10_020": {
+"engine": "kokoro",
+"text": "cca0c72627bf",
+"voice": "am_liam"
+},
+"m10_030_hard": {
+"engine": "kokoro",
+"text": "47075d1409b0",
+"voice": "bf_emma"
+},
+"m10_040_hard": {
+"engine": "kokoro",
+"text": "3752fbc5d0ae",
+"voice": "am_onyx"
+},
+"m10_040_kang": {
+"engine": "kokoro",
+"text": "f9ec7ff85e57",
+"voice": "am_eric"
+},
+"m10_050_kang": {
+"engine": "kokoro",
+"text": "9e5f0d651104",
+"voice": "af_bella"
+},
+"m10_060_kang": {
+"engine": "kokoro",
+"text": "2a6156ad0177",
+"voice": "am_eric"
+},
+"m10_080_kang": {
+"engine": "kokoro",
+"text": "1933506f9bcd",
+"voice": "am_eric"
+},
+"m10_090_kang": {
+"engine": "kokoro",
+"text": "3182b4242402",
+"voice": "am_michael"
+},
+"m10_100": {
+"engine": "kokoro",
+"text": "86a2ea653b99",
+"voice": "am_eric"
+},
+"m10_110": {
+"engine": "kokoro",
+"text": "387fca2d30aa",
+"voice": "af_bella"
+},
+"m10_120": {
+"engine": "kokoro",
+"text": "7ed4ab24f60d",
+"voice": "am_michael"
+},
+"m10_140": {
+"engine": "kokoro",
+"text": "51bd238ce29a",
+"voice": "bf_emma"
+},
+"m10_150": {
+"engine": "kokoro",
+"text": "51ed78fef6c1",
+"voice": "am_onyx"
+},
+"m10_160": {
+"engine": "kokoro",
+"text": "d8b3fe2361e3",
+"voice": "am_michael"
+},
+"m10_190": {
+"engine": "kokoro",
+"text": "4eafc5b31037",
+"voice": "am_eric"
+},
+"m10_200_disarm": {
+"engine": "kokoro",
+"text": "4b4524a8e5d4",
+"voice": "am_michael"
+},
+"m10_200_shoot": {
+"engine": "kokoro",
+"text": "1308f69ed74e",
+"voice": "bf_emma"
+},
+"m10_210_disarm": {
+"engine": "kokoro",
+"text": "94204a47cb70",
+"voice": "bf_emma"
+},
+"m10_210_shoot": {
+"engine": "kokoro",
+"text": "516ef3616a2d",
+"voice": "am_eric"
+},
+"m10_300": {
+"engine": "kokoro",
+"text": "42d642a205ad",
+"voice": "am_liam"
+},
+"m11_010": {
+"engine": "kokoro",
+"text": "6df426085598",
+"voice": "af_sarah"
+},
+"m11_020": {
+"engine": "kokoro",
+"text": "35f3d04e494b",
+"voice": "af_bella"
+},
+"m11_030": {
+"engine": "kokoro",
+"text": "53e7a1259d52",
+"voice": "af_sarah"
+},
+"m11_040": {
+"engine": "kokoro",
+"text": "2bb0585c3860",
+"voice": "am_eric"
+},
+"m11_050": {
+"engine": "kokoro",
+"text": "51cc5332307c",
+"voice": "am_fenrir"
+},
+"m11_060": {
+"engine": "kokoro",
+"text": "72c330fa4213",
+"voice": "af_bella"
+},
+"m11_070": {
+"engine": "kokoro",
+"text": "735885221844",
+"voice": "am_onyx"
+},
+"m11_080": {
+"engine": "kokoro",
+"text": "5bf2b3631a6d",
+"voice": "af_sarah"
+},
+"m11_090": {
+"engine": "kokoro",
+"text": "d87918f5e749",
+"voice": "am_michael"
+},
+"m11_100": {
+"engine": "kokoro",
+"text": "7ae0c4be6182",
+"voice": "af_sarah"
+},
+"m11_110": {
+"engine": "kokoro",
+"text": "4ceca1542f19",
+"voice": "am_eric"
+},
+"m11_120": {
+"engine": "kokoro",
+"text": "ffe99852c05c",
+"voice": "af_sarah"
+},
+"m11_130": {
+"engine": "kokoro",
+"text": "1ab4b4ad6284",
+"voice": {
+"am_adam": 0.5,
+"am_onyx": 0.5
+}
+},
+"m11_140": {
+"engine": "kokoro",
+"text": "43d7c7cc4177",
+"voice": "bf_emma"
+},
+"m11_150": {
+"engine": "kokoro",
+"text": "31362ec06c7f",
+"voice": "am_onyx"
+},
+"m11_200": {
+"engine": "kokoro",
+"text": "f0470b03188c",
+"voice": "am_adam"
+},
+"m11_210": {
+"engine": "kokoro",
+"text": "2a7fcd448772",
+"voice": "bf_emma"
+},
+"m11_220": {
+"engine": "kokoro",
+"text": "eeee8ce74482",
+"voice": "am_adam"
+},
+"m11_230": {
+"engine": "kokoro",
+"text": "22c25e748b21",
+"voice": "am_adam"
+},
+"m11_240": {
+"engine": "kokoro",
+"text": "e875d3b48225",
+"voice": "bf_emma"
+},
+"m11_300": {
+"engine": "kokoro",
+"text": "d1220e5d2be4",
+"voice": "af_sarah"
+},
+"m11_310": {
+"engine": "kokoro",
+"text": "d3a3781845bd",
+"voice": "am_fenrir"
+},
+"m12_010": {
+"engine": "kokoro",
+"text": "287c2c09df1a",
+"voice": "am_liam"
+},
+"m12_020": {
+"engine": "kokoro",
+"text": "dcbd5523a72c",
+"voice": "am_eric"
+},
+"m12_030": {
+"engine": "kokoro",
+"text": "f6bbe8e1dca4",
+"voice": "am_liam"
+},
+"m12_040": {
+"engine": "kokoro",
+"text": "821b424ef179",
+"voice": "am_fenrir"
+},
+"m12_050": {
+"engine": "kokoro",
+"text": "aaf665b33029",
+"voice": "af_bella"
+},
+"m12_060": {
+"engine": "kokoro",
+"text": "e82f69412831",
+"voice": "am_michael"
+},
+"m12_080": {
+"engine": "kokoro",
+"text": "20fbdf058ebf",
+"voice": "am_eric"
+},
+"m12_090": {
+"engine": "kokoro",
+"text": "407ed5ea7299",
+"voice": "am_fenrir"
+},
+"m12_100": {
+"engine": "kokoro",
+"text": "34cec7d79e88",
+"voice": "am_michael"
+},
+"m12_110": {
+"engine": "kokoro",
+"text": "db1b7f7d5f61",
+"voice": "am_fenrir"
+},
+"m12_120": {
+"engine": "kokoro",
+"text": "3f061d36e645",
+"voice": "am_fenrir"
+},
+"m12_130": {
+"engine": "kokoro",
+"text": "7c488a4c6d31",
+"voice": "af_bella"
+},
+"m12_140": {
+"engine": "kokoro",
+"text": "e88b90cd889d",
+"voice": "am_fenrir"
+},
+"m12_150": {
+"engine": "kokoro",
+"text": "96e80f884969",
+"voice": "af_bella"
+},
+"m12_160": {
+"engine": "kokoro",
+"text": "c963c75366f9",
+"voice": "am_eric"
+},
+"m12_170": {
+"engine": "kokoro",
+"text": "96bd6d7e3aa3",
+"voice": "af_bella"
+},
+"m12_180": {
+"engine": "kokoro",
+"text": "db2e994c5013",
+"voice": "bm_george"
+},
+"m12_190": {
+"engine": "kokoro",
+"text": "c90ea388cc32",
+"voice": "am_michael"
+},
+"m12_200": {
+"engine": "kokoro",
+"text": "9d9945624779",
+"voice": "bm_george"
+},
+"m12_210": {
+"engine": "kokoro",
+"text": "77bf2a228518",
+"voice": "bm_george"
+},
+"m12_220": {
+"engine": "kokoro",
+"text": "1928f7c9245b",
+"voice": "bm_george"
+},
+"m12_230": {
+"engine": "kokoro",
+"text": "3b6242d63517",
+"voice": "am_michael"
+},
+"m12_240": {
+"engine": "kokoro",
+"text": "61f1a222f687",
+"voice": "bm_george"
+},
+"m12_250": {
+"engine": "kokoro",
+"text": "df28f2e4b0c5",
+"voice": "am_michael"
+},
+"m12_300": {
+"engine": "kokoro",
+"text": "fba457415d9c",
+"voice": "af_bella"
+},
+"m12_310": {
+"engine": "kokoro",
+"text": "14696128cf6c",
+"voice": "am_michael"
+},
+"m12_320": {
+"engine": "kokoro",
+"text": "9842e9563f92",
+"voice": "af_bella"
+},
+"m12_330": {
+"engine": "kokoro",
+"text": "29f5703e7cc2",
+"voice": "am_michael"
+},
+"m12_400": {
+"engine": "kokoro",
+"text": "9d21262d972a",
+"voice": "am_liam"
+}
+}
