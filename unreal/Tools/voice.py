@@ -6,6 +6,12 @@ Engines:
               Model files (~350 MB) are downloaded once from GitHub into unreal/Tools/.kokoro/.
               Speaks English and Mandarin. Lines in Korean or Russian are skipped (kept from ElevenLabs).
   elevenlabs  Uses the environment's ElevenLabs key (added by the proxy). Only voices lines with no WAV yet.
+  chatterbox  Free, open-source Chatterbox (MIT), the most expressive: acts lines out (shouts, breaks up).
+              Clones each character's voice from a reference clip in unreal/Story/voice_refs/ (made by
+              --build-refs with Kokoro, so every character keeps the voice they had). Speaks English plus
+              Korean, Russian and Mandarin (multilingual model). Slow on CPU (~25 s per line), so raw renders
+              are kept in git: unreal/Story/voice_raw_cbx/<line_id>.flac.
+              Needs torch + chatterbox-tts (a separate venv), and HF_HUB_DISABLE_XET=1 on this network.
 
 Each line is rendered raw, then mastered by master.py (room acoustics, delivery EQ, radio, level):
   raw Kokoro renders:      unreal/Tools/.cache/raw/<line_id>.wav   (not in git; re-rendered on demand, free)
@@ -20,10 +26,12 @@ Script line format: [id, speaker, spoken, fx?, subtitle?]; fx is '', 'radio', 'c
 Voices per speaker are in unreal/Story/script/cast.json ('voices' for ElevenLabs, 'kokoro' for Kokoro).
 Needs ffmpeg; Kokoro also needs:  pip install kokoro-onnx soundfile
 
-Usage:  python3 unreal/Tools/voice.py [--engine kokoro|elevenlabs] [--remaster] [script.json ...]
-        (no scripts = all of opening, act1, act2, act3; --remaster re-runs mastering from the raw renders)
+Usage:  python3 unreal/Tools/voice.py [--engine kokoro|elevenlabs|chatterbox] [--remaster] [--only id,id] [script.json ...]
+        (no scripts = all of opening, act1, act2, act3; --remaster re-runs mastering from the raw renders;
+         --only renders just those line ids)
+        python3 unreal/Tools/voice.py --build-refs    (Kokoro reference clips for Chatterbox)
 """
-import argparse, csv, hashlib, json, os, re, shutil, subprocess, sys, tempfile
+import argparse, csv, hashlib, json, math, os, re, shutil, subprocess, sys, tempfile
 
 import master as M
 
@@ -32,10 +40,14 @@ VO_ROOT = os.path.join(ROOT, 'Content', 'Audio', 'VO')
 MANIFEST = os.path.join(VO_ROOT, 'manifest.json')
 RAW_KOKORO = os.path.join(ROOT, 'Tools', '.cache', 'raw')
 RAW_ELEVEN = os.path.join(ROOT, 'Story', 'voice_raw')
+RAW_CBX = os.path.join(ROOT, 'Story', 'voice_raw_cbx')
+REFS = os.path.join(ROOT, 'Story', 'voice_refs')
 RENDER_VERSION = 2          # bump to re-render every Kokoro line
 DELIVERY_SPEED = {'shout': 1.08, 'quiet': 0.92, 'normal': 1.0}
 KOREAN_OR_RUSSIAN = re.compile('[\u0400-\u04ff\uac00-\ud7af\u1100-\u11ff]')
 CJK = re.compile('[\u4e00-\u9fff]')
+HANGUL = re.compile('[\uac00-\ud7af\u1100-\u11ff]')
+CYRILLIC = re.compile('[\u0400-\u04ff]')
 
 # --- ElevenLabs -------------------------------------------------------------------------------
 EL_MODEL = 'eleven_multilingual_v2'
@@ -96,7 +108,99 @@ def kokoro(spec, text, out_path, lang, speed):
     sf.write(out_path, samples, sr)
 
 
+# --- Chatterbox -------------------------------------------------------------------------------
+CBX_RENDER_VERSION = 1      # bump to re-render every Chatterbox line
+CBX_PARAMS = {'shout': (0.85, 0.3), 'quiet': (0.4, 0.5), 'normal': (0.55, 0.45)}  # (exaggeration, cfg_weight)
+CBX_RATE = {'en': 14, 'ko': 5, 'zh': 5, 'ru': 12}  # rough characters per second, for the length check
+REF_TEXT = ("I've been out here a long time, and I've seen a lot of weather. Some days the ice holds, "
+            "and some days it doesn't. You learn to listen to it, and you learn to wait. "
+            "That's all any of us can really do.")
+_cbx = {}
+
+
+def cbx_lang(text):
+    if HANGUL.search(text):
+        return 'ko'
+    if CYRILLIC.search(text):
+        return 'ru'
+    if CJK.search(text):
+        return 'zh'
+    return 'en'
+
+
+def cbx_model(kind):
+    if kind not in _cbx:
+        import torch
+        torch.set_num_threads(4)
+        if kind == 'en':
+            from chatterbox.tts import ChatterboxTTS
+            _cbx[kind] = ChatterboxTTS.from_pretrained(device='cpu')
+        else:
+            from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+            _cbx[kind] = ChatterboxMultilingualTTS.from_pretrained(device='cpu')
+    return _cbx[kind]
+
+
+def chatterbox(ref, text, out_path, kind, lid):
+    """Render one line; retry with a new seed when the length is far off. Returns seconds."""
+    import torch, soundfile as sf
+    lang = cbx_lang(text)
+    ex, cfg = CBX_PARAMS[kind]
+    m = cbx_model('en' if lang == 'en' else 'mtl')
+    expected = max(0.8, len(text) / CBX_RATE[lang])
+    best = None
+    for attempt in range(3):
+        torch.manual_seed(int(hashlib.sha1(f'{lid}|{attempt}'.encode()).hexdigest()[:8], 16))
+        if lang == 'en':
+            w = m.generate(text, audio_prompt_path=ref, exaggeration=ex, cfg_weight=cfg)
+        else:
+            w = m.generate(text, language_id=lang, audio_prompt_path=ref, exaggeration=ex, cfg_weight=cfg)
+        x = w.squeeze().detach().cpu().numpy()
+        secs = len(x) / m.sr
+        score = abs(math.log(max(secs, 0.05) / expected))
+        if best is None or score < best[0]:
+            best = (score, x, secs)
+        if expected * 0.35 <= secs <= expected * 3 + 1:
+            break
+        print(f'  retry {attempt + 1}: {secs:.1f} s, expected about {expected:.1f} s', flush=True)
+    sf.write(out_path, best[1], m.sr, subtype='PCM_16')
+    return best[2]
+
+
+def file_digest(path):
+    return hashlib.sha1(open(path, 'rb').read()).hexdigest()[:12]
+
+
+def build_refs():
+    """One ~10 s reference clip per speaker, read by Kokoro in that speaker's voice."""
+    import soundfile as sf
+    cast = json.load(open(os.path.join(ROOT, 'Story', 'script', 'cast.json'), encoding='utf-8'))
+    os.makedirs(REFS, exist_ok=True)
+    for speaker in cast['names']:
+        k = cast.get('kokoro', {}).get(speaker)
+        spec = k['voice'] if k else cast.get('ref_voice', {}).get(speaker)
+        if spec is None:
+            print('no reference voice for', speaker)
+            continue
+        if k:
+            lang = k.get('lang', 'en-us')
+        else:
+            first = spec if isinstance(spec, str) else max(spec, key=spec.get)
+            lang = 'en-gb' if first.startswith('b') else 'en-us'
+        samples, sr = kokoro_model().create(REF_TEXT, voice=kokoro_voice(spec), speed=1.0, lang=lang)
+        sf.write(os.path.join(REFS, speaker + '.flac'), samples, sr, subtype='PCM_16')
+        print(f'{speaker}: {len(samples) / sr:.1f} s ({spec})')
+
+
 # --- shared -----------------------------------------------------------------------------------
+def save_manifest(manifest):
+    os.makedirs(VO_ROOT, exist_ok=True)
+    tmp = MANIFEST + '.tmp'
+    with open(tmp, 'w') as f:
+        json.dump(manifest, f, indent=0, sort_keys=True)
+    os.replace(tmp, MANIFEST)
+
+
 def ffmpeg(*args):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', *args], check=True)
 
@@ -110,18 +214,19 @@ def duration(path):
 def load(script_path):
     data = json.load(open(script_path, encoding='utf-8'))
     cast = json.load(open(os.path.join(ROOT, 'Story', 'script', 'cast.json'), encoding='utf-8'))
-    for key in ('voices', 'names', 'kokoro'):  # shared cast; a script's own entries win
+    for key in ('voices', 'names', 'kokoro', 'ref_voice'):  # shared cast; a script's own entries win
         data[key] = {**cast.get(key, {}), **data.get(key, {})}
     return data
 
 
-def voice_script(script_path, engine, manifest, remaster=False):
+def voice_script(script_path, engine, manifest, remaster=False, only=None):
     data = load(script_path)
     name = os.path.splitext(os.path.basename(script_path))[0]
     rows, tmp, stopped = [], tempfile.mkdtemp(), None
     os.makedirs(os.path.join(ROOT, 'Story', 'voice_preview'), exist_ok=True)
     os.makedirs(RAW_KOKORO, exist_ok=True)
     os.makedirs(RAW_ELEVEN, exist_ok=True)
+    os.makedirs(RAW_CBX, exist_ok=True)
     for scene in data['scenes']:
         vo_dir = os.path.join(VO_ROOT, scene['id'])
         os.makedirs(vo_dir, exist_ok=True)
@@ -136,7 +241,14 @@ def voice_script(script_path, engine, manifest, remaster=False):
             entry = manifest.get(lid, {})
             raw = os.path.join(ROOT, entry['raw']) if entry.get('raw') else None
             rendered = False
-            if engine == 'kokoro':
+            if engine == 'chatterbox':
+                ref = os.path.join(REFS, speaker + '.flac')
+                refh = file_digest(ref) if os.path.exists(ref) else None
+                todo = (refh is not None and
+                        (entry.get('engine') != 'chatterbox' or entry.get('text') != digest or
+                         entry.get('voice') != refh or entry.get('rv') != CBX_RENDER_VERSION or
+                         not (raw and os.path.exists(raw))))
+            elif engine == 'kokoro':
                 k = data['kokoro'].get(speaker)
                 todo = (k is not None and not KOREAN_OR_RUSSIAN.search(text) and
                         (entry.get('engine') != 'kokoro' or entry.get('text') != digest or
@@ -144,10 +256,17 @@ def voice_script(script_path, engine, manifest, remaster=False):
                          not (raw and os.path.exists(raw))))
             else:
                 todo = not os.path.exists(wav) and not stopped
+            if only is not None and lid not in only:
+                todo = False
             if todo:
-                print(f'{lid}  {speaker} [{kind}]: {text[:60]}')
+                print(f'{lid}  {speaker} [{kind}]: {text[:60]}', flush=True)
                 try:
-                    if engine == 'kokoro':
+                    if engine == 'chatterbox':
+                        raw = os.path.join(RAW_CBX, lid + '.flac')
+                        secs = chatterbox(ref, text, raw, kind, lid)
+                        entry = {'engine': 'chatterbox', 'voice': refh, 'text': digest, 'rv': CBX_RENDER_VERSION}
+                        print(f'  {secs:.1f} s', flush=True)
+                    elif engine == 'kokoro':
                         raw = os.path.join(RAW_KOKORO, lid + '.wav')
                         lang = 'cmn' if CJK.search(text) else k.get('lang', 'en-us')
                         kokoro(k['voice'], text, raw, lang, k.get('speed', 1.0) * DELIVERY_SPEED[kind])
@@ -163,6 +282,11 @@ def voice_script(script_path, engine, manifest, remaster=False):
                     stopped = str(e)[:200]
                     print('STOPPED, out of ElevenLabs credits:', stopped)
                     continue
+                except Exception as e:
+                    if engine != 'chatterbox':
+                        raise
+                    print(f'  FAILED {lid}: {e!r}', flush=True)  # leave the old take in place; a re-run retries
+                    raw = os.path.join(ROOT, entry['raw']) if entry.get('raw') else None
             elif os.path.exists(wav) and not (raw and os.path.exists(raw)) and entry.get('mv') != M.MASTER_VERSION:
                 # a take from before raw renders were kept (the early ElevenLabs lines): keep it as its own raw
                 raw = os.path.join(RAW_ELEVEN, lid + '.wav')
@@ -174,6 +298,8 @@ def voice_script(script_path, engine, manifest, remaster=False):
                                                 or not os.path.exists(wav)):
                 M.master(raw, wav, lid, scene['id'], text, fx)
                 manifest[lid]['mv'] = M.MASTER_VERSION
+                if rendered:
+                    save_manifest(manifest)
             if not os.path.exists(wav):
                 continue
             wavs.append(wav)
@@ -205,25 +331,29 @@ def voice_script(script_path, engine, manifest, remaster=False):
         w.writerow(['Name', 'Sound', 'VolumeMultiplier', 'bDurationFromSound'])
         w.writerows([[r['Name'], r['Audio'], 1.0, True] for r in rows])
     missing = total - len(rows)
-    note = f', {missing} still need a voice (Korean/Russian lines: run --engine elevenlabs)' if missing else ''
-    print(f'{name}: {len(rows)} of {total} lines, {sum(r["Duration"] for r in rows):.0f} s of audio{note}')
+    note = f', {missing} still need a voice' if missing else ''
+    print(f'{name}: {len(rows)} of {total} lines, {sum(r["Duration"] for r in rows):.0f} s of audio{note}', flush=True)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--engine', choices=['kokoro', 'elevenlabs'], default='kokoro')
+    ap.add_argument('--engine', choices=['kokoro', 'elevenlabs', 'chatterbox'], default='kokoro')
+    ap.add_argument('--build-refs', action='store_true', help='make the Chatterbox reference clips with Kokoro')
+    ap.add_argument('--only', help='comma-separated line ids to render (others are left as they are)')
     ap.add_argument('--remaster', action='store_true', help='re-run mastering for every line from its raw render')
     ap.add_argument('scripts', nargs='*')
     a = ap.parse_args()
+    if a.build_refs:
+        build_refs()
+        return
+    only = set(a.only.split(',')) if a.only else None
     scripts = a.scripts or [os.path.join(ROOT, 'Story', 'script', f + '.json') for f in ('opening', 'act1', 'act2', 'act3')]
     manifest = json.load(open(MANIFEST)) if os.path.exists(MANIFEST) else {}
     try:
         for s in scripts:
-            voice_script(s, a.engine, manifest, a.remaster)
+            voice_script(s, a.engine, manifest, a.remaster, only)
     finally:
-        os.makedirs(VO_ROOT, exist_ok=True)
-        with open(MANIFEST, 'w') as f:
-            json.dump(manifest, f, indent=0, sort_keys=True)
+        save_manifest(manifest)
 
 
 if __name__ == '__main__':

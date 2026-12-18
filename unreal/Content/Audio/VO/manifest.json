@@ -796,12 +796,12 @@
 "voice": "am_michael"
 },
 "b03_240": {
-"engine": "kokoro",
+"engine": "chatterbox",
 "mv": 1,
-"raw": "Tools/.cache/raw/b03_240.wav",
-"rv": 2,
+"raw": "Story/voice_raw_cbx/b03_240.flac",
+"rv": 1,
 "text": "1c13f53331f1",
-"voice": "am_puck"
+"voice": "2f8a96b94f8a"
 },
 "b03_250": {
 "engine": "kokoro",
@@ -1426,18 +1426,20 @@
 "text": "ff8a7eadd223"
 },
 "m01_240": {
-"engine": "elevenlabs",
+"engine": "chatterbox",
 "mv": 1,
-"raw": "Story/voice_raw/m01_240.wav",
-"text": "f7b1841407ff"
+"raw": "Story/voice_raw_cbx/m01_240.flac",
+"rv": 1,
+"text": "f7b1841407ff",
+"voice": "85b2257084f2"
 },
 "m01_250": {
-"engine": "kokoro",
+"engine": "chatterbox",
 "mv": 1,
-"raw": "Tools/.cache/raw/m01_250.wav",
-"rv": 2,
+"raw": "Story/voice_raw_cbx/m01_250.flac",
+"rv": 1,
 "text": "819d1a98d121",
-"voice": "am_fenrir"
+"voice": "c184940c2f8b"
 },
 "m01_260": {
 "engine": "kokoro",
@@ -1718,10 +1720,12 @@
 "text": "cc8e5e7143eb"
 },
 "m02_180": {
-"engine": "elevenlabs",
+"engine": "chatterbox",
 "mv": 1,
-"raw": "Story/voice_raw/m02_180.wav",
-"text": "b23d4cb38815"
+"raw": "Story/voice_raw_cbx/m02_180.flac",
+"rv": 1,
+"text": "b23d4cb38815",
+"voice": "c2ac54840491"
 },
 "m02_190": {
 "engine": "kokoro",
@@ -2656,12 +2660,12 @@
 "voice": "am_fenrir"
 },
 "m06_200": {
-"engine": "kokoro",
+"engine": "chatterbox",
 "mv": 1,
-"raw": "Tools/.cache/raw/m06_200.wav",
-"rv": 2,
+"raw": "Story/voice_raw_cbx/m06_200.flac",
+"rv": 1,
 "text": "f78dbeb5b633",
-"voice": "am_puck"
+"voice": "2f8a96b94f8a"
 },
 "m06_210": {
 "engine": "kokoro",
@@ -3350,12 +3354,12 @@
 "voice": "zm_yunxi"
 },
 "m09_120": {
-"engine": "kokoro",
+"engine": "chatterbox",
 "mv": 1,
-"raw": "Tools/.cache/raw/m09_120.wav",
-"rv": 2,
+"raw": "Story/voice_raw_cbx/m09_120.flac",
+"rv": 1,
 "text": "554ae2832f0b",
-"voice": "zf_xiaoyi"
+"voice": "f5a756f50804"
 },
 "m09_130": {
 "engine": "kokoro",
@@ -3881,12 +3885,12 @@
 "voice": "am_michael"
 },
 "m12_110": {
-"engine": "kokoro",
+"engine": "chatterbox",
 "mv": 1,
-"raw": "Tools/.cache/raw/m12_110.wav",
-"rv": 2,
+"raw": "Story/voice_raw_cbx/m12_110.flac",
+"rv": 1,
 "text": "db1b7f7d5f61",
-"voice": "am_fenrir"
+"voice": "c184940c2f8b"
 },
 "m12_120": {
 "engine": "kokoro",

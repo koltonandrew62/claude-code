@@ -52,7 +52,7 @@ m06_160,m06_glenn_highway,delgado,Delgado,Last one's down! Sky's clear!,/Game/Au
 m06_170,m06_glenn_highway,pops,Pops,Pull over. Check the wounded. Count heads.,/Game/Audio/VO/m06_glenn_highway/m06_170.m06_170,2.62
 m06_180,m06_glenn_highway,ski,Ski,"Okay, babe, sorry about that. Some excitement. Look, the mountains again. And the sun's coming up over the...",/Game/Audio/VO/m06_glenn_highway/m06_180.m06_180,6.36
 m06_190,m06_glenn_highway,pops,Pops,Eyes down! Down! Get your face in the snow!,/Game/Audio/VO/m06_glenn_highway/m06_190.m06_190,2.51
-m06_200,m06_glenn_highway,ski,Ski,Cal... is that the sun?,/Game/Audio/VO/m06_glenn_highway/m06_200.m06_200,1.6
+m06_200,m06_glenn_highway,ski,Ski,Cal... is that the sun?,/Game/Audio/VO/m06_glenn_highway/m06_200.m06_200,1.82
 m06_210,m06_glenn_highway,deuce,Deuce,"Sun's behind us, man.",/Game/Audio/VO/m06_glenn_highway/m06_210.m06_210,2.09
 m06_220,m06_glenn_highway,jay,Jay,"Oh my God. Oh my God, that's Anchorage.",/Game/Audio/VO/m06_glenn_highway/m06_220.m06_220,2.66
 m06_230,m06_glenn_highway,pops,Pops,Hold on to something! Hold on!,/Game/Audio/VO/m06_glenn_highway/m06_230.m06_230,1.89
@@ -115,7 +115,7 @@ b03_200,b03_palmer,ski,Ski,Cal? Is that you? You smell like smoke.,/Game/Audio/V
 b03_210,b03_palmer,cal,Cal,"It's me, buddy.",/Game/Audio/VO/b03_palmer/b03_210.b03_210,1.58
 b03_220,b03_palmer,ski,Ski,Is it still in my sock? The ring. Check. Can you believe that? Through all that.,/Game/Audio/VO/b03_palmer/b03_220.b03_220,4.4
 b03_230,b03_palmer,cal,Cal,It's still there.,/Game/Audio/VO/b03_palmer/b03_230.b03_230,1.48
-b03_240,b03_palmer,ski,Ski,Tell her I was gonna do it properly. One knee. In the snow.,/Game/Audio/VO/b03_palmer/b03_240.b03_240,3.83
+b03_240,b03_palmer,ski,Ski,Tell her I was gonna do it properly. One knee. In the snow.,/Game/Audio/VO/b03_palmer/b03_240.b03_240,3.9
 b03_250,b03_palmer,ski,Ski,Tell her it was a nice ring. Tell her Deuce helped. Don't tell her he helped.,/Game/Audio/VO/b03_palmer/b03_250.b03_250,4.41
 b03_260_video,b03_palmer,cal,Cal,"Ski, I've got your phone. Talk to her. I'll hold it up.",/Game/Audio/VO/b03_palmer/b03_260_video.b03_260_video,3.9
 b03_270_video,b03_palmer,ski,Ski,"Hey, Kay. It's me. I probably look bad. Don't look at the bandages. Look at me.",/Game/Audio/VO/b03_palmer/b03_270_video.b03_270_video,4.81
@@ -164,7 +164,7 @@ m09_080,m09_silent_service,lin,Lin,"If we launch, there is no 'after'.",/Game/Au
 m09_090,m09_silent_service,zhou,Zhou,Relieve the captain. Take her.,/Game/Audio/VO/m09_silent_service/m09_090.m09_090,2.77
 m09_100,m09_silent_service,lin,Lin,Try it.,/Game/Audio/VO/m09_silent_service/m09_100.m09_100,1.34
 m09_110,m09_silent_service,sailor,Sailor,The commissar has the missile compartment!,/Game/Audio/VO/m09_silent_service/m09_110.m09_110,2.29
-m09_120,m09_silent_service,lin,Lin,No firing near the tubes. One bullet and we're all finished.,/Game/Audio/VO/m09_silent_service/m09_120.m09_120,4.39
+m09_120,m09_silent_service,lin,Lin,No firing near the tubes. One bullet and we're all finished.,/Game/Audio/VO/m09_silent_service/m09_120.m09_120,5.94
 m09_130,m09_silent_service,sailor,Sailor,"Captain, I'm with you.",/Game/Audio/VO/m09_silent_service/m09_130.m09_130,1.79
 m09_140,m09_silent_service,lin,Lin,Then keep up.,/Game/Audio/VO/m09_silent_service/m09_140.m09_140,1.55
 m09_150,m09_silent_service,zhou,Zhou,"All hands, the captain has been relieved. Obey my orders.",/Game/Audio/VO/m09_silent_service/m09_150.m09_150,4.09

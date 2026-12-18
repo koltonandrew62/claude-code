@@ -2,3 +2,4 @@
 
 unreal/Tools/.kokoro/
 unreal/Tools/.cache/
+__pycache__/
