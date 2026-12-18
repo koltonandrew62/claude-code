@@ -2,7 +2,7 @@
 	"FileVersion": 3,
 	"EngineAssociation": "5.4",
 	"Category": "Games",
-	"Description": "BLACK MERIDIAN - original military FPS (Unreal port of the web build).",
+	"Description": "BLACK MERIDIAN - original military FPS story game for Windows (Unreal Engine 5).",
 	"Modules": [
 		{
 			"Name": "BlackMeridian",
@@ -21,6 +21,18 @@
 	"Plugins": [
 		{
 			"Name": "EnhancedInput",
+			"Enabled": true
+		},
+		{
+			"Name": "MovieRenderPipeline",
+			"Enabled": true
+		},
+		{
+			"Name": "PythonScriptPlugin",
+			"Enabled": true
+		},
+		{
+			"Name": "EditorScriptingUtilities",
 			"Enabled": true
 		}
 	]
