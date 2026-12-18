@@ -1,29 +1,29 @@
 Name,Scene,Speaker,SpeakerName,Text,Audio,Duration
-c00_010,c00_flash,ski,Ski,"Cal? Cal, you there?",/Game/Audio/VO/c00_flash/c00_010.c00_010,1.16
-c00_020,c00_flash,ski,Ski,I can't... I can't see right. Everything's purple.,/Game/Audio/VO/c00_flash/c00_020.c00_020,2.5
-c00_030,c00_flash,ski,Ski,Cal... I think I looked at it.,/Game/Audio/VO/c00_flash/c00_030.c00_030,1.43
-c00_040,c00_flash,cal,Cal,Ski. Stay on the net. I'm coming. I'm coming.,/Game/Audio/VO/c00_flash/c00_040.c00_040,3.27
-m01_010,m01_tomorrow_island,ray,Ray,Ice is good out to the ridge. Past that it's young ice. Grey. See it? Grey means it's thinking about it.,/Game/Audio/VO/m01_tomorrow_island/m01_010.m01_010,5.75
-m01_020,m01_tomorrow_island,pops,Pops,"You heard the man. Grey ice, we go around.",/Game/Audio/VO/m01_tomorrow_island/m01_020.m01_020,2.54
-m01_030,m01_tomorrow_island,ski,Ski,What's white ice mean?,/Game/Audio/VO/m01_tomorrow_island/m01_030.m01_030,1.34
-m01_040,m01_tomorrow_island,ray,Ray,White means maybe.,/Game/Audio/VO/m01_tomorrow_island/m01_040.m01_040,1.79
-m01_050,m01_tomorrow_island,delgado,Delgado,Love that. Love maybe.,/Game/Audio/VO/m01_tomorrow_island/m01_050.m01_050,1.86
-m01_060,m01_tomorrow_island,pops,Pops,"Big Diomede, two-seven-zero. Four klicks. That's Russia. And over there it's already tomorrow.",/Game/Audio/VO/m01_tomorrow_island/m01_060.m01_060,5.61
-m01_070,m01_tomorrow_island,pops,Pops,"The line is right there. Halfway. You cross it, you're in tomorrow, and tomorrow doesn't want you.",/Game/Audio/VO/m01_tomorrow_island/m01_070.m01_070,5.64
-m01_080,m01_tomorrow_island,ski,Ski,"Sarge, if I walk over there and come back, do I get a day older?",/Game/Audio/VO/m01_tomorrow_island/m01_080.m01_080,3.68
-m01_090,m01_tomorrow_island,delgado,Delgado,"You'd get shot, Ski. You'd get a lot older.",/Game/Audio/VO/m01_tomorrow_island/m01_090.m01_090,2.65
-m01_100,m01_tomorrow_island,jay,Jay,Drone's up. Nothing on the ice but us and one seal who looks real disappointed in us.,/Game/Audio/VO/m01_tomorrow_island/m01_100.m01_100,4.58
-m01_110,m01_tomorrow_island,ski,Ski,Race you to the pressure ridge. Loser buys reindeer dogs.,/Game/Audio/VO/m01_tomorrow_island/m01_110.m01_110,3.62
-m01_120,m01_tomorrow_island,cal,Cal,You're on.,/Game/Audio/VO/m01_tomorrow_island/m01_120.m01_120,1.08
-m01_130,m01_tomorrow_island,deuce,Deuce,Somebody's gotta supervise. I'll supervise from the back. With my eyes closed.,/Game/Audio/VO/m01_tomorrow_island/m01_130.m01_130,4.79
-m01_140_lose,m01_tomorrow_island,ski,Ski,Ha! Reindeer dogs! Extra onions!,/Game/Audio/VO/m01_tomorrow_island/m01_140_lose.m01_140_lose,2.03
-m01_140_win,m01_tomorrow_island,ski,Ski,"That's cheating. I don't know how, but that's cheating.",/Game/Audio/VO/m01_tomorrow_island/m01_140_win.m01_140_win,2.6
-m01_150,m01_tomorrow_island,jay,Jay,Weather's coming in off the strait. Fast. I'm losing the picture.,/Game/Audio/VO/m01_tomorrow_island/m01_150.m01_150,3.17
-m01_160,m01_tomorrow_island,pops,Pops,Whiteout. Tighten up. Thermals on. Nobody wanders.,/Game/Audio/VO/m01_tomorrow_island/m01_160.m01_160,3.31
-m01_170,m01_tomorrow_island,jay,Jay,"Contact. Thermal. Four... five people on the ice, eight hundred meters. Our side of the line.",/Game/Audio/VO/m01_tomorrow_island/m01_170.m01_170,4.59
-m01_180,m01_tomorrow_island,delgado,Delgado,Fishermen?,/Game/Audio/VO/m01_tomorrow_island/m01_180.m01_180,0.99
-m01_190,m01_tomorrow_island,jay,Jay,Fishermen don't carry long guns.,/Game/Audio/VO/m01_tomorrow_island/m01_190.m01_190,2.11
-m01_200,m01_tomorrow_island,pops,Pops,Hold fire. Hold. Let's see what they're doing.,/Game/Audio/VO/m01_tomorrow_island/m01_200.m01_200,2.44
+c00_010,c00_flash,ski,Ski,"Cal? Cal, you there?",/Game/Audio/VO/c00_flash/c00_010.c00_010,1.44
+c00_020,c00_flash,ski,Ski,I can't... I can't see right. Everything's purple.,/Game/Audio/VO/c00_flash/c00_020.c00_020,2.73
+c00_030,c00_flash,ski,Ski,Cal... I think I looked at it.,/Game/Audio/VO/c00_flash/c00_030.c00_030,1.6
+c00_040,c00_flash,cal,Cal,Ski. Stay on the net. I'm coming. I'm coming.,/Game/Audio/VO/c00_flash/c00_040.c00_040,3.14
+m01_010,m01_tomorrow_island,ray,Ray,Ice is good out to the ridge. Past that it's young ice. Grey. See it? Grey means it's thinking about it.,/Game/Audio/VO/m01_tomorrow_island/m01_010.m01_010,6.5
+m01_020,m01_tomorrow_island,pops,Pops,"You heard the man. Grey ice, we go around.",/Game/Audio/VO/m01_tomorrow_island/m01_020.m01_020,2.67
+m01_030,m01_tomorrow_island,ski,Ski,What's white ice mean?,/Game/Audio/VO/m01_tomorrow_island/m01_030.m01_030,1.61
+m01_040,m01_tomorrow_island,ray,Ray,White means maybe.,/Game/Audio/VO/m01_tomorrow_island/m01_040.m01_040,1.98
+m01_050,m01_tomorrow_island,delgado,Delgado,Love that. Love maybe.,/Game/Audio/VO/m01_tomorrow_island/m01_050.m01_050,2.17
+m01_060,m01_tomorrow_island,pops,Pops,"Big Diomede, two-seven-zero. Four klicks. That's Russia. And over there it's already tomorrow.",/Game/Audio/VO/m01_tomorrow_island/m01_060.m01_060,6.25
+m01_070,m01_tomorrow_island,pops,Pops,"The line is right there. Halfway. You cross it, you're in tomorrow, and tomorrow doesn't want you.",/Game/Audio/VO/m01_tomorrow_island/m01_070.m01_070,5.59
+m01_080,m01_tomorrow_island,ski,Ski,"Sarge, if I walk over there and come back, do I get a day older?",/Game/Audio/VO/m01_tomorrow_island/m01_080.m01_080,3.44
+m01_090,m01_tomorrow_island,delgado,Delgado,"You'd get shot, Ski. You'd get a lot older.",/Game/Audio/VO/m01_tomorrow_island/m01_090.m01_090,2.77
+m01_100,m01_tomorrow_island,jay,Jay,Drone's up. Nothing on the ice but us and one seal who looks real disappointed in us.,/Game/Audio/VO/m01_tomorrow_island/m01_100.m01_100,4.52
+m01_110,m01_tomorrow_island,ski,Ski,Race you to the pressure ridge. Loser buys reindeer dogs.,/Game/Audio/VO/m01_tomorrow_island/m01_110.m01_110,4.03
+m01_120,m01_tomorrow_island,cal,Cal,You're on.,/Game/Audio/VO/m01_tomorrow_island/m01_120.m01_120,0.91
+m01_130,m01_tomorrow_island,deuce,Deuce,Somebody's gotta supervise. I'll supervise from the back. With my eyes closed.,/Game/Audio/VO/m01_tomorrow_island/m01_130.m01_130,4.23
+m01_140_lose,m01_tomorrow_island,ski,Ski,Ha! Reindeer dogs! Extra onions!,/Game/Audio/VO/m01_tomorrow_island/m01_140_lose.m01_140_lose,2.78
+m01_140_win,m01_tomorrow_island,ski,Ski,"That's cheating. I don't know how, but that's cheating.",/Game/Audio/VO/m01_tomorrow_island/m01_140_win.m01_140_win,2.72
+m01_150,m01_tomorrow_island,jay,Jay,Weather's coming in off the strait. Fast. I'm losing the picture.,/Game/Audio/VO/m01_tomorrow_island/m01_150.m01_150,4.48
+m01_160,m01_tomorrow_island,pops,Pops,Whiteout. Tighten up. Thermals on. Nobody wanders.,/Game/Audio/VO/m01_tomorrow_island/m01_160.m01_160,3.66
+m01_170,m01_tomorrow_island,jay,Jay,"Contact. Thermal. Four... five people on the ice, eight hundred meters. Our side of the line.",/Game/Audio/VO/m01_tomorrow_island/m01_170.m01_170,5.99
+m01_180,m01_tomorrow_island,delgado,Delgado,Fishermen?,/Game/Audio/VO/m01_tomorrow_island/m01_180.m01_180,0.95
+m01_190,m01_tomorrow_island,jay,Jay,Fishermen don't carry long guns.,/Game/Audio/VO/m01_tomorrow_island/m01_190.m01_190,2.13
+m01_200,m01_tomorrow_island,pops,Pops,Hold fire. Hold. Let's see what they're doing.,/Game/Audio/VO/m01_tomorrow_island/m01_200.m01_200,2.93
 m01_210,m01_tomorrow_island,jay,Jay,"They're cutting the ice. They've got a winch. Pops, the fiber line runs right under there.",/Game/Audio/VO/m01_tomorrow_island/m01_210.m01_210,4.36
 m01_220,m01_tomorrow_island,pops,Pops,They're tapping the cable.,/Game/Audio/VO/m01_tomorrow_island/m01_220.m01_220,1.43
 m01_230,m01_tomorrow_island,russian,Russian soldier,Quiet. Someone is on the ice.,/Game/Audio/VO/m01_tomorrow_island/m01_230.m01_230,1.91
