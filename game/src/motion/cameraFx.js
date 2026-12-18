@@ -275,15 +275,22 @@ export function createCameraFxSystem() {
         /** Additive FOV punch in degrees (vertical) that eases out over `seconds`. */
         kickFov: (deg, seconds) => kickFov(deg, seconds),
         /**
-         * Play a camera move. spec {shot:'flyIn'|'orbit'|'pan', marker, duration, ...}; onDone runs
-         * once when it ends (finished, skipped or aborted). Queues if another is playing.
+         * Play a camera move or a cut scene; onDone runs once when it ends (finished, skipped or
+         * aborted). Queues if another is playing.
+         *   one move: {shot:'flyIn'|'orbit'|'pan'|'dolly'|'track'|'closeup'|'static', marker, duration, ...}
+         *   scene:    {shots:[{shot, marker, duration, fov?, from?, to?, lookAt?, focus?}, ...],
+         *              actors:[{character, marker, pose?}]}   hard cuts, temporary figures, fades
+         * The full format is documented at the top of cinematics.js.
          * Optional spec: from/to or markers:[a,b] (pan), radius/height/sweep (orbit), side (+1/-1),
          * fov (vertical deg lens), titleCard:false, actCard:false, returnCut:true.
          */
         playCinematic: (spec, onDone) => director.play(spec || {}, onDone),
         skipCinematic: () => director.skip(),
+        /** Debug / tools: jump to `seconds` into the running scene. */
+        seekCinematic: (seconds) => director.seek(seconds),
         get cinematicActive() { return director.active; },
         isCinematicActive: () => director.active,
+        isCinematic: () => director.active,   // the viewmodel asks under this name
         currentCinematic: () => director.current,
         /** Show the mission title card now (debug, menus). */
         showMissionTitle: (mission, opts) => director.showMissionTitle(mission, opts),
@@ -320,7 +327,7 @@ export function createCameraFxSystem() {
         live.quaternion.setFromEuler(euler.set(p.pitch || 0, p.yaw || 0, 0, 'YXZ'));
         live.fov = Number(settings().fov) || 70;
       }
-      if (director.frame(dt, cam)) return;
+      if (director.frame(dt, cam, clamp(Number(frameDt) || 0, 0, 1))) return;
       cam.position.copy(live.position);
       cam.quaternion.copy(live.quaternion);
       director.setFov(cam, live.fov);

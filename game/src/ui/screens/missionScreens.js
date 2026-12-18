@@ -117,7 +117,7 @@ function briefing(ui) {
   const b = m.briefing || {};
   const objectives = b.objectives?.length ? b.objectives : (m.steps || []).filter((s) => !s.optional && s.objective).map((s) => s.objective);
   const tx = h('div', { class: 'bm-tx' });
-  const txWrap = h('div', {}, h('div', { class: 'bm-tx-head' }, h('span', { text: 'Transmission' }), h('span', { class: 'live', text: 'Encrypted  ·  LANTERN net' })), tx);
+  const txWrap = h('div', { class: 'bm-tx-wrap' }, h('div', { class: 'bm-tx-head' }, h('span', { text: 'Transmission' }), h('span', { class: 'live', text: 'Encrypted  ·  LANTERN net' })), tx);
   const canvas = h('canvas', { width: 10, height: 10 });
   const lo = m.loadout || {};
   const gr = lo.grenades || {};
@@ -126,7 +126,7 @@ function briefing(ui) {
     try { ctx.services.audio?.unlock?.(); } catch { /* optional */ }
     ctx.services.game.startMission();
   };
-  let deployed = false;
+  let deployed = false, side = null;
   const bar = h('b');
   const status = h('span', { class: 'ok', text: '' });
   const tip = h('div', { class: 'tip' });
@@ -140,7 +140,7 @@ function briefing(ui) {
         h('h1', { text: m.title }),
         h('div', { class: 'meta' }, m.location ? h('span', { text: m.location }) : null, m.dateline ? h('span', { text: m.dateline }) : null),
         txWrap),
-      h('div', { class: 'bm-brief-r' },
+      side = h('div', { class: 'bm-brief-r' },
         h('div', { class: 'bm-map', style: { height: '29vh' } }, canvas, h('div', { class: 'lbl', text: level?.name || m.location || 'Area of operations' })),
         objectives.length ? h('div', { class: 'bm-sec' }, h('div', { class: 'k', text: 'Objectives' }), h('ol', {}, objectives.map((o) => h('li', { text: o })))) : null,
         b.intel?.length ? h('div', { class: 'bm-sec' }, h('div', { class: 'k', text: 'Intel' }), h('ul', {}, b.intel.map((o) => h('li', { text: o })))) : null,
@@ -162,6 +162,7 @@ function briefing(ui) {
     onBack: () => ui.toMenu('campaign'),
     onKey: (e) => {
       if (e.code === 'Space' && !e.repeat) { typer.finish(); return true; }
+      if (e.code === 'PageDown' || e.code === 'PageUp') { side.scrollTop += (e.code === 'PageDown' ? 1 : -1) * Math.max(80, side.clientHeight - 60); return true; }
       return false;
     },
     tick: () => {
@@ -176,13 +177,57 @@ function briefing(ui) {
 }
 
 // ------------------------------------------------------------------ pause
+const OBJ_STATUS = { complete: 'Done', failed: 'Failed', skipped: 'Skipped', active: 'Current' };
+
 function objectivesBlock(state) {
   const list = state.objectives || [];
+  const clock = (o) => (typeof o.timeLeft === 'number' && o.status === 'active' ? h('span', { class: 'tm', text: `${o.timer === 'survive' ? 'Hold ' : ''}${formatTime(Math.ceil(o.timeLeft))}` }) : null);
   return h('div', { class: 'bm-sec' }, h('div', { class: 'k', text: 'Objectives' }),
-    list.length ? list.map((o) => h('div', { class: 'bm-obj-li is-' + o.status },
-      h('span', { class: 'st', text: o.status === 'complete' ? 'Done' : o.status === 'failed' ? 'Failed' : 'Current' }),
-      h('span', { text: o.text + (typeof o.timeLeft === 'number' && o.status === 'active' ? `  (${formatTime(o.timeLeft)})` : '') })))
+    list.length ? list.map((o) => h('div', { class: `bm-obj-li is-${o.status}${o.optional ? ' is-optional' : ''}` },
+      h('span', { class: 'st', text: o.status === 'active' && o.optional ? 'Optional' : OBJ_STATUS[o.status] || 'Current' }),
+      h('span', { class: 'tx' }, o.text, o.optional && o.status !== 'active' ? h('small', { text: 'Optional' }) : null),
+      clock(o)))
       : h('div', { class: 'bm-obj-li' }, h('span', { text: 'Awaiting orders.' })));
+}
+
+// ------------------------------------------------------------------ comms log (pause)
+function transcript(ui) {
+  const ctx = ui.ctx, m = ctx.mission;
+  let all = [];
+  try { all = ctx.services.captions?.getTranscript?.() || []; } catch { all = []; }
+  const mid = ctx.state.missionId;
+  const lines = all.some((l) => l.missionId === mid) ? all.filter((l) => l.missionId === mid) : all;
+  const list = h('div', { class: 'bm-log', tabindex: '0', role: 'log', 'aria-label': 'Dialogue transcript' },
+    lines.length
+      ? lines.map((l) => h('div', { class: 'bm-log-line' + (l.channel === 'radio' ? ' is-radio' : '') },
+        h('span', { class: 'tm', text: formatTime(l.time || 0) }),
+        h('span', { class: 's', style: l.color ? { color: l.color } : null, text: l.name || speaker(ctx, l.speaker).name }),
+        h('span', { class: 't', text: l.text })))
+      : h('p', { class: 'bm-log-empty', text: 'Nothing on the net yet. Radio traffic and conversations are logged here as you hear them.' }));
+  const el = h('div', { class: 'bm-screen bm-page', data: { screen: 'transcript' } },
+    h('div', { class: 'bm-page-head' }, h('h1', { text: 'Comms log' }),
+      h('div', { class: 'crumb', text: m ? m.title : 'Paused' }),
+      h('div', { class: 'aside', text: lines.length === 1 ? '1 line' : `${lines.length} lines` })),
+    list,
+    h('button', { class: 'bm-back', 'data-default': true, data: { nav: '', action: 'back' }, on: { click: () => ui.back() } }, h('kbd', { class: 'bm-key', text: 'Esc' }), 'Back'),
+    hints(ctx, [['Up / Down', 'Scroll'], ['Esc', 'Back']]));
+  requestAnimationFrame(() => { list.scrollTop = list.scrollHeight; });
+  const scroll = (dy) => { list.scrollTop += dy; return true; };
+  return {
+    el, dense: true,
+    onKey: (e) => {
+      const page = Math.max(80, list.clientHeight - 60);
+      switch (e.code) {
+        case 'ArrowUp': case 'KeyW': return scroll(-64);
+        case 'ArrowDown': case 'KeyS': return scroll(64);
+        case 'PageUp': return scroll(-page);
+        case 'PageDown': case 'Space': return scroll(page);
+        case 'Home': return scroll(-1e6);
+        case 'End': return scroll(1e6);
+        default: return false;
+      }
+    },
+  };
 }
 
 function pause(ui) {
@@ -209,6 +254,7 @@ function pause(ui) {
     h('div', { class: 'bm-menu' },
       item('resume', 'Resume', () => game.resume(), { def: true }),
       item('restart', 'Restart from checkpoint', () => game.restartFromCheckpoint()),
+      item('transcript', 'Comms log', () => ui.go('transcript')),
       item('settings', 'Settings', () => ui.go('settings')),
       h('div', { class: 'bm-menu-sep' }),
       item('quit', 'Quit to menu', askQuit, { danger: true })),
@@ -268,6 +314,7 @@ function debrief(ui) {
   const nextM = idx >= 0 ? c.missions[idx + 1] : null;
   const final = idx === c.missions.length - 1;
   const acc = s.shotsFired ? Math.round(100 * s.shotsHit / s.shotsFired) + '%' : '--';
+  const optional = (state.objectives || []).filter((o) => o.optional);
   const stat = (v, l, i) => h('div', { class: 'bm-stat', style: { animationDelay: `${120 + i * 90}ms` } }, h('div', { class: 'v', text: v }), h('div', { class: 'l', text: l }));
   const tx = h('div', { class: 'bm-tx' });
   const el = h('div', { class: 'bm-screen bm-debrief', data: { screen: 'debrief' } },
@@ -275,7 +322,8 @@ function debrief(ui) {
     h('h1', { text: m?.title || '' }),
     h('div', { class: 'meta', text: [m?.location, `Difficulty: ${state.settings.difficulty || 'regular'}`].filter(Boolean).join('  ·  ') }),
     h('div', { class: 'bm-stats' },
-      [[formatTime(s.missionTime || state.time.missionTime), 'Time'], [s.kills ?? 0, 'Kills'], [s.headshots ?? 0, 'Headshots'], [acc, 'Accuracy'], [s.deaths ?? 0, 'Deaths']].map(([v, l], i) => stat(String(v), l, i))),
+      [[formatTime(s.missionTime || state.time.missionTime), 'Time'], [s.kills ?? 0, 'Kills'], [s.headshots ?? 0, 'Headshots'], [acc, 'Accuracy'], [s.deaths ?? 0, 'Deaths'],
+        ...(optional.length ? [[`${optional.filter((o) => o.status === 'complete').length}/${optional.length}`, 'Optional']] : [])].map(([v, l], i) => stat(String(v), l, i))),
     m?.outro?.lines?.length ? h('div', {}, h('div', { class: 'bm-tx-head', style: { marginTop: '4vh' } }, h('span', { text: 'After action' }), h('span', {})), tx) : null,
     h('div', { class: 'bm-actions' },
       final
@@ -331,4 +379,4 @@ function endCredits(ui) {
   };
 }
 
-export const MISSION_SCREENS = { briefing, pause, kia, debrief, endCredits };
+export const MISSION_SCREENS = { briefing, pause, transcript, kia, debrief, endCredits };

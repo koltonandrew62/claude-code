@@ -63,9 +63,22 @@ export function missionNumber(campaign, id) {
   return i < 0 ? '--' : pad2(i + 1);
 }
 
+/** {num:'Act I', name:'The Manifest'} for a campaign act record ({label|numeral, title}). */
+export function actParts(act) {
+  if (!act) return { num: '', name: '' };
+  const sp = splitAct(act.title || '');
+  if (sp.name) return sp;
+  const num = act.label || (act.numeral ? `Act ${act.numeral}` : act.id !== undefined ? `Act ${act.id}` : '');
+  const name = act.title || act.name || '';
+  return name && name !== num ? { num, name } : { num: num || name, name: '' };
+}
+
+/** 'Act I — The Manifest' for an act id (always splitAct-able when the act has a name). */
 export function actTitle(campaign, act) {
   const a = (campaign.acts || []).find((x) => x.id === act);
-  return a ? a.title : `Act ${act}`;
+  if (!a) return `Act ${act}`;
+  const p = actParts(a);
+  return p.name ? `${p.num} — ${p.name}` : p.num;
 }
 
 /** Split 'Act I — The Manifest' into {num:'Act I', name:'The Manifest'}. */

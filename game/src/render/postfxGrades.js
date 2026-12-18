@@ -38,11 +38,28 @@ export const NEUTRAL_GRADE = Object.freeze({
 
 // Base look per time of day: exposure, curve and how much the lights should glow.
 const TIME_OF_DAY = {
-  night: { exposure: 1.3, contrast: 1.07, saturation: 0.9, lift: [0.0, 0.004, 0.01], vignette: 0.42, bloomStrength: 1.25, bloomThreshold: 0.8, bloomRadius: 0.55 },
+  night: { exposure: 1.3, contrast: 1.05, saturation: 0.9, lift: [0.0, 0.004, 0.01], vignette: 0.36, bloomStrength: 1.1, bloomThreshold: 0.9, bloomRadius: 0.5 },
   dusk: { exposure: 1.05, contrast: 1.08, saturation: 0.97, lift: [0.004, 0.0, 0.008], gain: [1.03, 0.99, 0.94], vignette: 0.34, bloomStrength: 1.0, bloomThreshold: 1.0, bloomRadius: 0.5 },
   dawn: { exposure: 1.02, contrast: 1.03, saturation: 0.9, lift: [0.008, 0.006, 0.01], gain: [1.02, 0.99, 0.97], vignette: 0.3, bloomStrength: 0.9, bloomThreshold: 1.05, bloomRadius: 0.5 },
   day: { exposure: 0.95, contrast: 1.1, saturation: 0.96, gain: [1.01, 1.0, 0.98], vignette: 0.24, bloomStrength: 0.7, bloomThreshold: 1.35, bloomRadius: 0.4 },
 };
+
+// Master look per time of day. The renderer applies it on top of ANY grade (the default one or
+// a mission grade passed to gfx.setGrade), so missions authored dark stay readable:
+//   exposure  extra exposure multiplier
+//   toe       filmic toe lift (0 = pure ACES toe; opens shadows, keeps the black point)
+//   contrast  how much of the grade's contrast (distance from 1) is kept
+const TIME_OF_DAY_LOOK = Object.freeze({
+  night: Object.freeze({ exposure: 1.3, toe: 0.6, contrast: 0.5 }),
+  dusk: Object.freeze({ exposure: 1.12, toe: 0.35, contrast: 0.7 }),
+  dawn: Object.freeze({ exposure: 1.1, toe: 0.3, contrast: 0.7 }),
+  day: Object.freeze({ exposure: 1, toe: 0.12, contrast: 0.85 }),
+});
+
+/** @param {string} timeOfDay 'night'|'dusk'|'dawn'|'day' (anything else = day) */
+export function lookForTimeOfDay(timeOfDay) {
+  return TIME_OF_DAY_LOOK[timeOfDay] || TIME_OF_DAY_LOOK.day;
+}
 
 // Location accent: the dominant hue (shadows) and the accent (highlights).
 const LEVEL_ACCENT = {

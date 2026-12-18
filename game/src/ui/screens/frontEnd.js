@@ -1,6 +1,6 @@
 // Front-end screens (A3): studio splash, title, main menu, campaign select, codex, credits.
 // Each screen factory: (ui, data) => { el, focus?, onBack?, onKey?, tick?, dispose?, dense?, noBack? }
-import { h, keyLabel, missionNumber, actTitle, splitAct, isUnlocked, nextMission, formatTime } from './common.js';
+import { h, keyLabel, missionNumber, actTitle, splitAct, isUnlocked, nextMission, formatTime, actParts } from './common.js';
 
 const studioName = (c) => c.studio || 'Greywake Studios';
 
@@ -95,7 +95,7 @@ function campaign(ui) {
   const rows = acts.map((act) => {
     const ms = c.missions.filter((m) => m.act === act.id);
     if (!ms.length) return null;
-    const { num, name } = splitAct(act.title);
+    const { num, name } = actParts(act);
     return h('div', { class: 'bm-act' },
       h('div', { class: 'bm-act-label' }, h('div', { class: 'n', text: num }), h('div', { class: 't', text: name || act.title })),
       h('div', { class: 'bm-cards' }, ms.map((m) => {

@@ -3,7 +3,7 @@
 // wall) -> pipeline (main pipe rack + ground run with expansion loops) -> pump_station (west)
 // / cracking_tower (centre) -> control_bunker (half-buried, north-east) -> helipad (north) ->
 // extract. Gameplay geometry is plain data; all dressing is merged in decorate().
-import { rng, mk, face, spawnGroup, blk, col, colCyl, createDecor, lattice } from './_b_helpers.js';
+import { rng, mk, face, spawnGroup, blk, col, colCyl, moundCols, createDecor, lattice } from './_b_helpers.js';
 
 const markers = {
   player_start: mk(10, 93, 0),
@@ -52,6 +52,20 @@ const TOWER = { x: 15, z: -15, r: 2.6, h: 48 };
 const TOWER2 = { x: 24, z: -13, r: 1.4, h: 34 };
 const FLARES = [{ x: 82, z: -44, h: 56 }, { x: 100, z: -28, h: 44 }];
 const BUNKER = { x: 50, z: -63 };
+// approach outside the wall: roadside pipeline with a bridge over the road, day tanks, tanker wreck, dunes
+const BRIDGE = { z: 80, xw: -0.6, xe: 20.6, y: 6.1, x0: -76, xn: 34 };
+const DAY_TANKS = [{ x: -8, z: 70.5, r: 3.4, h: 7, c: 0xd6cfbd }, { x: -16.2, z: 71, r: 3.4, h: 6.2, c: 0xcbc3ae }];
+const DUNES = [ // x, z, sx, sy, sz, skew: collidable soft dunes (axis-aligned)
+  [-44, 73, 19, 4.6, 7.5, 0.5], [-80, 86, 20, 6.5, 9, -0.4], [-34, 91, 17, 4, 6.5, 0.3],
+  [62, 73.5, 20, 5, 7.5, -0.5], [88, 88, 18, 6.5, 8.5, 0.4], [46, 91.5, 15, 3.6, 5.5, -0.3],
+  [-34, -40, 9, 2.6, 6, 0.4],
+];
+const TANKER = { x: 18.4, z0: 69.8, z1: 77.4 };
+const VESSELS = [ // horizontal drums on saddles: centre, length, radius, axis, centre height
+  { x: -79, z: -12.3, len: 12, r: 1.55, ax: 'x', cy: 2.0 }, { x: -79, z: -4.3, len: 12, r: 1.55, ax: 'x', cy: 2.0 },
+  { x: 24, z: 10, len: 8, r: 1.5, ax: 'z', cy: 2.5 }, { x: 18, z: -78, len: 9, r: 1.3, ax: 'x', cy: 2.1 },
+];
+const GATE_MASTS = [[-4.6, 66.4], [24.6, 66.4]];
 
 const blocks = [
   // perimeter wall with the gate gap (x 0..20)
@@ -108,6 +122,15 @@ colliders.push(col(-86, 0, -14, -72, 3.6, -10.6, 'metal'), col(-86, 0, -6, -72, 
 colliders.push(col(-46, 0, -10.2, -43, 2.2, -8.8, 'metal'));
 colliders.push(col(-31, 0, -64, -29, 6, -62, 'metal')); // windsock mast base
 colliders.push(col(48.4, 0, -51.4, 51.6, 3.4, -50.6, 'metal')); // blast door
+// approach: bridge legs + risers, low roadside pipeline, tanker, day tanks, dunes, gate masts, drums, rack downcomers
+colliders.push(col(BRIDGE.xw - 0.5, 0, BRIDGE.z - 0.9, BRIDGE.xw + 1.5, 6.8, BRIDGE.z + 0.9, 'metal'), col(BRIDGE.xe - 1.5, 0, BRIDGE.z - 0.9, BRIDGE.xe + 0.5, 6.8, BRIDGE.z + 0.9, 'metal'));
+colliders.push(col(-70, 0, BRIDGE.z - 0.75, BRIDGE.xw - 0.5, 1.45, BRIDGE.z + 0.75, 'metal'), col(BRIDGE.xe + 0.5, 0, BRIDGE.z - 0.75, BRIDGE.xn + 0.75, 1.45, BRIDGE.z + 0.75, 'metal'), col(BRIDGE.xn - 0.75, 0, 65, BRIDGE.xn + 0.75, 1.45, BRIDGE.z - 0.75, 'metal'));
+colliders.push(col(TANKER.x - 1.3, 0, TANKER.z0, TANKER.x + 1.3, 3.1, TANKER.z1, 'metal'));
+for (const t of DAY_TANKS) colliders.push(colCyl(t.x, t.z, t.r, 0, t.h));
+for (const [x, z, sx, sy, sz] of DUNES) colliders.push(...moundCols(x, z, sx, sy, sz));
+for (const [x, z] of GATE_MASTS) colliders.push(col(x - 0.2, 0, z - 0.2, x + 0.2, 11, z + 0.2, 'metal'));
+for (const v of VESSELS.slice(2)) colliders.push(v.ax === 'x' ? col(v.x - v.len / 2 - v.r * 0.5, 0, v.z - v.r, v.x + v.len / 2 + v.r * 0.5, v.cy + v.r, v.z + v.r, 'metal') : col(v.x - v.r, 0, v.z - v.len / 2 - v.r * 0.5, v.x + v.r, v.cy + v.r, v.z + v.len / 2 + v.r * 0.5, 'metal'));
+colliders.push(col(42.3, 0, 36.4, 46.4, 4.5, 39.8, 'metal'), col(46.4, 0, 36.4, 52.6, 1.3, 37.2, 'metal'));
 
 // ---- props ----
 const props = [];
@@ -117,7 +140,7 @@ const P = (kind, x, z, yaw = 0, y = 0) => props.push({ kind, pos: { x, y, z }, y
   const j = (v, a) => v + (R() - 0.5) * a;
   // approach road chicane
   P('barrier', 6.5, 80, 0.05); P('barrier', 13.8, 76, -0.08); P('barrier', 6.2, 72.5, 0.12); P('barrier', 3, 84, 1.5); P('barrier', 17.5, 84, 1.62);
-  P('car_wreck', -6, 78, 0.6); P('car_wreck', 26, 82, -1.1); P('sandbags', 1.5, 67, 0); P('sandbags', 18.5, 67, 0.05);
+  P('car_wreck', -7.5, 88.5, 0.6); P('car_wreck', 27, 85.5, -1.1); P('crate', -3.2, 82.2, 0.4); P('pallet', 23, 82.6, 0.2); P('barrel', 15.9, 78.3); P('barrel', 16.5, 78.9, 0.4); P('sandbags', 1.5, 67, 0); P('sandbags', 18.5, 67, 0.05);
   P('barrel', -8.5, 75.5); P('barrel', -9.2, 76.4, 0.5); P('crate', 27, 76.5, 0.3);
   // inside the gate
   P('sandbags', 3.2, 54.5, 0.1); P('sandbags', 16.8, 53, -0.1); P('container', -8, 52, 0.32); P('container', 25, 50, 1.45);
@@ -169,6 +192,8 @@ const glows = [
 ];
 for (let i = 0; i < 16; i++) { const t = (i / 16) * 4, side = Math.floor(t), f = t - side; const p = [[-27 + f * 24, -66], [-3, -66 - f * 24], [-3 - f * 24, -90], [-27, -90 + f * 24]][side]; glows.push({ pos: { x: p[0], y: 0.42, z: p[1] }, color: i % 4 === 0 ? 0xffd040 : 0x9fd8ff, size: 0.09, pool: 0.8, groundY: 0.3 }); }
 
+for (const [x, z] of GATE_MASTS) glows.push({ pos: { x, y: 10.6, z: z + 0.62 }, color: 0xfff0d0, size: 0.3, pool: 7 });
+
 const lights = [
   { pos: { x: FLARES[0].x, y: FLARES[0].h + 3, z: FLARES[0].z }, color: 0xff8a3a, intensity: 900, distance: 90 },
   { pos: { x: FLARES[1].x, y: FLARES[1].h + 2.5, z: FLARES[1].z }, color: 0xff7a2a, intensity: 600, distance: 70 },
@@ -195,6 +220,8 @@ function decorate(ctx, group, kit) {
   const flame = d.m('emissive_light', 0xffa040, { emissive: 6 }), flameCore = d.m('emissive_light', 0xfff0b0, { emissive: 8 });
   const lampOn = d.m('emissive_light', 0xffe0a8, { emissive: 3 }), redLamp = d.m('emissive_warning', 0xff2a10, { emissive: 4 });
   const paintW = hasKit ? d.m('_paint') : d.m('plaster', 0xeeeae0), tarp = d.m('tarp', 0x8a7a55), fabric = d.m('fabric', 0xd86a2a, { double: true }), fabricW = d.m('fabric', 0xe8e2d4, { double: true });
+  const stone = d.m('rock', 0xa98b66), tyre = d.m('asphalt', 0x161616);
+  let dseed = 1; const drift = (x, z, sx, sy, sz, ry = 0) => d.mound(sand, x, 0, z, sx, sy, sz, { ry, seed: dseed++, skew: 0.35, lump: 0.35, seg: 14, rings: 5 });
   const wire = d.m('metal', 0x4a4845), rockBg = d.m('rock', 0xb08c62, { noShadow: true }), duneBg = d.m('sand', 0xd2b483, { noShadow: true });
 
   // --- ground dressing: road, stains, tracks ---
@@ -204,6 +231,11 @@ function decorate(ctx, group, kit) {
   for (const [x, z] of [[-56, -9], [15, -15], [8, 46], [50, -46], [-15, -78], [-80, -8]]) d.disc(stain, x + 2, 0.045, z + 3, 2.5 + R() * 2, 16);
   // road edge lines, faded
   for (let z = 44; z < 98; z += 6) { d.plate(paintW, 5.8, 0.03, z, 0.15, 3.4); d.plate(paintW, 14.2, 0.03, z + 1, 0.15, 3.4); }
+  for (let z = 43; z < 98; z += 5) d.plate(paintW, 10, 0.031, z, 0.14, 2.2);
+  // kerbs, reflector posts and sand tongues creeping over the approach road
+  for (let i = 0; i < 20; i++) for (const x of [5.25, 14.75]) d.boxOn(i % 2 ? concD : conc, x, 0, 67.4 + i * 1.5, 0.3, 0.14, 1.46);
+  for (let z = 68; z < 97; z += 6) for (const x of [4.6, 15.4]) { d.cyl(white, x, 0, z, 0.05, 0.9, { seg: 8 }); d.cyl(red, x, 0.7, z, 0.056, 0.14, { seg: 8 }); }
+  for (let i = 0; i < 9; i++) drift(5 + R() * 10, 67 + i * 3.4 + R() * 2, 2.2 + R() * 2.5, 0.07 + R() * 0.05, 0.8 + R() * 1.2, R() * 0.6 - 0.3);
 
   // --- perimeter wall: coping, pilasters, razor wire near the gate, sand drifts ---
   for (let x = -112; x <= 112; x += 6) { if (x > -1 && x < 21) continue; d.boxOn(concD, x, 0, 64.5, 0.6, 3.4, 1.3); }
@@ -211,7 +243,7 @@ function decorate(ctx, group, kit) {
   for (let x = -40; x <= 60; x += 0.7) { if (x > -1 && x < 21) continue; d.torus(wire, x, 3.65, 64.5, 0.32, 0.012, { ry: Math.PI / 2, ts: 3, rs: 10 }); }
   for (let i = 0; i < 22; i++) {
     const x = -105 + i * 10 + R() * 4; if (x > -3 && x < 23) continue; const side = R() < 0.6 ? 1 : -1;
-    d.sphere(sand, x, 0, 64.5 + side * (1.2 + R()), 2.5 + R() * 3, { thetaLength: Math.PI / 2, s: [1.8 + R() * 1.2, 0.35 + R() * 0.25, 0.7] });
+    drift(x, 64.5 + side * (1.6 + R()), 4.5 + R() * 6, 0.8 + R() * 1.1, 2.2 + R());
   }
   // stencilled wall bands
   for (const x of [-30, -60, 40, 70]) { d.box(red, x, 2.4, 63.98, 4, 0.5, 0.02); d.box(white, x, 1.9, 63.98, 4, 0.5, 0.02); }
@@ -220,7 +252,7 @@ function decorate(ctx, group, kit) {
   for (const hx of [3, 17]) {
     d.boxOn(conc, hx, 2.7, 59.75, 4.6, 0.22, 5.4); d.box(glass, hx, 1.7, 62.02, 2.4, 0.9, 0.04); d.box(steelDark, hx, 1.7, 62.06, 2.6, 0.08, 0.06);
     d.box(glass, hx + (hx < 10 ? 1.82 : -1.82), 1.7, 59.5, 0.04, 0.9, 2.2); d.box(steelDark, hx, 1.05, 57.46, 0.9, 2.1, 0.06);
-    d.box(lampOn, hx, 3.0, 57.3, 0.3, 0.12, 0.2); d.sphere(sand, hx - 1.8, 0, 62.2, 1.4, { thetaLength: Math.PI / 2, s: [1.4, 0.4, 0.6] });
+    d.box(lampOn, hx, 3.0, 57.3, 0.3, 0.12, 0.2); drift(hx - 1.8, 62.4, 2.2, 0.5, 1.0);
     d.cyl(steel, hx + (hx < 10 ? 2.3 : -2.3), 2.7, 60.8, 0.04, 1.6);
   }
   d.cyl(yellow, 5.2, 0, 63, 0.18, 1.1); d.boxOn(steelDark, 5.2, 0.6, 63, 0.4, 0.5, 0.5);
@@ -233,7 +265,7 @@ function decorate(ctx, group, kit) {
   d.box(concD, 38, 6.7, 50, 16.4, 0.25, 12.4); d.boxOn(steelDark, 42, 6.8, 48, 3, 1.4, 2); d.boxOn(steelDark, 34, 6.8, 52, 1.6, 0.9, 1.2);
   d.box(steelDark, 38, 1.05, 56.08, 1.8, 2.1, 0.08); d.box(conc, 38, 2.5, 56.8, 3, 0.15, 1.6); d.box(lampOn, 38, 2.38, 56.4, 0.4, 0.06, 0.2);
   d.cyl(steel, 44, 6.8, 46, 0.05, 6); d.cyl(steel, 44.6, 6.8, 46, 0.03, 4.5);
-  for (let i = 0; i < 3; i++) d.sphere(sand, 31 + i * 6 + R() * 2, 0, 43.4, 1.6 + R(), { thetaLength: Math.PI / 2, s: [1.6, 0.35, 0.6] });
+  for (let i = 0; i < 3; i++) drift(31 + i * 6 + R() * 2, 43.2, 2.6 + R() * 1.6, 0.6, 1.2);
 
   // --- main pipe rack (east-west) ---
   const pipesA = [[-1.2, 4.05, 0.32, bleach], [-0.3, 4.1, 0.38, rustLight], [0.6, 4.0, 0.26, ochre], [1.35, 3.98, 0.24, green]];
@@ -244,30 +276,24 @@ function decorate(ctx, group, kit) {
     d.beam(steelDark, x, 0.6, RACK_Z - 2, x, 3.5, RACK_Z + 2, 0.12);
   }
   d.box(steel, (RACK_X0 + RACK_X1) / 2, 3.65, RACK_Z - 2.1, RACK_X1 - RACK_X0, 0.22, 0.14); d.box(steel, (RACK_X0 + RACK_X1) / 2, 3.65, RACK_Z + 2.1, RACK_X1 - RACK_X0, 0.22, 0.14);
-  for (const [dz, y, r, mat] of pipesA) { d.pipe(mat, RACK_X0 - 30, y + r - 0.2, RACK_Z + dz, RACK_X1 + 6, y + r - 0.2, RACK_Z + dz, r, 14); }
-  for (const [dz, y, r, mat] of pipesB) d.pipe(mat, RACK_X0 - 30, y + r - 0.2, RACK_Z + dz, RACK_X1, y + r - 0.2, RACK_Z + dz, r, 12);
+  pipesA.forEach(([dz, y, r, mat], i) => { // each line drops off the east end through an elbow; the first feeds the big tank
+    const xe = RACK_X1 + 6 - i * 1.1, yy = y + r - 0.2, z = RACK_Z + dz;
+    d.run(mat, i ? [[RACK_X0 - 30, yy, z], [xe, yy, z], [xe, 0, z]] : [[RACK_X0 - 30, yy, z], [xe, yy, z], [xe, 0.9, z], [52.4, 0.9, z]], r, 16, r * 2.4);
+  });
+  for (const [dz, y, r, mat] of pipesB) { d.pipe(mat, RACK_X0 - 30, y + r - 0.2, RACK_Z + dz, RACK_X1 + 1.5, y + r - 0.2, RACK_Z + dz, r, 14); d.sphere(mat, RACK_X1 + 1.5, y + r - 0.2, RACK_Z + dz, r, { seg: 14, rings: 8, s: [0.6, 1, 1] }); }
   for (let x = RACK_X0; x < RACK_X1; x += 11 + R() * 6) for (const [dz, y, r] of pipesA) d.cyl(steelDark, x, y + r - 0.2, RACK_Z + dz, r * 1.18, 0.12, { rz: Math.PI / 2, seg: 14 });
-  // east end turns down into the tank farm
-  d.pipe(bleach, RACK_X1 + 6, 4.2, RACK_Z - 1.2, RACK_X1 + 6, 0.9, RACK_Z - 1.2, 0.32, 14); d.pipe(bleach, RACK_X1 + 6, 0.9, RACK_Z - 1.2, 50, 0.9, RACK_Z - 1.2, 0.32, 14);
   // north-south branch to the pump house
   for (const z of rack2Zs) { for (const dx of [-1.6, 1.6]) d.boxOn(steel, RACK2_X + dx, 0, z, 0.32, 5.2, 0.32); d.box(steel, RACK2_X, 4.4, z, 3.8, 0.28, 0.28); d.beam(steelDark, RACK2_X - 1.6, 0.6, z, RACK2_X + 1.6, 4.2, z, 0.1); }
   for (const [dx, r, mat] of [[-0.8, 0.3, bleach], [0.1, 0.24, ochre], [0.9, 0.2, rustLight]]) {
-    d.pipe(mat, RACK2_X + dx, 4.55 + r, RACK_Z + 0.3, RACK2_X + dx, 4.55 + r, RACK2_Z1 - 6, r, 12);
-    d.pipe(mat, RACK2_X + dx, 4.55 + r, RACK_Z + 0.3, RACK2_X + dx, 4.0 + r, RACK_Z + 0.3, r, 12);
-    d.pipe(mat, RACK2_X + dx, 4.55 + r, RACK2_Z1 - 6, -48 + dx, 5.4, -8 + dx, r, 12);
+    d.run(mat, [[RACK2_X + dx, 3.9, RACK_Z + 0.3], [RACK2_X + dx, 4.55 + r, RACK_Z + 0.3], [RACK2_X + dx, 4.55 + r, RACK2_Z1 - 6], [-48 + dx, 5.4, -8 + dx]], r, 14, r * 2.2);
   }
   // ground run with expansion loops + sleepers
   const GZ = GROUND_RUN.z;
   for (const [dz, r, mat] of [[-0.45, 0.36, bleach], [0.45, 0.3, rustLight]]) {
-    let x = GROUND_RUN.x0 - 40;
-    for (const [a, b] of GROUND_RUN.loops) {
-      d.pipe(mat, x, 0.55 + r, GZ + dz, a, 0.55 + r, GZ + dz, r, 14);
-      d.pipe(mat, a, 0.55 + r, GZ + dz, a, 4.6, GZ + dz, r, 14); d.pipe(mat, a, 4.6, GZ + dz, b, 4.6, GZ + dz, r, 14); d.pipe(mat, b, 4.6, GZ + dz, b, 0.55 + r, GZ + dz, r, 14);
-      d.sphere(mat, a, 4.6, GZ + dz, r * 1.02, { seg: 12, rings: 6 }); d.sphere(mat, b, 4.6, GZ + dz, r * 1.02, { seg: 12, rings: 6 });
-      x = b;
-    }
-    d.pipe(mat, x, 0.55 + r, GZ + dz, GROUND_RUN.x1, 0.55 + r, GZ + dz, r, 14);
-    d.pipe(mat, GROUND_RUN.x1, 0.55 + r, GZ + dz, GROUND_RUN.x1 + 4, 0.55 + r, GZ + dz - 6, r, 14);
+    const y = 0.55 + r, z = GZ + dz, pts = [[GROUND_RUN.x0 - 40, y, z]];
+    for (const [a, b] of GROUND_RUN.loops) pts.push([a, y, z], [a, 4.6, z], [b, 4.6, z], [b, y, z]);
+    pts.push([GROUND_RUN.x1, y, z], [GROUND_RUN.x1 + 4, y, z - 6], [GROUND_RUN.x1 + 4, -0.3, z - 6]);
+    d.run(mat, pts, r, 16, r * 2.4);
   }
   for (let x = GROUND_RUN.x0 - 38; x < GROUND_RUN.x1; x += 4) { if (GROUND_RUN.loops.some(([a, b]) => x > a - 1 && x < b + 1)) continue; d.boxOn(conc, x, 0, GZ, 0.5, 0.5, 2.2); }
   for (const [a, b] of GROUND_RUN.loops) for (const x of [a, b]) d.box(steelDark, x, 4.0, GZ, 0.2, 0.2, 2.2);
@@ -286,7 +312,17 @@ function decorate(ctx, group, kit) {
   d.box(white, -44.6, 2.35, -8.95, 2.6, 0.45, 0.04); d.box(red, -44.6, 2.35, -8.92, 0.8, 0.3, 0.02);
   d.box(lampOn, -56, 4.65, -9, 0.6, 0.08, 0.3); d.box(lampOn, -51, 4.65, -9, 0.6, 0.08, 0.3);
   // bullet tanks on saddles
-  for (const z of [-12.3, -4.3]) { d.pipe(bleach, -85, 2.0, z, -73, 2.0, z, 1.55, 20); d.sphere(bleach, -85, 2.0, z, 1.55, { s: [0.45, 1, 1] }); d.sphere(bleach, -73, 2.0, z, 1.55, { s: [0.45, 1, 1] }); for (const x of [-82, -76]) d.boxOn(conc, x, 0, z, 0.8, 0.8, 2.4); }
+  for (const v of VESSELS) {
+    const dx = v.ax === 'x' ? v.len / 2 : 0, dz = v.ax === 'x' ? 0 : v.len / 2;
+    d.pipe(bleach, v.x - dx, v.cy, v.z - dz, v.x + dx, v.cy, v.z + dz, v.r, 28);
+    for (const k of [-1, 1]) d.sphere(bleach, v.x + dx * k, v.cy, v.z + dz * k, v.r, { seg: 28, rings: 14, s: v.ax === 'x' ? [0.5, 1, 1] : [1, 1, 0.5] });
+    for (const k of [-0.62, 0.62]) { d.boxOn(conc, v.x + dx * k, 0, v.z + dz * k, v.ax === 'x' ? 0.8 : v.r * 1.6, v.cy - v.r * 0.6, v.ax === 'x' ? v.r * 1.6 : 0.8); d.torus(steelDark, v.x + dx * k, v.cy, v.z + dz * k, v.r + 0.02, 0.04, { ry: v.ax === 'x' ? Math.PI / 2 : 0, rs: 28, ts: 5 }); }
+    d.cyl(steelDark, v.x, v.cy + v.r - 0.06, v.z, 0.32, 0.45, { seg: 14 }); d.cyl(steelDark, v.x, v.cy + v.r + 0.39, v.z, 0.4, 0.06, { seg: 14 });
+  }
+  // knock-out drum by the tower road and the helipad fuel bullet: piping with elbows, ladders
+  d.run(rustLight, [[24, 4.0, 12], [24, 5.2, 12], [18.5, 5.2, 12], [18.5, 5.2, -11]], 0.2, 12); d.run(ochre, [[24, 4.0, 8], [24, 4.8, 8], [27.4, 4.8, 8], [27.4, -0.2, 8]], 0.16, 12);
+  d.run(ochre, [[18, 3.4, -78], [18, 4.0, -78], [18, 4.0, -74.6], [-2.2, 4.0, -74.6], [-2.2, 0.4, -74.6]], 0.11, 10); d.boxOn(red, 12.6, 0, -76.2, 0.7, 1.4, 0.5); d.box(white, 18, 2.1, -76.69, 3.4, 0.5, 0.02);
+  for (const x of [8, 2.6]) d.cyl(steel, x, 0, -74.6, 0.06, 4.0, { seg: 8 });
   d.box(paintW, -79, 2.0, -2.72, 4, 0.5, 0.02);
 
   // --- cracking tower ---
@@ -324,9 +360,11 @@ function decorate(ctx, group, kit) {
   d.box(yellow, 15, 0.41, -8.98, 12, 0.02, 0.06); d.box(lampOn, 15, 10.2, -11.4, 0.4, 0.1, 0.3);
 
   // --- storage tanks ---
-  for (const t of TANKS) {
-    d.cyl(d.m('metal_painted', t.c), t.x, 0, t.z, t.r, t.h, { seg: 40 }); d.cyl(d.m('metal_painted', t.c), t.x, t.h, t.z, t.r * 0.18, t.r * 0.12, { rt: 0.01, seg: 40 });
-    d.cyl(t.r > 9 ? green : steelDark, t.x, t.h + t.r * 0.12 - 0.01, t.z, t.r, 0.05, { rt: t.r * 0.18, seg: 40 });
+  for (const t of [...TANKS, ...DAY_TANKS]) {
+    const tm = d.m('metal_painted', t.c), sg = t.r > 6 ? 48 : 32;
+    d.cyl(tm, t.x, 0, t.z, t.r, t.h, { seg: sg, open: true });
+    d.sphere(t.r > 9 ? green : tm, t.x, t.h, t.z, t.r, { thetaLength: Math.PI / 2, seg: sg, rings: 8, s: [1, 0.14, 1] }); // shallow dome roof
+    d.torus(steelDark, t.x, t.h, t.z, t.r + 0.02, 0.09, { rx: Math.PI / 2, rs: sg, ts: 6 }); d.cyl(steelDark, t.x, t.h + t.r * 0.14 - 0.06, t.z, 0.45, 0.5, { seg: 12 });
     d.cyl(concD, t.x, 0, t.z, t.r + 0.4, 0.35, { seg: 40 });
     for (let y = 2.2; y < t.h; y += 2.4) d.cyl(steelDark, t.x, y, t.z, t.r + 0.03, 0.08, { seg: 40 });
     for (let i = 0; i < 7; i++) { const a = R() * Math.PI * 2, len = 2 + R() * 6; d.box(rust, t.x + Math.cos(a) * (t.r + 0.04), t.h - len / 2 - R() * 2, t.z + Math.sin(a) * (t.r + 0.04), 0.04, len, 0.2 + R() * 0.5, { ry: -a }); }
@@ -343,7 +381,7 @@ function decorate(ctx, group, kit) {
 
   // --- flare stacks: red/white bands, guy wires, flame ---
   for (const f of FLARES) {
-    const seg = 7; for (let i = 0; i < seg; i++) d.cyl(i % 2 ? white : red, f.x, (i / seg) * f.h, f.z, 0.85 - i * 0.03, f.h / seg, { rt: 0.85 - (i + 1) * 0.03, seg: 16 });
+    const seg = 7; for (let i = 0; i < seg; i++) d.cyl(i % 2 ? white : red, f.x, (i / seg) * f.h, f.z, 0.85 - i * 0.03, f.h / seg, { rt: 0.85 - (i + 1) * 0.03, seg: 24 });
     d.boxOn(concD, f.x, 0, f.z, 3, 0.6, 3); d.cyl(steelDark, f.x, f.h - 0.4, f.z, 1.1, 0.9, { seg: 16 });
     for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.3; for (const k of [0.45, 0.8]) d.pipe(wire, f.x, f.h * k, f.z, f.x + Math.cos(a) * f.h * 0.55, 0.3, f.z + Math.sin(a) * f.h * 0.55, 0.025, 4); d.boxOn(concD, f.x + Math.cos(a) * f.h * 0.55, 0, f.z + Math.sin(a) * f.h * 0.55, 1.2, 0.5, 1.2); }
     d.cyl(flame, f.x + 0.4, f.h + 0.5, f.z, 0.9, 5.5, { rt: 0.05, seg: 10, rz: -0.25 }); d.cyl(flameCore, f.x + 0.2, f.h + 0.4, f.z, 0.5, 3, { rt: 0.05, seg: 8, rz: -0.2 });
@@ -371,20 +409,62 @@ function decorate(ctx, group, kit) {
   for (let i = 0; i < 5; i++) d.cyl(i % 2 ? fabricW : fabric, -29.5 + i * 0.62 + 0.31, 5.85 - i * 0.12, -63, 0.4 - i * 0.04, 0.62, { rt: 0.4 - (i + 1) * 0.04, rz: Math.PI / 2 + 0.18, seg: 12, open: true });
   // fuel bladder
   d.sphere(tarp, -40, 0, -72, 1, { thetaLength: Math.PI / 2, s: [3.5, 0.9, 2.2] }); d.pipe(steelDark, -36.6, 0.2, -72, -27, 0.32, -73, 0.06, 6);
-  for (let i = 0; i < 6; i++) d.sphere(sand, -27 + R() * 24, 0, -90.6 - R() * 1.5, 1.4 + R(), { thetaLength: Math.PI / 2, s: [1.8, 0.3, 0.7] });
+  for (let i = 0; i < 6; i++) drift(-27 + R() * 24, -91 - R() * 1.5, 2.5 + R() * 1.8, 0.45, 1.2);
 
   // --- lamp heads for streetlights + utility poles with drooping lines ---
-  const poles = []; for (let x = -100; x <= 100; x += 25) poles.push([x + R() * 3, 72 + R() * 2]);
+  const poles = [-106, -56, -30, -2.6, 22.6, 48, 73, 98].map((x) => [x, 83.6 + R() * 1.2]);
   for (const [x, z] of poles) { d.cyl(d.m('wood', 0x6b5a46), x, 0, z, 0.13, 9, { rt: 0.1, seg: 8 }); d.box(d.m('wood', 0x6b5a46), x, 8.4, z, 0.12, 0.12, 2.2); }
   for (let i = 0; i < poles.length - 1; i++) for (const dz of [-0.9, 0.9]) { const [ax, az] = poles[i], [bx, bz] = poles[i + 1]; const mx = (ax + bx) / 2, mz = (az + bz) / 2 + dz; d.pipe(wire, ax, 8.5, az + dz, mx, 7.6, mz, 0.015, 3); d.pipe(wire, mx, 7.6, mz, bx, 8.5, bz + dz, 0.015, 3); }
 
   // --- clutter: tyres, debris, scattered sand drifts ---
-  for (let i = 0; i < 40; i++) { const x = (R() - 0.5) * 200, z = (R() - 0.5) * 170; if (Math.abs(x - 10) < 6 && z > 40) continue; d.sphere(sand, x, 0, z, 1, { thetaLength: Math.PI / 2, s: [2 + R() * 4, 0.2 + R() * 0.3, 1 + R() * 2], ry: R() * 3 }); }
+  for (let i = 0; i < 40; i++) { const x = (R() - 0.5) * 200, z = (R() - 0.5) * 170; if (Math.abs(x - 10) < 6 && z > 40) continue; drift(x, z, 2.5 + R() * 5, 0.25 + R() * 0.4, 1.4 + R() * 2.4, R() * 3); }
   for (let i = 0; i < 14; i++) { const x = -60 + R() * 120, z = -80 + R() * 140; d.torus(d.m('asphalt', 0x161616), x, 0.12, z, 0.34, 0.12, { rx: Math.PI / 2, ts: 6, rs: 12 }); }
 
   // --- backdrop: distant dunes and mesas (no collision, outside bounds) ---
-  for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2 + R() * 0.2, rr = 170 + R() * 60; d.sphere(duneBg, Math.cos(a) * rr, -2, Math.sin(a) * rr, 1, { thetaLength: Math.PI / 2, seg: 16, rings: 6, s: [30 + R() * 30, 6 + R() * 10, 18 + R() * 16], ry: a }); }
-  for (let i = 0; i < 7; i++) { const a = -2.4 + i * 0.5 + R() * 0.2, rr = 300 + R() * 60; d.rock(rockBg, Math.cos(a) * rr, 8, Math.sin(a) * rr, 40 + R() * 40, 26 + R() * 20, 30 + R() * 20, R() * 3, 50 + i, 0); }
+  for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2 + R() * 0.2, rr = 175 + R() * 60; d.mound(duneBg, Math.cos(a) * rr, -2, Math.sin(a) * rr, 36 + R() * 34, 7 + R() * 11, 22 + R() * 18, { ry: a, seed: 40 + i, skew: 0.6, lump: 0.3, seg: 28, rings: 9 }); }
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2 + R() * 0.25, rr = 142 + R() * 22; d.mound(sand, Math.cos(a) * rr, -0.4, Math.sin(a) * rr, 18 + R() * 12, 4 + R() * 6, 14 + R() * 10, { ry: R() * 3, seed: 120 + i, skew: 0.5, lump: 0.35, seg: 28, rings: 9 }); }
+  for (let i = 0; i < 7; i++) { const a = -2.4 + i * 0.5 + R() * 0.2, rr = 300 + R() * 60; d.rock(rockBg, Math.cos(a) * rr, 8, Math.sin(a) * rr, 40 + R() * 40, 26 + R() * 20, 30 + R() * 20, R() * 3, 50 + i, 4); }
+
+  // --- approach: roadside pipeline with a truss bridge over the road, tanker wreck, dunes, gate gantry ---
+  const B = BRIDGE;
+  for (const [dz, r, mat] of [[-0.4, 0.3, bleach], [0.42, 0.22, ochre]]) {
+    const z = B.z + dz, y = 0.62 + r;
+    d.run(mat, [[B.x0, y, z], [B.xw, y, z], [B.xw, B.y, z], [B.xe, B.y, z], [B.xe, y, z], [B.xn + dz, y, z], [B.xn + dz, y, 64.4]], r, 16, r * 2.6);
+  }
+  for (let x = -73; x < B.xw - 1.5; x += 4.5) d.boxOn(conc, x, 0, B.z, 0.45, 0.62, 1.8);
+  for (let x = B.xe + 2.4; x < B.xn - 1.5; x += 4) d.boxOn(conc, x, 0, B.z, 0.45, 0.62, 1.8);
+  for (let z = 67.5; z < B.z - 1.6; z += 4) d.boxOn(conc, B.xn, 0, z, 1.8, 0.62, 0.45);
+  for (const [x, z, ry] of [[-30, B.z, 0], [-52, B.z, 0], [28, B.z, 0], [B.xn, 72, Math.PI / 2]]) for (const [dz, r] of [[-0.4, 0.3], [0.42, 0.22]]) d.cyl(steelDark, x + (ry ? dz : 0), 0.62 + r, z + (ry ? 0 : dz), r * 1.22, 0.14, ry ? { rx: Math.PI / 2, seg: 16 } : { rz: Math.PI / 2, seg: 16 });
+  for (const px of [B.xw + 1, B.xe - 1]) {
+    for (const dz of [-0.75, 0.75]) { d.boxOn(steel, px, 0, B.z + dz, 0.3, B.y + 0.7, 0.3); d.boxOn(conc, px, 0, B.z + dz, 0.62, 0.3, 0.62); }
+    d.beam(steelDark, px, 0.5, B.z - 0.75, px, B.y - 0.7, B.z + 0.75, 0.1); d.beam(steelDark, px, 0.5, B.z + 0.75, px, B.y - 0.7, B.z - 0.75, 0.1);
+  }
+  for (const dz of [-0.75, 0.75]) {
+    d.box(steel, (B.xw + B.xe) / 2, B.y - 0.45, B.z + dz, B.xe - B.xw - 2, 0.2, 0.14); d.box(steel, (B.xw + B.xe) / 2, B.y + 0.62, B.z + dz, B.xe - B.xw - 2, 0.16, 0.12);
+    for (let i = 0; i < 8; i++) { const xa = B.xw + 1 + i * 2.4; d.beam(steelDark, xa, i % 2 ? B.y + 0.62 : B.y - 0.45, B.z + dz, xa + 2.4, i % 2 ? B.y - 0.45 : B.y + 0.62, B.z + dz, 0.08); }
+  }
+  for (let x = B.xw + 1; x <= B.xe - 0.9; x += 2.4) d.box(steel, x, B.y - 0.39, B.z, 0.14, 0.12, 1.6);
+  d.box(yellow, 10, B.y - 0.8, B.z + 0.84, 7, 0.34, 0.04); for (let i = 0; i < 7; i++) d.box(steelDark, 7 + i, B.y - 0.8, B.z + 0.865, 0.34, 0.34, 0.02, { rz: 0.6 });
+  { // jack-knifed fuel tanker on the east shoulder
+    const tk = TANKER, x = tk.x, zc = (tk.z0 + tk.z1) / 2;
+    d.pipe(bleach, x, 1.95, tk.z0 + 2.9, x, 1.95, tk.z1 - 0.5, 1.1, 28); for (const z of [tk.z0 + 2.9, tk.z1 - 0.5]) d.sphere(bleach, x, 1.95, z, 1.1, { seg: 28, rings: 14, s: [1, 1, 0.4] });
+    for (const z of [tk.z0 + 3.7, zc + 1, tk.z1 - 1.3]) d.torus(steelDark, x, 1.95, z, 1.11, 0.035, { rs: 28, ts: 5 });
+    d.boxOn(steelDark, x, 0.62, zc + 1.2, 1.9, 0.24, tk.z1 - tk.z0 - 3); d.cyl(steelDark, x, 3.0, zc + 1, 0.3, 0.14, { seg: 12 }); d.box(red, x - 1.105, 1.95, zc + 1, 0.02, 0.5, 2.6);
+    d.boxOn(rustLight, x, 0.5, tk.z0 + 1.1, 2.3, 2.1, 2.0); d.box(glass, x, 2.0, tk.z0 + 0.08, 1.9, 0.7, 0.04); d.boxOn(steelDark, x, 0.4, tk.z0 + 0.08, 2.34, 0.36, 0.2);
+    for (const z of [tk.z0 + 1.0, tk.z1 - 2.5, tk.z1 - 1.3]) for (const k of [-1, 1]) d.pipe(tyre, x + k * 0.82, 0.5, z, x + k * 1.2, 0.5, z, 0.5, 16, { caps: true });
+    drift(x + 1.9, zc, 1.6, 0.8, 3.6); d.disc(stain, x - 1.6, 0.046, tk.z1 - 1, 2.4, 18);
+  }
+  // dunes hemming the approach in (and one drifted inside the compound)
+  DUNES.forEach(([x, z, sx, sy, sz, skew], i) => { d.mound(sand, x, 0, z, sx, sy, sz, { seed: 70 + i, skew, lump: 0.3, seg: 40, rings: 12 }); d.mound(sand, x + sx * 0.55, 0, z + sz * 0.72, sx * 0.5, sy * 0.2, sz * 0.4, { seed: 90 + i, skew: 0.3, lump: 0.4, ry: 0.4 }); });
+  for (let i = 0; i < 46; i++) { const x = (R() - 0.5) * 200, z = (R() - 0.5) * 180, k = 0.14 + R() * 0.3; if (Math.abs(x - 10) < 5 && z > 40) continue; d.rock(stone, x, k * 0.2, z, k, k * 0.6, k * 0.85, R() * 3, 300 + i, 2); }
+  // gate gantry with the site sign, floodlight masts
+  for (const gx of [0, 20]) d.boxOn(steel, gx, 3.8, 64.5, 0.3, 1.9, 0.3);
+  d.box(steel, 10, 5.55, 64.5, 20.6, 0.3, 0.3); d.box(white, 10, 4.7, 64.72, 8.4, 1.1, 0.06); d.box(red, 10, 5.12, 64.76, 8.4, 0.2, 0.02);
+  for (let i = 0; i < 6; i++) d.box(steelDark, 6.9 + i * 1.25, 4.6, 64.76, 0.9, 0.34, 0.02);
+  for (const [x, z] of GATE_MASTS) {
+    d.cyl(steel, x, 0, z, 0.16, 11, { rt: 0.09, seg: 12 }); d.boxOn(concD, x, 0, z, 0.8, 0.4, 0.8); d.box(steel, x, 10.9, z + 0.3, 1.7, 0.1, 0.1);
+    for (const k of [-0.6, 0.6]) { d.box(steelDark, x + k, 10.75, z + 0.5, 0.5, 0.3, 0.4, { rx: 0.5 }); d.box(lampOn, x + k, 10.6, z + 0.62, 0.42, 0.04, 0.3, { rx: 0.5 }); }
+  }
 
   d.flush(group);
 }

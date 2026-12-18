@@ -72,6 +72,9 @@ for (const lz of laneZ) {
 }
 k.lampPost({ x: -83, z: 31, h: 18, kind: 'sodium_mast', color: SODIUM, pool: 14 });
 k.lampPost({ x: -60, z: 1, h: 18, kind: 'sodium_mast', color: SODIUM, pool: 14 });
+// lamp standards at the lane ends (clear of the lanes and the cross aisles) so every lane has a lit mouth
+for (const z of [41, 21]) k.lampPost({ x: -106.6, z, h: 8, yaw: -Math.PI / 2, color: SODIUM, pool: 10 });
+for (const z of [31, 11]) k.lampPost({ x: -36.6, z, h: 8, yaw: Math.PI / 2, color: SODIUM, pool: 10 });
 // oil stains / puddles on the yard asphalt
 for (let i = 0; i < 18; i++) { const x = r.range(-104, -38), z = r.range(0, 55), s = r.range(0.6, 2.2); k.deco({ shape: 'plane', min: [x - s, z - s * 0.6], max: [x + s, z + s * 0.6], y: 0.035, mat: '_oil' }); }
 M('container_yard', -60, 31, Math.PI);
@@ -85,6 +88,12 @@ k.building({ ...W, floors: 1, storey: 11, mat: 'corrugated', roofMat: 'corrugate
 // concrete plinth band outside + roller-door frames
 k.box(W.x0 - 0.05, 0, W.z0 - 0.05, W.x1 + 0.05, 1.2, W.z0 + 0.1, 'concrete', { noCollide: true });
 k.box(W.x0 - 0.05, 0, W.z1 - 0.1, W.x1 + 0.05, 1.2, W.z1 + 0.05, 'concrete', { noCollide: true });
+// wall packs over every door, downpipes and a painted bay number: the long sheet walls are not blank at night
+const wallPack = (x, z, h = 5.6, pool = 8) => k.lampPost({ x, z, h, kind: 'wall', color: HALIDE, pool });
+wallPack(W.x0 - 0.13, 8); wallPack(W.x0 - 0.13, 22, 2.9, 5); wallPack(W.x1 + 0.13, 8); wallPack(0, W.z0 - 0.13); wallPack(-16, W.z1 + 0.13, 2.9, 5); wallPack(6, W.z1 + 0.13);
+for (let x = W.x0 + 6; x < W.x1; x += 12.5) for (const z of [W.z0 - 0.12, W.z1 + 0.12]) k.deco({ shape: 'cyl', pos: [x, 0, z], r: 0.08, h: 11, mat: 'metal_painted' });
+for (let z = W.z0 + 4; z < W.z1; z += 16) for (const x of [W.x0 - 0.12, W.x1 + 0.12]) k.deco({ shape: 'cyl', pos: [x, 0, z], r: 0.08, h: 11, mat: 'metal_painted' });
+for (const [x, z0, z1] of [[W.x0 - 0.03, 13.2, 16.2], [W.x1 + 0.03, 13.2, 16.2]]) k.deco({ shape: 'box', min: [x - 0.02, 6.2, z0], max: [x + 0.02, 8.4, z1], mat: '_hull_white' });
 // roof trusses (view)
 for (let x = W.x0 + 5; x < W.x1; x += 5) { k.deco({ shape: 'beam', a: [x, 10.6, W.z0], b: [x, 10.6, W.z1], w: 0.25, d: 0.5, mat: 'metal_painted' }); k.deco({ shape: 'beam', a: [x, 8.2, W.z0], b: [x, 10.4, (W.z0 + W.z1) / 2], w: 0.12, mat: 'metal_painted' }); k.deco({ shape: 'beam', a: [x, 8.2, W.z1], b: [x, 10.4, (W.z0 + W.z1) / 2], w: 0.12, mat: 'metal_painted' }); }
 // interior columns (cover)
@@ -132,6 +141,10 @@ k.box(44.6, 0.82, 17.45, 45.2, 1.15, 17.5, '_glow_screen', { noCollide: true });
 k.box(50, 2.2, 17, 51, 3.0, 19.2, 'metal');
 k.deco({ shape: 'cyl', pos: [36, 7.2, 15], r: 0.05, h: 6, mat: 'metal', seg: 6 });
 k.lampPost({ x: 34, z: 20, h: 3.1, kind: 'wall', color: SODIUM, pool: 6 });
+k.lampPost({ x: 38, z: 28.2, h: 3.1, kind: 'wall', color: SODIUM, pool: 6 }); k.lampPost({ x: 46, z: 12.8, h: 2.9, kind: 'wall', color: SODIUM, pool: 5 });
+// roof plant: condenser units and a vent stack break up the flat roof line
+k.deco({ shape: 'box', min: [36, 6.65, 15], max: [38.4, 7.7, 16.8], mat: 'metal' }); k.deco({ shape: 'box', min: [39.2, 6.65, 15], max: [41.6, 7.7, 16.8], mat: 'metal' });
+k.deco({ shape: 'cyl', pos: [46.5, 6.65, 24], r: 0.35, h: 1.6, mat: 'metal_painted' }); k.deco({ shape: 'cyl', pos: [46.5, 8.25, 24], r: 0.5, rTop: 0.5, h: 0.12, mat: 'metal' });
 k.prop('sandbags', 30.5, 19.5, Math.PI / 2); k.prop('sandbags', 31.5, 26, 0.2);
 k.prop('crate', 28, 12, 0.2); k.prop('barrel', 52.5, 11, 0); k.prop('barrel_explosive', 53.2, 11.6, 0);
 M('control_room', 40, 20.5, -Math.PI / 2);
@@ -143,6 +156,7 @@ k.building({ x0: 28, z0: -22, x1: 48, z1: -8, floors: 1, storey: 6, mat: 'corrug
 k.containerStack({ x: 38, z: -28, axis: 'x', high: 2, seed: 41 });
 k.containerStack({ x: 31, z: -2, axis: 'x', high: 1, seed: 42 });
 k.prop('generator', 25, -18, 0); k.prop('pallet', 25.5, -14, 0.4); k.prop('crate', 26, -10, 0.3);
+k.lampPost({ x: 27.8, z: -15, h: 4.8, kind: 'wall', color: SODIUM, pool: 8 }); k.lampPost({ x: 48.2, z: -15, h: 2.9, kind: 'wall', color: SODIUM, pool: 6 }); k.lampPost({ x: 38, z: -7.8, h: 4.8, kind: 'wall', color: SODIUM, pool: 8 });
 
 // ---------------------------------------------------------------- quay, cranes
 k.deco({ shape: 'plane', min: [-110, QUAY], max: [110, -30], y: 0.025, mat: 'concrete' });
@@ -153,6 +167,10 @@ k.deco({ shape: 'plane', min: [72, QUAY + 0.05], max: [110, QUAY + 0.35], y: 0.0
 k.collider(-112, 0, QUAY - 0.6, 58, 1.7, QUAY + 0.25);
 k.collider(72, 0, QUAY - 0.6, 112, 1.7, QUAY + 0.25);
 for (let x = -104; x < 108; x += 14) if (Math.abs(x - 65) > 9) { k.deco({ shape: 'cyl', pos: [x, 0, QUAY + 0.6], r: 0.3, rTop: 0.36, h: 0.65, mat: 'metal_painted', seg: 10 }); k.collider(x - 0.35, 0, QUAY + 0.25, x + 0.35, 0.7, QUAY + 0.95, 'metal'); }
+// quay lighting between the cranes, tyre fenders on the quay face, mooring lines up to the ship
+for (const x of [-96, -74, -30, 34.5]) k.lampPost({ x, z: -31.2, h: 8, yaw: 0, color: SODIUM, pool: 10 });
+for (let x = -100; x < 56; x += 7) k.deco({ shape: 'cyl', pos: [x, -1.5, QUAY - 0.85], r: 0.42, h: 1.5, mat: '_dark' });
+for (const x of [-90, -62, -34, -6, 22]) for (const dx of [-5, 4]) k.deco({ shape: 'beam', a: [x, 0.55, QUAY + 0.6], b: [x + dx, 8.7, -62], w: 0.06, mat: '_dark' });
 // crane rails
 for (const z of [-54, -38]) k.deco({ shape: 'box', min: [-110, 0, z - 0.12], max: [110, 0.09, z + 0.12], mat: 'metal' });
 const crane = (cx, mat) => {
@@ -212,7 +230,22 @@ let shipSeed = 300;
 for (let x = -90; x < 4; x += 6.6) for (let z = -85; z < -64; z += 2.5) { if (r() < 0.15) continue; k.containerStack({ x, z: z + 1.2, axis: 'x', high: r.int(1, 4), seed: shipSeed++ }); }
 // shift ship stacks up onto the deck (the stacks above were generated at y=0)
 for (const b of k.acc.blocks) if (b.min[2] < -63 && b.min[2] > -88 && b.min[0] > -94 && b.max[0] < 8 && b.min[1] >= 0 && b.mat.startsWith('container')) { b.min[1] += 9; b.max[1] += 9; b.noCollide = true; }
-for (const d of k.acc.decor) if (d.shape === 'box' && d.min[2] < -63 && d.min[2] > -88 && d.min[0] > -94 && d.max[0] < 8 && d.min[1] >= 0 && d.max[1] < 12) { d.min[1] += 9; d.max[1] += 9; }
+for (const d of k.acc.decor) if (d.shape === 'box' && d.min[2] < -63 && d.min[2] > -88 && d.min[0] > -94 && d.max[0] < 8 && d.min[1] >= 0 && d.max[1] < 12) { d.min[1] += 9; d.max[1] += 9; d.bevel = false; } // far scenery: plain corner posts keep the triangle count down
+// ship dressing: rounded bow, rub rail and deck rail, lit accommodation windows facing the quay, bridge
+// wings, funnel band, mast, a lifeboat and a gangway so the hull is not one blank slab over the quay
+for (const b of k.acc.blocks) if (b.mat === '_hull_navy' && b.max[0] <= -96) { b.bevel = b.max[0] < -100 ? 2.2 : 1.6; b.flush = 'X'; }
+k.box(-96.1, 5.7, -61.92, 26.1, 5.95, -61.8, '_hull_white', { noCollide: true, noShadow: true });
+for (const y of [9.55, 10.05]) k.deco({ shape: 'beam', a: [-96, y, -62.05], b: [8, y, -62.05], w: 0.05, mat: '_hull_white' });
+for (let x = -96; x <= 8; x += 4) k.deco({ shape: 'beam', a: [x, 9, -62.05], b: [x, 10.05, -62.05], w: 0.05, mat: '_hull_white' });
+for (let j = 0; j < 5; j++) for (let i = 0; i < 8; i++) k.box(9.6 + i * 1.6, 11.2 + j * 2.9, -64, 10.7 + i * 1.6, 12.2 + j * 2.9, -63.95, (i * 7 + j * 3) % 5 < 2 ? '_glow_window' : '_dark', { noCollide: true, noShadow: true });
+k.box(7.4, 24.3, -88.6, 24.6, 24.7, -61.4, '_hull_white', { noCollide: true });
+k.box(13.8, 31.6, -80.2, 20.2, 33.3, -73.8, '_dark', { noCollide: true });
+k.deco({ shape: 'cyl', pos: [11, 27, -70], r: 0.16, h: 9, mat: '_hull_white' }); k.deco({ shape: 'beam', a: [9.4, 34.5, -70], b: [12.6, 34.5, -70], w: 0.14, d: 0.3, mat: '_hull_white' });
+k.box(19.6, 12.6, -63.6, 23.8, 14.2, -62.2, '_crane_red', { noCollide: true, bevel: 0.6 });
+for (const x of [20.2, 23.2]) k.deco({ shape: 'beam', a: [x, 14.2, -62.9], b: [x, 15.4, -64.1], w: 0.08, mat: '_hull_white' });
+k.deco({ shape: 'beam', a: [-44, 0.3, -58.9], b: [-30, 9.1, -61.3], w: 1.0, d: 0.1, mat: 'metal' });
+for (const o of [-0.5, 0.5]) k.deco({ shape: 'beam', a: [-44, 1.3, -58.9 + o], b: [-30, 10.1, -61.3 + o], w: 0.05, mat: '_hull_white' });
+k.glow(-37, 6.4, -60.6, 0xfff2d8, 0.16); k.glow(11, 36.2, -70, 0xffffff, 0.3); k.glow(7.6, 25.2, -61.6, 0xff3020, 0.16);
 k.glow(-100, 12, -75, 0xffffff, 0.3);
 k.glow(22, 34, -77, 0xff2a1a, 0.35).blink = 2.1;
 
@@ -229,6 +262,13 @@ for (const [x, z] of [[72, -25], [95, -25], [72, 14], [95, 14]]) {
   k.solidWall({ axis: 'z', a0: z - b, a1: z + b, c: x - b, h: 1.1, t: 0.35, mat: 'concrete' });
   k.solidWall({ axis: 'z', a0: z - b, a1: z + b, c: x + b, h: 1.1, t: 0.35, mat: 'concrete' });
 }
+// work lights on the tank shells facing the pipe alley, beacons on the tank roofs, lamps at both gates
+for (const [x, z] of [[72, -25], [95, -25], [72, 14], [95, 14]]) {
+  k.lampPost({ x, z: z < 0 ? z + 7.15 : z - 7.15, h: 4.4, kind: 'wall', color: SODIUM, pool: 8 });
+  k.glow(x, 15.6, z, 0xff2a1a, 0.3).blink = 1.9;
+  for (const a of [0.6, 2.2, 3.8, 5.4]) k.deco({ shape: 'beam', a: [x + Math.cos(a) * 7.12, 0.3, z + Math.sin(a) * 7.12], b: [x + Math.cos(a) * 7.12, 13, z + Math.sin(a) * 7.12], w: 0.09, mat: 'metal' });
+}
+k.lampPost({ x: 87.2, z: -38.6, h: 7, yaw: Math.PI, color: SODIUM, pool: 9 }); k.lampPost({ x: 59.3, z: -11.6, h: 7, yaw: -Math.PI / 2, color: SODIUM, pool: 9 }); k.lampPost({ x: 106.5, z: 2.5, h: 7, yaw: Math.PI / 2, color: SODIUM, pool: 9 });
 // pipe rack running through the centre (pipes view-only, stanchions collide)
 for (let x = 60; x < 108; x += 6) { k.box(x - 0.2, 0, -6.6, x + 0.2, 4.2, -6.2, 'metal_painted'); k.box(x - 0.2, 0, -1.8, x + 0.2, 4.2, -1.4, 'metal_painted'); k.deco({ shape: 'box', min: [x - 0.25, 4.2, -6.8], max: [x + 0.25, 4.5, -1.2], mat: 'metal_painted' }); }
 for (const [z, y, w] of [[-6, 4.8, 0.5], [-5, 4.75, 0.4], [-3.6, 4.85, 0.6], [-2.4, 4.7, 0.35]]) k.deco({ shape: 'beam', a: [58, y, z], b: [108, y, z], w, mat: z === -3.6 ? 'rust' : 'metal' });

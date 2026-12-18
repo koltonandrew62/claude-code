@@ -41,6 +41,10 @@ const DISHES = [{ x: 70, z: 24, r: 3.6, yaw: 2.3 }, { x: 88, z: 4, r: 3.0, yaw: 
 const STATION = { x0: 78, x1: 99, z0: -98, z1: -76, y: 0.4 };
 const WHEEL = { x: 97.5, y: 6.6, z: -87 };
 const ROCKS = []; // {x,y,z,sx,sy,sz,ry,seed,solid}
+const TRAIL = [[-80, 94], [-68, 66], [-50, 30], [-44, 22], [-10, -20], [28, -40], [60, -10], [56, -40], [82, -72]]; // trodden route
+const PATHS = [[-80, 94], [-68, 66], [-50, 30], [-44, 18], [-10, -20], [28, -40], [60, -10], [82, -80], [-44, 18], [55, 0]];
+const nearPath = (x, z, d) => { for (let i = 0; i + 1 < PATHS.length; i++) { const [ax, az] = PATHS[i], [bx, bz] = PATHS[i + 1]; const vx = bx - ax, vz = bz - az; const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz))); if (Math.hypot(ax + vx * t - x, az + vz * t - z) < d) return true; } return false; };
+const KEEP = [[-48, 12, 14], [-36, 17, 8], [-7, -26, 14], [33, -57, 22], [70, 4, 24], [88, -86, 20], [-22, -55, 26]]; // built-up areas: x, z, radius
 const PINES = [];
 {
   const R = rng(9001);
@@ -56,9 +60,7 @@ const PINES = [];
   // cliff lip along the gorge
   for (let z = -56; z > -104; z -= 6) ROCKS.push({ x: 103 + R() * 3, y: -3, z, sx: 4 + R() * 3, sy: 4 + R() * 2, sz: 4, ry: R() * 3, seed: ROCKS.length + 31, solid: false });
   // pines: clusters away from the paths and buildings
-  const path = [[-80, 94], [-68, 66], [-50, 30], [-44, 18], [-10, -20], [28, -40], [60, -10], [82, -80], [-44, 18], [55, 0]];
-  const near = (x, z, d) => { for (let i = 0; i + 1 < path.length; i++) { const [ax, az] = path[i], [bx, bz] = path[i + 1]; const vx = bx - ax, vz = bz - az; const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz))); if (Math.hypot(ax + vx * t - x, az + vz * t - z) < d) return true; } return false; };
-  const keep = [[-48, 12, 14], [-36, 17, 8], [-7, -26, 14], [33, -57, 22], [70, 4, 24], [88, -86, 20], [-22, -55, 26]];
+  const near = nearPath, keep = KEEP;
   let tries = 0;
   while (PINES.length < 120 && tries++ < 3000) {
     const x = -104 + R() * 206, z = -104 + R() * 214;
@@ -97,7 +99,7 @@ const blocks = [
 
 const colliders = [];
 for (const r of ROCKS) if (r.solid && r.x < 102) colliders.push(col(r.x - r.sx * 0.62, 0, r.z - r.sz * 0.62, r.x + r.sx * 0.62, Math.max(1, r.y + r.sy * 0.85), r.z + r.sz * 0.62, 'concrete'));
-for (const p of PINES) if (!p.out) colliders.push(colCyl(p.x, p.z, 0.45, 0, p.h * 0.7, 'wood'));
+for (const p of PINES) if (!p.out) colliders.push(colCyl(p.x, p.z, 0.8, 0, p.h * 0.7, 'wood'));
 for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) colliders.push(col(RADAR.x + dx * RADAR.half - 0.3, 0, RADAR.z + dz * RADAR.half - 0.3, RADAR.x + dx * RADAR.half + 0.3, RADAR.deck, RADAR.z + dz * RADAR.half + 0.3, 'metal'));
 colliders.push(col(RADAR.x - RADAR.half - 0.5, RADAR.deck - 0.3, RADAR.z - RADAR.half - 0.5, RADAR.x + RADAR.half + 0.5, RADAR.deck + 7, RADAR.z + RADAR.half + 0.5, 'metal'));
 colliders.push(col(-9, 0, -32.6, -5, 3.8, -32, 'metal')); // blast door
@@ -153,13 +155,30 @@ const glows = [
   { pos: { x: MASTS[2].x, y: MASTS[2].h + 0.4, z: MASTS[2].z }, color: 0xff2010, size: 0.25, pool: 0, blink: 1.5 },
 ];
 const FLOODS = [[-40, 4, -48, 16], [30, -40, 30, -56], [62, 10, 62, 0], [88, -74, 90, -88], [-62, 56, -68, 66]];
-for (const [x, z, tx, tz] of FLOODS) glows.push({ pos: { x, y: 8.6, z }, color: 0xf2f6ff, size: 0.3, pool: 0 });
+for (const [x, z, tx, tz] of FLOODS) glows.push({ pos: { x, y: 8.6, z }, color: 0xf2f6ff, size: 0.3, pool: 0 }, { pos: { x: tx, y: 0.3, z: tz }, color: 0xdfe8ff, size: 0.01, pool: 9 });
+// storm lanterns on stakes beside the trail: cheap glows, so the night route reads at any quality setting
+const LANTERNS = [];
+{
+  let side = 1;
+  const blocked = (x, z) => colliders.some((c) => x > c.min.x - 0.7 && x < c.max.x + 0.7 && z > c.min.z - 0.7 && z < c.max.z + 0.7) || blocks.some((b) => x > b.min[0] - 0.7 && x < b.max[0] + 0.7 && z > b.min[2] - 0.7 && z < b.max[2] + 0.7);
+  for (let i = 0; i + 1 < TRAIL.length; i++) {
+    const [ax, az] = TRAIL[i], [bx, bz] = TRAIL[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 13));
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n, x = ax + (bx - ax) * t - ((bz - az) / L) * 2.7 * side, z = az + (bz - az) * t + ((bx - ax) / L) * 2.7 * side; side = -side;
+      if (!blocked(x, z)) LANTERNS.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10]);
+    }
+  }
+}
+for (const [x, z] of LANTERNS) glows.push({ pos: { x, y: 2.05, z }, color: 0xffc070, size: 0.11, pool: 3.2 });
+const TRAILHEAD = { x: -76.5, z: 90 };
+glows.push({ pos: { x: TRAILHEAD.x, y: 4.2, z: TRAILHEAD.z }, color: 0xffd9a0, size: 0.2, pool: 6 });
 
 const lights = [
-  ...FLOODS.map(([x, z, tx, tz], i) => ({ type: 'spot', pos: { x, y: 8.6, z }, target: { x: tx, y: 0, z: tz }, color: 0xe8f0ff, intensity: 220, distance: 42, angle: 0.75, penumbra: 0.6, castShadow: i < 2, priority: 5 - i })),
-  { pos: { x: -7, y: 4.4, z: -30.5 }, color: 0xffa040, intensity: 30, distance: 14, priority: 4 },
-  { pos: { x: 30, y: 2.2, z: -49 }, color: 0xffb870, intensity: 18, distance: 9, priority: 3 },
+  ...FLOODS.map(([x, z, tx, tz], i) => ({ type: 'spot', pos: { x, y: 8.6, z }, target: { x: tx, y: 0, z: tz }, color: 0xe8f0ff, intensity: 260, distance: 46, angle: 0.8, penumbra: 0.6, castShadow: i < 2, priority: [6, 5, 4, 3.8, 3.5][i] })),
+  { pos: { x: TRAILHEAD.x, y: 4.0, z: TRAILHEAD.z }, color: 0xffc98a, intensity: 55, distance: 24, priority: 5.5 },
+  { pos: { x: -7, y: 4.4, z: -30.5 }, color: 0xffa040, intensity: 40, distance: 16, priority: 4.5 },
   { pos: { x: 41, y: 2.6, z: -63 }, color: 0xffb870, intensity: 20, distance: 10, priority: 3 },
+  { pos: { x: 30, y: 2.2, z: -49 }, color: 0xffb870, intensity: 18, distance: 9, priority: 2.5 },
   { pos: { x: 83, y: 3.2, z: -82 }, color: 0xffd9a0, intensity: 22, distance: 12, priority: 2 },
   { pos: { x: -36, y: 2.9, z: 21.2 }, color: 0xffd9a0, intensity: 16, distance: 10, priority: 1 },
 ];
@@ -169,7 +188,7 @@ function decorate(ctx, group, kit) {
   const d = createDecor(ctx, { kit });
   const R = rng(4242);
   const snow = d.m('snow'), snowShade = d.m('snow', 0xdfe6ee), rock = d.m('rock', 0x6d7176), rockDark = d.m('rock', 0x4e5257);
-  const bark = d.m('wood', 0x4a3a2c), needles = d.m('grass', 0x2b3d2e), needlesDark = d.m('grass', 0x22322a);
+  const bark = d.m('wood', 0x4a3a2c), needleMats = [d.m('grass', 0x2b3d2e, { double: true }), d.m('grass', 0x22322a, { double: true })];
   const steel = d.m('metal_painted', 0x8c9196), steelDark = d.m('metal', 0x4c5055), white = d.m('metal_painted', 0xe8ebee), red = d.m('metal_painted', 0xa63a2a);
   const orange = d.m('metal_painted', 0xc8612a), olive = d.m('metal_painted', 0x5d6449), conc = d.m('concrete'), concD = d.m('concrete_dark');
   const wood = d.m('wood', 0x6a5440), corr = d.m('corrugated', 0x7d8186), glass = d.m('glass', 0x3c4a54), wire = d.m('metal', 0x2e3134);
@@ -177,27 +196,34 @@ function decorate(ctx, group, kit) {
   const dome = d.m('plaster', 0xeef0ee), paint = kit?.mat ? d.m('_paint_yellow') : d.m('metal_painted', 0xc89a2a);
   const peak = d.m('rock', 0x5b6068, { noShadow: true }), peakSnow = d.m('snow', 0xf1f4f7, { noShadow: true }), mist = d.m('snow', 0xdfe5ea, { opacity: 0.35, noShadow: true });
 
-  // --- rocks with snow caps ---
+  // --- rocks: smooth boulders with snow lying on the upward faces and a drift round the foot ---
   for (const r of ROCKS) {
-    d.rock(r.sy > 14 ? rockDark : rock, r.x, r.y + r.sy * 0.35, r.z, r.sx * 0.65, r.sy * 0.6, r.sz * 0.65, r.ry, r.seed, 1);
-    d.rock(snow, r.x + 0.2, r.y + r.sy * 0.35 + r.sy * 0.42, r.z - 0.1, r.sx * 0.5, r.sy * 0.2, r.sz * 0.5, r.ry + 0.4, r.seed + 500, 1);
+    const big = r.sy > 14;
+    d.rock(big ? rockDark : rock, r.x, r.y + r.sy * 0.35, r.z, r.sx * 0.65, r.sy * 0.6, r.sz * 0.65, r.ry, r.seed, big ? 6 : r.sx > 4 ? 5 : 4, { cap: snow });
+    if (r.solid && r.y === 0) d.mound(snowShade, r.x, 0, r.z, r.sx * 0.95, Math.min(1.5, r.sy * 0.14), r.sz * 0.95, { seed: r.seed, lump: 0.4, seg: 18 });
   }
-  // --- pines: trunk + three needle tiers + snow on the tiers ---
-  for (const p of PINES) {
-    d.cyl(bark, p.x, 0, p.z, 0.22 * (p.h / 10), p.h * 0.45, { rt: 0.12, seg: 6 });
-    for (let k = 0; k < 4; k++) {
-      const y0 = p.h * (0.18 + k * 0.19), rr = p.r * (1 - k * 0.22), hh = p.h * 0.34;
-      d.cyl(k % 2 ? needles : needlesDark, p.x, y0, p.z, rr, hh, { rt: 0.02, seg: 7, ry: p.ry + k, rx: p.lean, rz: p.lean });
-      if (k < 3) d.cyl(snow, p.x, y0 + hh * 0.38, p.z, rr * 0.62, hh * 0.16, { rt: rr * 0.42, seg: 7, ry: p.ry + k + 0.2 });
-    }
-    d.cyl(snow, p.x, p.h * 0.75, p.z, p.r * 0.2, p.h * 0.12, { rt: 0.01, seg: 6 });
-  }
-  // --- snow banks: along walls, plough ridges, drifts ---
-  const bank = (x, z, sx, sy, sz, ry = 0) => d.sphere(snowShade, x, 0, z, 1, { thetaLength: Math.PI / 2, seg: 14, rings: 5, s: [sx, sy, sz], ry });
+  // --- conifers: drooping skirts, snow on every tier ---
+  PINES.forEach((p, i) => d.conifer(bark, needleMats, snow, p.x, p.z, p.h, p.r, i + 1, { lean: p.lean, tiers: p.out ? 4 : 6, seg: p.out ? 8 : 12 }));
+  // --- snow: banks along walls, wind drifts, long swells off the paths, plough ridges beside the trail ---
+  let bseed = 1; const bank = (x, z, sx, sy, sz, ry = 0) => d.mound(snowShade, x, 0, z, sx * 1.25, sy * 1.3, sz * 1.25, { ry, seed: bseed++, lump: 0.4, skew: 0.25, seg: 16, rings: 5 });
   for (const [x, z, sx, sz, ry] of [[-36, 13.4, 4, 0.8, 0], [-36, 21, 3.5, 0.6, 0], [23, -52.6, 5, 0.8, 0], [39, -52.6, 5, 0.8, 0], [23, -59.4, 5, 0.8, 0], [41, -68.6, 7, 0.9, 0], [62, 0.6, 4, 0.7, 0], [62, -6.6, 4, 0.7, 0], [-21, -30, 3, 2, 0.4], [7, -30, 3, 2, -0.4]]) bank(x, z, sx, 0.7 + R() * 0.4, sz, ry);
   for (let i = 0; i < 60; i++) { const x = -100 + R() * 200, z = -100 + R() * 206; if (Math.abs(x - 85) < 18 && z < -60) continue; bank(x, z, 2 + R() * 5, 0.35 + R() * 0.6, 1.2 + R() * 2.5, R() * 3); }
+  for (let i = 0; i < 46; i++) {
+    const x = -98 + R() * 194, z = -96 + R() * 198, sx = 7 + R() * 9, sz = 5 + R() * 7, m = Math.max(sx, sz);
+    if (nearPath(x, z, m + 2.5) || KEEP.some(([kx, kz, r]) => Math.hypot(x - kx, z - kz) < r + m) || (x > 86 && z < -44)) continue;
+    d.mound(snow, x, 0, z, sx, 0.35 + R() * 0.4, sz, { ry: R() * 3, seed: 400 + i, lump: 0.5, seg: 22, rings: 7 });
+  }
+  for (let i = 0; i + 1 < TRAIL.length; i++) {
+    const [ax, az] = TRAIL[i], [bx, bz] = TRAIL[i + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, ry = Math.atan2(-uz, ux);
+    for (let t = 2; t < L - 1; t += 5.5) for (const k of [-1, 1]) { const o = 2.8 + R() * 0.5; d.mound(snowShade, ax + ux * t - uz * o * k, 0, az + uz * t + ux * o * k, 3.6 + R(), 0.4 + R() * 0.3, 1.0 + R() * 0.3, { ry, seed: (600 + i * 40 + t) | 0, lump: 0.35, seg: 14, rings: 4 }); }
+  }
+  for (const b of blocks) if (b.mat === 'sandbag') { const cx = (b.min[0] + b.max[0]) / 2, cz = (b.min[2] + b.max[2]) / 2, lx = (b.max[0] - b.min[0]) / 2, lz = (b.max[2] - b.min[2]) / 2; d.mound(snow, cx, b.max[1] - 0.04, cz, lx + 0.25, 0.28, lz + 0.25, { seed: 7, lump: 0.3, seg: 14, rings: 4 }); bank(cx + (lz > lx ? 0.9 : 0), cz + (lz > lx ? 0 : 0.9), lx > lz ? lx : 1, 0.45, lz > lx ? lz : 1); }
+  // storm lanterns on stakes, trailhead lamp and sign
+  for (const [x, z] of LANTERNS) { d.cyl(bark, x, 0, z, 0.05, 2.2, { rt: 0.04, seg: 6 }); d.box(steelDark, x, 2.2, z, 0.2, 0.05, 0.2); d.box(lamp, x, 2.05, z, 0.13, 0.22, 0.13); d.box(orange, x, 1.45, z, 0.07, 0.3, 0.07); d.mound(snow, x, 0, z, 0.8, 0.3, 0.8, { seed: 9, seg: 10, rings: 3 }); }
+  d.cyl(steel, TRAILHEAD.x, 0, TRAILHEAD.z, 0.08, 4.3, { rt: 0.06, seg: 8 }); d.box(steelDark, TRAILHEAD.x, 4.3, TRAILHEAD.z, 0.5, 0.12, 0.3); d.box(lamp, TRAILHEAD.x, 4.22, TRAILHEAD.z, 0.36, 0.05, 0.2);
+  d.cyl(bark, -73.4, 0, 87.6, 0.07, 2.3, { seg: 6 }); d.box(wood, -73.4, 1.9, 87.6, 1.5, 0.5, 0.06, { ry: 0.5 }); d.box(d.m('metal_painted', 0xc8b04a), -73.4, 1.98, 87.6, 1.3, 0.12, 0.08, { ry: 0.5 }); d.mound(snow, -73.4, 2.13, 87.6, 0.8, 0.14, 0.12, { ry: 0.5, seg: 10, rings: 3 });
   // trodden path (darker, compacted snow) along the route
-  const trail = [[-80, 94], [-68, 66], [-50, 30], [-44, 22], [-10, -20], [28, -40], [60, -10], [56, -40], [82, -72]];
+  const trail = TRAIL;
   const trailMat = kit?.mat ? d.m('_road') : d.m('snow', 0xc4ccd4);
   for (let i = 0; i + 1 < trail.length; i++) { const [ax, az] = trail[i], [bx, bz] = trail[i + 1]; const L = Math.hypot(bx - ax, bz - az); d.plate(d.m('snow', 0xc9d1d9), (ax + bx) / 2, 0.015, (az + bz) / 2, 3.2, L + 3, Math.atan2(bx - ax, bz - az)); }
   void trailMat;
@@ -256,7 +282,7 @@ function decorate(ctx, group, kit) {
   d.boxOn(olive, 8.5, 0.6, -53.5, 6, 1.0, 2.4); d.boxOn(olive, 10.4, 1.6, -53.5, 2.0, 1.4, 2.3); d.boxOn(glass, 11.42, 2.0, -53.5, 0.04, 0.7, 2.0);
   d.box(d.m('tarp', 0x5a5e48), 7.2, 2.4, -53.5, 3.8, 1.6, 2.5); d.boxOn(snow, 7.2, 3.2, -53.5, 3.7, 0.25, 2.4);
   for (const x of [6.4, 10.4]) for (const z of [-54.8, -52.2]) d.cyl(steelDark, x, 0.5, z, 0.5, 0.35, { rx: Math.PI / 2, seg: 12 });
-  for (const p of props) if (p.kind === 'car_wreck' || p.kind === 'container') { const len = p.kind === 'car_wreck' ? 3.4 : 5.8, h = p.kind === 'car_wreck' ? 1.4 : 2.6; d.boxOn(snow, p.pos.x, p.pos.y + h, p.pos.z, len, 0.16, p.kind === 'car_wreck' ? 1.5 : 2.2, { ry: p.yaw }); }
+  for (const p of props) if (p.kind === 'car_wreck' || p.kind === 'container') { const len = p.kind === 'car_wreck' ? 3.4 : 5.8, h = p.kind === 'car_wreck' ? 1.4 : 2.6; d.boxOn(snow, p.pos.x, p.pos.y + h, p.pos.z, len, 0.1, p.kind === 'car_wreck' ? 1.5 : 2.2, { ry: p.yaw }); d.mound(snow, p.pos.x, p.pos.y + h + 0.08, p.pos.z, len * 0.52, 0.3, p.kind === 'car_wreck' ? 0.8 : 1.15, { ry: p.yaw, seed: 3, lump: 0.3, seg: 14, rings: 4 }); }
 
   // --- comms array: lattice masts, guy wires, dishes, shelter ---
   for (const m of MASTS) {
@@ -304,9 +330,9 @@ function decorate(ctx, group, kit) {
   // edge railing + cliff faces dropping into the gorge
   for (let z = -98; z <= -60; z += 2) d.cyl(steelDark, 99, 0, z, 0.04, 1.1, { seg: 5 });
   d.pipe(paint, 99, 1.1, -98, 99, 1.1, -60, 0.035, 5); d.pipe(paint, 99, 0.6, -98, 99, 0.6, -60, 0.03, 5);
-  for (const r of ROCKS) if (!r.solid) d.rock(rockDark, r.x + 2, -6, r.z, r.sx * 0.9, 14, r.sz * 0.9, r.ry, r.seed + 900, 1);
-  for (let z = -40; z > -190; z -= 12) d.rock(rockDark, 108 + R() * 6, -40, z, 8 + R() * 4, 38, 9, R() * 3, 2000 + z | 0, 1);
-  for (let x = 104; x < 260; x += 14) d.rock(rockDark, x, -40, -60 + R() * 4, 9, 36, 7 + R() * 4, R() * 3, 3000 + x, 1);
+  for (const r of ROCKS) if (!r.solid) d.rock(rockDark, r.x + 2, -6, r.z, r.sx * 0.9, 14, r.sz * 0.9, r.ry, r.seed + 900, 5, { cap: snow });
+  for (let z = -40; z > -190; z -= 12) d.rock(rockDark, 108 + R() * 6, -40, z, 8 + R() * 4, 38, 9, R() * 3, 2000 - z, 5, { cap: snow });
+  for (let x = 104; x < 260; x += 14) d.rock(rockDark, x, -40, -60 + R() * 4, 9, 36, 7 + R() * 4, R() * 3, 3000 + x, 5, { cap: snow });
   d.plate(mist, 200, -22, -160, 360, 300);
 
   // --- floodlight poles ---
@@ -325,8 +351,7 @@ function decorate(ctx, group, kit) {
   for (let i = 0; i < 18; i++) {
     const a = (i / 18) * Math.PI * 2 + R() * 0.15; if (a > 5.2 && a < 6.0) continue; const rr = 260 + R() * 160; const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
     const h = 90 + R() * 120, w = 70 + R() * 60;
-    d.rock(peak, x, h * 0.25, z, w, h, w * (0.7 + R() * 0.5), R() * 3, 100 + i, 1);
-    d.rock(peakSnow, x, h * 0.25 + h * 0.52, z, w * 0.5, h * 0.36, w * 0.45, R() * 3, 200 + i, 1);
+    d.rock(peak, x, h * 0.25, z, w, h, w * (0.7 + R() * 0.5), R() * 3, 100 + i, 5, { cap: peakSnow, capT: 3, capMin: 0.22 });
   }
 
   d.flush(group);

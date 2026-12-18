@@ -68,7 +68,13 @@ export function createMenuSystem() {
     root.classList.toggle('is-dense', !!api.dense);
     root.classList.toggle('is-kia', name === 'kia');
     root.classList.remove('is-hidden');
-    if (!api.foreign) requestAnimationFrame(() => { if (cur?.api !== api) return; if (api.focus) api.focus(); else focusFirst(); });
+    if (!api.foreign) {
+      // focus now so a key pressed before the next frame (loading hitch) still lands on the
+      // default item; retry after layout in case the screen was not focusable yet
+      const focusNow = () => { if (cur?.api !== api) return; if (api.focus) api.focus(); else focusFirst(); };
+      try { focusNow(); } catch { /* not laid out yet */ }
+      requestAnimationFrame(() => { if (cur?.api === api && !host.contains(document.activeElement)) focusNow(); });
+    }
   }
 
   function navItems() { return [...host.querySelectorAll('[data-nav]')].filter((b) => !b.disabled && b.offsetParent !== null); }
@@ -155,8 +161,9 @@ export function createMenuSystem() {
       ctx.uiRoot.appendChild(root);
       ctx.services.ui = Object.assign(ctx.services.ui || {}, {
         showScreen(name, data) { booted = true; show(name, data); },
-        get currentScreen() { return cur?.name || null; },
       });
+      // a live getter (Object.assign would freeze it at its first value)
+      Object.defineProperty(ctx.services.ui, 'currentScreen', { configurable: true, enumerable: true, get: () => cur?.name || null });
       window.addEventListener('keydown', onKeyDown);
       window.addEventListener('keyup', onKeyUp);
       // pointer: hover focuses (one highlight for mouse + keyboard), clicks play confirm/back

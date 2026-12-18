@@ -319,6 +319,9 @@
 #bm-settings .bms-slot.is-listening::after { content: '\2026'; }
 #bm-settings .bms-slot.is-pending { border-color: var(--danger); color: #f0b3a5; background: rgba(200, 69, 47, 0.12); }
 #bm-settings .bms-slot.is-pending::after { content: ''; }
+#bm-settings .bms-row.is-active .bms-slot.is-pending:focus { border-color: var(--danger); color: #f0b3a5; }
+#bm-settings .bms-row.has-conflict .bms-label::after { content: 'Conflict'; margin-left: 10px; padding: 2px 6px 1px; font: 600 10px/1 var(--cond); letter-spacing: 0.14em; text-transform: uppercase; color: #e9a090; border: 1px solid rgba(200, 69, 47, 0.6); vertical-align: 2px; }
+#bm-settings.is-dragging, #bm-settings.is-dragging * { cursor: ew-resize !important; user-select: none; }
 #bm-settings.is-capturing .bms-row:not(.is-active) { opacity: 0.5; }
 
 #bm-settings .bms-empty { padding: 28px 20px; color: var(--dim); }

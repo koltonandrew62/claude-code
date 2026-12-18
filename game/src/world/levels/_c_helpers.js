@@ -122,6 +122,11 @@ export class Batch {
     return this;
   }
 
+  /** Rounded box (smooth edges and normals) centred at (cx,cy,cz). o: {r, rotY, rotX, rotZ, seg}. */
+  rbox(THREE, cx, cy, cz, sx, sy, sz, o = {}) {
+    return this.geo(roundedBoxGeo(THREE, sx, sy, sz, o.r ?? Math.min(sx, sy, sz) * 0.25, o.seg ?? 2), mat4(THREE, cx, cy, cz, o.rotX || 0, o.rotY || 0, o.rotZ || 0));
+  }
+
   /** Append any THREE geometry transformed by a Matrix4 (cylinders, cones, spheres). */
   geo(geometry, matrix) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
@@ -311,4 +316,108 @@ export function puddles(THREE, list, seed = 7) {
     b.geo(geo, mat4(THREE, x, 0.008, z, -Math.PI / 2, r() * Math.PI, 0, rad, rad, 1));
   }
   return b;
+}
+
+/** Rounded box geometry centred on the origin (same idea as three's RoundedBoxGeometry, no addon import). */
+export function roundedBoxGeo(THREE, sx, sy, sz, r = 0.1, seg = 2) {
+  const rad = Math.max(0.001, Math.min(r, sx / 2, sy / 2, sz / 2));
+  const n = seg * 2 + 1, g = new THREE.BoxGeometry(1, 1, 1, n, n, n);
+  const pos = g.attributes.position, nor = g.attributes.normal, half = 0.5 / n;
+  const bx = sx / 2 - rad, by = sy / 2 - rad, bz = sz / 2 - rad;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    let nx = x - Math.sign(x) * half, ny = y - Math.sign(y) * half, nz = z - Math.sign(z) * half;
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    pos.setXYZ(i, bx * Math.sign(x) + nx * rad, by * Math.sign(y) + ny * rad, bz * Math.sign(z) + nz * rad);
+    nor.setXYZ(i, nx, ny, nz);
+  }
+  return g;
+}
+
+/** Octagon-ish AABB set approximating a vertical cylinder (round tanks, columns, planters). */
+export function roundColliders(x, z, r, h, surface = 'metal', y0 = 0) {
+  return [[1, 0.42], [0.74, 0.74], [0.42, 1]].map(([a, b]) => ({ min: { x: x - r * a, y: y0, z: z - r * b }, max: { x: x + r * a, y: h, z: z + r * b }, surface }));
+}
+
+/** AABB strips approximating a yawed box (vehicles). Local -Z is the nose, like marker yaw. */
+export function obbColliders(cx, cz, yaw, len, wid, h, segs = 2, surface = 'metal') {
+  const out = [], dx = -Math.sin(yaw), dz = -Math.cos(yaw);
+  for (let i = 0; i < segs; i++) {
+    const t = (i + 0.5) / segs - 0.5, px = cx + dx * t * len, pz = cz + dz * t * len, sl = len / segs;
+    const ex = Math.abs(dx) * sl / 2 + Math.abs(dz) * wid / 2, ez = Math.abs(dz) * sl / 2 + Math.abs(dx) * wid / 2;
+    out.push({ min: { x: px - ex, y: 0, z: pz - ez }, max: { x: px + ex, y: h, z: pz + ez }, surface });
+  }
+  return out;
+}
+
+/** Vehicle shells (metres): w, l, body height/centre, cabin size/offset, wheel radius/axle offset, collider height h. */
+export const CARS = {
+  sedan: { w: 1.82, l: 4.5, bh: 0.62, by: 0.66, cw: 1.58, cl: 2.3, ch: 0.58, cz: 0.25, wr: 0.33, wz: 1.45, h: 1.48 },
+  suv: { w: 1.95, l: 4.8, bh: 0.8, by: 0.84, cw: 1.76, cl: 3.0, ch: 0.68, cz: 0.5, wr: 0.4, wz: 1.55, h: 1.86 },
+  van: { w: 2.0, l: 5.2, bh: 1.0, by: 0.95, cw: 1.9, cl: 4.3, ch: 0.9, cz: 0.4, wr: 0.38, wz: 1.7, h: 2.3, solid: true },
+  jeep: { w: 1.85, l: 3.9, bh: 0.62, by: 0.8, cw: 1.7, cl: 1.5, ch: 0.42, cz: 1.05, wr: 0.44, wz: 1.25, h: 1.75, open: true },
+};
+export const carColliders = (c) => obbColliders(c.x, c.z, c.yaw || 0, CARS[c.kind || 'sedan'].l, CARS[c.kind || 'sedan'].w, CARS[c.kind || 'sedan'].h, Math.abs(Math.sin(2 * (c.yaw || 0))) > 0.3 ? 4 : 2, 'metal');
+
+/**
+ * Vehicle from rounded shells: b = {body, glass, wheel, trim, head, tail} Batches (trim/head/tail optional).
+ * c = {x, z, yaw, kind}. Round wheels, smooth body: nothing box-edged.
+ */
+export function addCar(THREE, b, c) {
+  const s = CARS[c.kind || 'sedan'], yaw = c.yaw || 0, cs = Math.cos(yaw), sn = Math.sin(yaw), x = c.x, z = c.z;
+  const L = (lx, lz) => [x + lx * cs + lz * sn, z - lx * sn + lz * cs];
+  const top = s.by + s.bh / 2;
+  b.body.rbox(THREE, x, s.by, z, s.w, s.bh, s.l, { r: Math.min(0.24, s.bh * 0.4), rotY: yaw });
+  const [kx, kz] = L(0, s.cz);
+  if (s.open) { // open utility vehicle: rear tub, bonnet, raked windscreen, roll bar, spare wheel
+    b.body.rbox(THREE, kx, top + s.ch / 2 - 0.05, kz, s.cw, s.ch, s.cl, { r: 0.12, rotY: yaw });
+    const [hx, hz] = L(0, -s.l / 2 + 0.75); b.body.rbox(THREE, hx, top + 0.1, hz, s.cw - 0.2, 0.28, 1.3, { r: 0.1, rotY: yaw });
+    const [gx, gz] = L(0, -0.42); b.glass.rbox(THREE, gx, top + 0.42, gz, s.cw - 0.1, 0.62, 0.06, { r: 0.03, rotY: yaw, rotX: -0.22 });
+    const [rx, rz] = L(0, 0.3); (b.trim || b.body).geo(new THREE.TorusGeometry(s.cw / 2 - 0.06, 0.045, 8, 20, Math.PI), mat4(THREE, rx, top, rz, 0, yaw, 0, 1, 0.95, 1));
+    const [px, pz] = L(0, s.l / 2 + 0.1); b.wheel.geo(new THREE.CylinderGeometry(s.wr, s.wr, 0.24, 20), mat4(THREE, px, top + 0.1, pz, Math.PI / 2, yaw, 0));
+  } else if (s.solid) {
+    b.body.rbox(THREE, kx, top + s.ch / 2 - 0.06, kz, s.cw, s.ch, s.cl, { r: 0.22, rotY: yaw });
+    const [gx, gz] = L(0, s.cz - s.cl / 2 + 0.6); b.glass.rbox(THREE, gx, top + s.ch / 2 + 0.04, gz, s.cw + 0.03, s.ch * 0.52, 1.26, { r: 0.16, rotY: yaw });
+  } else {
+    b.glass.rbox(THREE, kx, top + s.ch / 2 - 0.06, kz, s.cw, s.ch, s.cl, { r: 0.22, rotY: yaw });
+    b.body.rbox(THREE, kx, top + s.ch - 0.08, kz, s.cw - 0.12, 0.1, s.cl - 0.6, { r: 0.05, rotY: yaw });
+  }
+  for (const lx of [-1, 1]) for (const lz of [-1, 1]) {
+    const [wx, wz] = L(lx * (s.w / 2 - 0.1), lz * s.wz);
+    b.wheel.geo(new THREE.CylinderGeometry(s.wr, s.wr, 0.24, 20), mat4(THREE, wx, s.wr, wz, 0, yaw, Math.PI / 2));
+    if (b.trim) b.trim.geo(new THREE.CylinderGeometry(s.wr * 0.52, s.wr * 0.52, 0.26, 12), mat4(THREE, wx, s.wr, wz, 0, yaw, Math.PI / 2));
+    const lamp = lz < 0 ? b.head : b.tail;
+    if (lamp) { const [hx, hz] = L(lx * (s.w / 2 - 0.34), lz * (s.l / 2 - 0.01)); lamp.rbox(THREE, hx, s.by + 0.1, hz, 0.4, 0.15, 0.08, { r: 0.04, rotY: yaw }); }
+  }
+}
+
+/** Soft streaked falloff map for fake wet-ground reflections and light spill (use with additive quads). */
+export function spillTexture(THREE) {
+  const c = canvas(64, 128);
+  if (!c) return null;
+  const g = c.getContext('2d'), r = rng(31);
+  const grad = g.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, '#fff'); grad.addColorStop(0.3, '#777'); grad.addColorStop(0.7, '#222'); grad.addColorStop(1, '#000');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 128);
+  g.globalCompositeOperation = 'multiply';
+  for (let x = 0; x < 64; x += 2) { const v = Math.floor(120 + r() * 135); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 2, 128); }
+  const side = g.createLinearGradient(0, 0, 64, 0);
+  side.addColorStop(0, '#000'); side.addColorStop(0.3, '#fff'); side.addColorStop(0.7, '#fff'); side.addColorStop(1, '#000');
+  g.fillStyle = side; g.fillRect(0, 0, 64, 128);
+  return canvasTex(THREE, c, { repeat: false });
+}
+
+/** Additive light-spill material (pairs with spillTexture; plain soft colour without a canvas). */
+export function spillMat(THREE, tex, color, strength = 1) {
+  const m = new THREE.MeshBasicMaterial({ map: tex || null, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
+  m.color.multiplyScalar(tex ? strength : strength * 0.25);
+  return m;
+}
+
+/** Canvas-painted texture (null where there is no canvas, e.g. under Node): draw(g, w, h). */
+export function paintTexture(THREE, w, h, draw, opts) {
+  const c = canvas(w, h);
+  if (!c) return null;
+  draw(c.getContext('2d'), w, h);
+  return canvasTex(THREE, c, opts);
 }

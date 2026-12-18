@@ -15,13 +15,19 @@ function house(x0, z0, x1, z1, floors = 1, door = 's', o = {}) {
   const mat = o.mat || r.pick(WALLS);
   const dAt = door === 'n' || door === 's' ? (x0 + x1) / 2 + r.range(-1.5, 1.5) : (z0 + z1) / 2 + r.range(-1.5, 1.5);
   const doors = [{ side: door, at: dAt, w: 1.0, h: 2.1 }, ...(o.doors || [])];
-  k.building({ x0, z0, x1, z1, floors, mat, roofMat: 'concrete', parapet: o.parapet ?? r.pick([0.5, 0.9, 1.1]), parapetMat: mat, doors, t: 0.35,
+  const pp = r.pick([0.5, 0.9, 1.1]); // drawn even when overridden so the layout seed stays stable
+  k.building({ x0, z0, x1, z1, floors, mat, roofMat: 'concrete', parapet: o.parapet ?? pp, parapetMat: mat, doors, t: 0.35,
     solidWindows: true, windows: { spacing: r.range(2.6, 3.6), w: 0.8, h: 1.0, sill: 1.3, lit: o.lit ?? 0.3, litMat: '_glow_window', glass: false }, seed: Math.round(x0 * 3 + z1), trim: floors > 1 && r() < 0.5 ? '_mud_light' : null });
   const H = floors * STOREY + 0.25;
   // doorway frame and step; a lamp over some doors
   const dx = door === 'e' ? x1 : door === 'w' ? x0 : dAt, dz = door === 's' ? z1 : door === 'n' ? z0 : dAt;
   const out = door === 's' ? [0, 1] : door === 'n' ? [0, -1] : door === 'e' ? [1, 0] : [-1, 0];
   if (r() < 0.45) k.lampPost({ x: dx + out[0] * 0.25, z: dz + out[1] * 0.25, h: 2.6, kind: 'wall', color: LANTERN, pool: 4 });
+  // vigas: timber roof beams poking through the wall under the roof line on the street side
+  for (let a = (door === 'n' || door === 's' ? x0 : z0) + 0.9; a < (door === 'n' || door === 's' ? x1 : z1) - 0.6; a += 1.3) {
+    const y = H - 0.62;
+    k.deco({ shape: 'beam', a: door === 'n' || door === 's' ? [a, y, dz - out[1] * 0.1] : [dx - out[0] * 0.1, y, a], b: door === 'n' || door === 's' ? [a, y, dz + out[1] * 0.38] : [dx + out[0] * 0.38, y, a], w: 0.13, mat: 'wood' });
+  }
   // roof clutter: water tank, dish, AC box
   if (r() < 0.7) { const tx = r.range(x0 + 1.2, x1 - 1.2), tz = r.range(z0 + 1.2, z1 - 1.2); k.deco({ shape: 'cyl', pos: [tx, H, tz], r: 0.55, h: 1.1, mat: r.pick(['metal_painted', 'plaster', 'rust']), seg: 12 }); }
   if (r() < 0.4) { const tx = r.range(x0 + 1, x1 - 1), tz = r.range(z0 + 1, z1 - 1); k.deco({ shape: 'cyl', pos: [tx, H + 0.9, tz], r: 0.45, rTop: 0.5, h: 0.08, mat: 'metal', seg: 12 }); k.deco({ shape: 'beam', a: [tx, H, tz], b: [tx, H + 0.9, tz], w: 0.05, mat: 'metal' }); }
@@ -40,16 +46,35 @@ k.prop('barrel', 7, 76, 0); k.prop('barrel_explosive', 8, 76.6, 0); k.prop('crat
 house(-30, 50, -18, 60, 1, 'e'); house(-46, 58, -34, 68, 1, 's'); house(14, 52, 26, 62, 1, 'w'); house(30, 60, 42, 70, 2, 'n'); house(-15, 43, -7, 52, 1, 'e'); house(8, 42, 16, 50, 2, 'w');
 house(46, 46, 58, 56, 1, 'w'); house(-62, 42, -50, 54, 1, 'e');
 k.glow(-14, 1.0, 64, 0xff6a20, 0.6, 7); // burning wreck
+for (const [x, z] of [[-5.5, 81.13], [5.5, 81.13], [13.87, 57], [-17.87, 55], [-6.87, 47.5], [7.87, 46]]) k.lampPost({ x, z, h: 2.7, kind: 'wall', color: LANTERN, pool: 6 }); // gate + lane into town
 M('player_start', 0, 93, 0);
 M('outskirts', 0, 72, 0);
 [[-10, 60, Math.PI], [9, 58, Math.PI], [3, 50, Math.PI], [-20, 46, 2.8]].forEach(([x, z, y], i) => M(`sp_outskirts_${i + 1}`, x, z, y));
 
 // ---------------------------------------------------------------- market (stalls, awnings, checkpoint, rooftop shooters)
 k.deco({ shape: 'plane', min: [-22, 3], max: [22, 41], y: 0.02, mat: 'tile' });
-const roofs = [];
-roofs.push([-29, house(-34, 8, -24, 18, 2, 'e'), 13]); house(-34, 20, -24, 30, 2, 'e'); roofs.push([-29, house(-34, 32, -24, 42, 2, 'e'), 37]);
-roofs.push([29, house(24, 8, 34, 18, 2, 'w'), 13]); house(24, 20, 34, 28, 1, 'w'); house(24, 30, 36, 42, 2, 'w');
-roofs.push([15, house(8, -6, 22, 2, 2, 's'), -2]); house(-22, -6, -8, 2, 2, 's');
+// Rooftop marksmen stand at the market-facing roof edge behind a knee-high kerb (LOW = 0.4 m, a
+// walkable step), so they can be seen and shot from the street, and every sniper roof has real
+// access: a stairway fills the alley beside it (run 0.55 m so pathfinding can follow it).
+const roofs = [], LOW = { parapet: 0.4 }, E = Math.PI / 2;
+roofs.push([-25.6, house(-34, 8, -24, 18, 2, 'e', LOW), 13, -E]); house(-34, 20, -24, 30, 2, 'e', LOW); roofs.push([-25.6, house(-34, 32, -24, 42, 2, 'e', LOW), 37, -E]);
+roofs.push([25.6, house(24, 8, 34, 18, 2, 'w', LOW), 13, E]); roofs.push([25.6, house(24, 20, 34, 28, 1, 'w', LOW), 24, E]); house(24, 30, 36, 42, 2, 'w');
+house(8, -6, 22, 2, 2, 's'); house(-22, -6, -8, 2, 2, 's');
+const ROOF_H = 2 * STOREY + 0.25;
+for (const sx of [-1, 1]) {
+  // alley stair z 18..20 from the market up to the roofs either side; back wall closes the far end
+  k.stairs({ x: sx * 24.2, z: 19, dir: sx < 0 ? 'w' : 'e', h: ROOF_H, w: 2, run: 0.55, mat: '_mud_light' });
+  k.box(sx * 33.55, 0, 18, sx * 34, ROOF_H, 20, '_mud_light');
+  k.box(sx * 34, 0, 17.9, sx * 34.3, ROOF_H + 1.1, 20.1, '_mud');
+  k.box(sx * 34.34, ROOF_H + 1.1, 17.86, sx * 33.96, ROOF_H + 1.18, 20.14, 'concrete', { noCollide: true });
+  // lantern over the alley mouth, a second half way up, and a timber rail on the open side
+  k.lampPost({ x: sx * 24.3, z: 19, h: 4.4, kind: 'wall', color: LANTERN, pool: 5 });
+  k.deco({ shape: 'beam', a: [sx * 24.3, 4.4, 18], b: [sx * 24.3, 4.4, 20], w: 0.1, mat: 'wood' });
+  k.glow(sx * 30, 6.2, 18.12, LANTERN, 0.22, 0);
+}
+// plank bridge across the south alley links the middle roof to the southern sniper roof
+k.box(-30.3, ROOF_H + 0.3, 29.7, -28.9, ROOF_H + 0.4, 32.3, 'wood');
+k.box(-27.6, ROOF_H + 0.3, 29.7, -26.8, ROOF_H + 0.4, 32.3, 'plywood');
 const stallMats = ['_awning_red', '_awning_blue', '_awning_sand', '_awning_red', 'tarp'];
 let sSeed = 1;
 for (const [x, z, yaw] of [[-14, 12, 0], [-14, 19, 0], [-14, 27, 0], [-14, 34, 0], [14, 12, 0], [14, 19, 0], [14, 27, 0], [14, 34, 0], [-5, 38, Math.PI / 2], [6, 37.5, Math.PI / 2]]) k.stall({ x: x + r.range(-0.6, 0.6), z: z + r.range(-0.4, 0.4), yaw, w: r.range(2.6, 3.4), d: 1.6, mat: r.pick(stallMats), seed: sSeed++ });
@@ -69,12 +94,13 @@ strings.push({ a: [-21, 4.9, 6], b: [21, 4.9, 38], sag: 1.4, colors: [0xffc27a, 
 strings.push({ a: [21, 4.9, 6], b: [-21, 4.9, 38], sag: 1.4, colors: [0xffc27a, 0xffd9a0] });
 M('market', 0, 25, 0);
 [[-10, 15, Math.PI], [10, 9, Math.PI], [-6, 31, Math.PI], [7, 32, Math.PI], [-17, 5, 2.6], [17, 24, -2.6]].forEach(([x, z, y], i) => M(`sp_market_${i + 1}`, x, z, y));
-roofs.forEach(([x, h, z], i) => M(`sp_roof_${i + 1}`, x, z, i < 2 ? (x < 0 ? -Math.PI / 2 : Math.PI / 2) : Math.PI, h));
+roofs.forEach(([x, h, z, yaw], i) => M(`sp_roof_${i + 1}`, x, z, yaw, h));
 
 // ---------------------------------------------------------------- west street to the radio tower
 k.road({ axis: 'x', a0: -100, a1: -22, c: 5, w: 6, curb: false, sidewalk: 0, markings: false });
 house(-50, 9, -40, 18, 1, 'n'); house(-50, 20, -38, 30, 2, 'w'); house(-38, -12, -28, -2, 1, 'n'); house(-20, -18, -8, -9, 1, 'e');
 k.prop('car_wreck', -40, 4.5, Math.PI / 2 + 0.1); k.prop('barrier', -30, 1, 0.1);
+for (const [x, z] of [[-45, 8.87], [-33, -1.87], [-37.87, 25], [-15, 2.13], [15, 2.13], [-7.87, -2], [7.87, -2]]) k.lampPost({ x, z, h: 2.7, kind: 'wall', color: LANTERN, pool: 6 }); // west street + market's north end
 // tower compound
 k.solidWall({ axis: 'x', a0: -88, a1: -56, c: -14, h: 2.4, mat: 'concrete', seed: 3 });
 k.solidWall({ axis: 'x', a0: -88, a1: -56, c: 16, h: 2.4, mat: 'concrete', seed: 4, gaps: [{ at: -64, w: 4 }] });
@@ -127,6 +153,7 @@ const letters = { H: [[0, 0, 0, 1], [1, 0, 1, 1], [0, 0.5, 1, 0.5]], O: [[0, 0, 
 k.deco({ shape: 'box', min: [10.5, 10.6, -22.5], max: [21.5, 10.75, -22.3], mat: 'metal' });
 for (const x of [11, 21]) k.deco({ shape: 'beam', a: [x, 9.85, -22.4], b: [x, 11.3, -22.4], w: 0.06, mat: 'metal' });
 k.prop('car_wreck', -1, -36, Math.PI / 2 + 0.05); k.prop('barrier', 0, -26, Math.PI / 2); k.prop('sandbags', 1.2, -30.5, Math.PI / 2);
+for (const [x, z, h] of [[3.87, -31, 3.4], [20, -42.13, 3.4], [28, -21.87, 2.8], [-9.87, -35, 2.7], [-27.87, -31, 2.7], [-29.87, -45, 2.7]]) k.lampPost({ x, z, h, kind: 'wall', color: LANTERN, pool: 6 }); // hotel doors + the lane from the safehouse
 M('hotel', 9, -31, -Math.PI / 2);
 M('hotel_intel', 15, -36.2, 0);
 [[14, -27, Math.PI / 2], [24, -34, Math.PI / 2], [30, -28, Math.PI / 2], [20, -39, Math.PI], [6, -20, 2.6], [36, -30, Math.PI / 2]].forEach(([x, z, y], i) => M(`sp_hotel_${i + 1}`, x, z, y));
@@ -181,6 +208,7 @@ k.lampPost({ x: 39.2, z: -86, h: 6, yaw: Math.PI / 2, color: 0xffb060, pool: 7 }
 // north bank: a few sheds and a truck for cover
 house(-6, -98, 14, -90, 1, 's'); house(48, -99, 62, -90, 1, 's');
 k.prop('car_wreck', 22, -93, 0.3); k.prop('sandbags', 40, -91, 0); k.prop('sandbags', 26, -90.5, 0.1); k.prop('crate', 44, -95, 0.4);
+k.lampPost({ x: 14.13, z: -94, h: 2.7, kind: 'wall', color: LANTERN, pool: 6 }); k.lampPost({ x: 47.87, z: -94, h: 2.7, kind: 'wall', color: LANTERN, pool: 6 }); k.lampPost({ x: 38.6, z: -97, h: 6, yaw: Math.PI / 2, color: 0xffb060, pool: 8 }); // extraction side
 M('bridge', 33, -75, 0, 0.3);
 M('bridge_charge', 29, -78, Math.PI / 2, 0.3);
 M('extract', 33, -96, 0);
@@ -204,6 +232,8 @@ for (let i = 0; i < 30; i++) {
 // ---------------------------------------------------------------- level def
 clearAround(k, markers);
 const out = k.out();
+// roof clutter (tanks, dishes) must not sit on a sniper's spot
+out.decor = out.decor.filter((d) => !(d.shape === 'cyl' || d.shape === 'beam') || !roofs.some(([x, h, z]) => { const p = d.pos || d.a; return p[1] >= h - 0.1 && p[1] < h + 1.5 && Math.abs(p[0] - x) < 1.6 && Math.abs(p[2] - z) < 1.6; }));
 export default {
   id: 'town', name: 'Qasr Ilan', timeOfDay: 'dusk',
   bounds: { min: { x: -110, y: -10, z: -100 }, max: { x: 110, y: 80, z: 100 } },

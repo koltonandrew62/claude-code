@@ -14,6 +14,17 @@ export function rng(seed) {
   };
 }
 
+/** Seeded smooth 3-D value noise in [0,1] (rocks, drifts, dunes). */
+export function noise3(seed = 1) {
+  const h = (x, y, z) => { let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1274126177) + Math.imul(seed, 1442695041)) | 0; n = Math.imul(n ^ (n >>> 13), 1103515245); n ^= n >>> 16; return (n >>> 0) / 4294967296; };
+  const f = (t) => t * t * (3 - 2 * t), l = (a, b, t) => a + (b - a) * t;
+  return (x, y, z) => {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), u = f(x - xi), v = f(y - yi), w = f(z - zi);
+    return l(l(l(h(xi, yi, zi), h(xi + 1, yi, zi), u), l(h(xi, yi + 1, zi), h(xi + 1, yi + 1, zi), u), v),
+      l(l(h(xi, yi, zi + 1), h(xi + 1, yi, zi + 1), u), l(h(xi, yi + 1, zi + 1), h(xi + 1, yi + 1, zi + 1), u), v), w);
+  };
+}
+
 /** Yaw that looks from (fx,fz) toward (tx,tz). yaw 0 looks -Z, +yaw turns left. */
 export const face = (fx, fz, tx, tz) => Math.atan2(-(tx - fx), -(tz - fz));
 const r3 = (v) => Math.round(v * 1000) / 1000;
@@ -34,6 +45,11 @@ export function col(x0, y0, z0, x1, y1, z1, surface = 'concrete') {
 }
 /** Collider around a vertical cylinder (inscribed-ish square so the AABB never pokes out far). */
 export const colCyl = (x, z, r, y0, y1, surface = 'metal') => col(x - r * 0.78, y0, z - r * 0.78, x + r * 0.78, y1, z + r * 0.78, surface);
+
+/** Plus-shaped collider pair for an axis-aligned soft mound (dune, berm): hugs its knee-high contour. */
+export function moundCols(x, z, sx, sy, sz, surface = 'sand') {
+  return [col(x - sx * 0.8, 0, z - sz * 0.45, x + sx * 0.8, sy * 0.8, z + sz * 0.45, surface), col(x - sx * 0.45, 0, z - sz * 0.8, x + sx * 0.45, sy * 0.8, z + sz * 0.8, surface)];
+}
 
 /**
  * Enterable hut: four walls (door gap centred on `doorSide`), lintel and roof slab.
@@ -147,17 +163,112 @@ export function createDecor(ctx, { uv: defaultUv = 2, kit = null } = {}) {
     scaleUv(g, (2 * Math.PI * r) / defaultUv, (Math.PI * r) / defaultUv);
     add(key, g, x, y, z, [o.rx, o.ry, o.rz], o.s);
   }
-  /** Faceted rock: icosahedron with seeded vertex jitter and flat normals. */
-  function rock(key, x, y, z, sx, sy, sz, ry = 0, seed = 1, detail = 1) {
-    const g = new THREE.IcosahedronGeometry(1, detail); const pos = g.attributes.position; const R = rng(seed * 7919 + 13);
-    const jit = new Map();
-    for (let i = 0; i < pos.count; i++) {
-      const k = `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
-      if (!jit.has(k)) jit.set(k, 0.78 + R() * 0.38);
-      const f = jit.get(k); pos.setXYZ(i, pos.getX(i) * f, pos.getY(i) * f, pos.getZ(i) * f);
+  /** Area-weighted smooth normals for a triangle soup whose shared corners carry the same key. */
+  function smoothNormals(g, keys) {
+    const p = g.attributes.position.array, n = g.attributes.position.count, acc = new Map(), nor = new Float32Array(n * 3);
+    for (let i = 0; i < n; i += 3) {
+      const a = i * 3, ux = p[a + 3] - p[a], uy = p[a + 4] - p[a + 1], uz = p[a + 5] - p[a + 2], vx = p[a + 6] - p[a], vy = p[a + 7] - p[a + 1], vz = p[a + 8] - p[a + 2];
+      const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx;
+      for (let k = 0; k < 3; k++) { let t = acc.get(keys[i + k]); if (!t) acc.set(keys[i + k], t = [0, 0, 0]); t[0] += fx; t[1] += fy; t[2] += fz; }
     }
-    g.computeVertexNormals(); scaleUv(g, Math.max(sx, sz) / defaultUv, sy / defaultUv);
-    add(key, g, x, y, z, [0, ry, 0], [sx, sy, sz]);
+    for (let i = 0; i < n; i++) { const t = acc.get(keys[i]), l = Math.hypot(t[0], t[1], t[2]) || 1; nor[i * 3] = t[0] / l; nor[i * 3 + 1] = t[1] / l; nor[i * 3 + 2] = t[2] / l; }
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    return nor;
+  }
+  /**
+   * Boulder / crag: noise-displaced sphere with a few soft planar breaks, smooth-shaded.
+   * (sx,sy,sz) are radii in metres. o.cap = material key for a snow/sand shell lying on the upward faces.
+   */
+  function rock(key, x, y, z, sx, sy, sz, ry = 0, seed = 1, detail = 4, o = {}) {
+    const g = new THREE.IcosahedronGeometry(1, Math.max(2, detail)); const pos = g.attributes.position, n = pos.count;
+    const R = rng(seed * 7919 + 13), N = noise3(seed * 31 + 7), cuts = [], keys = new Array(n);
+    for (let i = 3 + Math.floor(R() * 3); i > 0; i--) { const a = R() * Math.PI * 2, e = (R() - 0.3) * 1.5; cuts.push([Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e), 0.6 + R() * 0.3]); }
+    for (let i = 0; i < n; i++) {
+      let px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
+      keys[i] = Math.round(px * 2000) + ',' + Math.round(py * 2000) + ',' + Math.round(pz * 2000);
+      const f = 0.8 + N(px * 1.2 + 5, py * 1.2 + 5, pz * 1.2 + 5) * 0.42 + N(px * 3.3, py * 3.3, pz * 3.3) * 0.1;
+      px *= f; py *= f; pz *= f;
+      for (const c of cuts) { const t = px * c[0] + py * c[1] + pz * c[2] - c[3]; if (t > 0) { px -= c[0] * t * 0.85; py -= c[1] * t * 0.85; pz -= c[2] * t * 0.85; } }
+      pos.setXYZ(i, px * sx, py * sy, pz * sz);
+    }
+    const nor = smoothNormals(g, keys);
+    scaleUv(g, (Math.PI * 2 * Math.max(sx, sz)) / (defaultUv * 1.5), (Math.PI * sy) / (defaultUv * 1.5));
+    if (o.cap) {
+      const th = o.capT ?? Math.min(0.5, 0.05 * Math.min(sx, sz) + 0.05), lo = o.capMin ?? 0.34, P = pos.array, U = g.attributes.uv.array, cp = [], cn = [], cu = [];
+      for (let i = 0; i < n; i += 3) {
+        if (nor[i * 3 + 1] < lo || nor[i * 3 + 4] < lo || nor[i * 3 + 7] < lo) continue;
+        for (let k = i; k < i + 3; k++) {
+          const ny = nor[k * 3 + 1], w = Math.min(1, (ny - lo) / 0.36), off = 0.015 + th * w * w * (3 - 2 * w);
+          cp.push(P[k * 3] + nor[k * 3] * off, P[k * 3 + 1] + ny * off + off * 0.4, P[k * 3 + 2] + nor[k * 3 + 2] * off); cn.push(nor[k * 3], ny, nor[k * 3 + 2]); cu.push(U[k * 2], U[k * 2 + 1]);
+        }
+      }
+      if (cp.length) {
+        const cg = new THREE.BufferGeometry();
+        cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setAttribute('normal', new THREE.Float32BufferAttribute(cn, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(cu, 2));
+        add(o.cap, cg, x, y, z, [0, ry, 0]);
+      }
+    }
+    add(key, g, x, y, z, [0, ry, 0]);
+  }
+  /** Rings of points (same count, wrapped) -> smooth-shaded surface. Ring 0 is the top/centre. */
+  function ringMesh(rings, uvS = defaultUv) {
+    const n = rings[0].length, pos = [], uv = [], idx = [];
+    for (const ring of rings) for (const p of ring) { pos.push(p[0], p[1], p[2]); uv.push(p[0] / uvS, (p[2] + p[1] * 0.5) / uvS); }
+    for (let j = 0; j + 1 < rings.length; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + ((i + 1) % n), c = a + n, e = b + n; idx.push(a, b, c, b, e, c); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  }
+  /**
+   * Soft mound resting on y (dune, snow drift, berm): the rim meets the ground tangentially.
+   * (sx,sz) footprint radii, sy height. o: {ry, seg, rings, seed, skew (-1..1 pushes the crest along local +X), lump, pow}
+   */
+  function mound(key, x, y, z, sx, sy, sz, o = {}) {
+    const seg = o.seg || 18, nr = o.rings || 6, skew = o.skew || 0, lump = o.lump ?? 0.25, pw = o.pow || 1, N = noise3((o.seed || 1) * 131 + 3), rings = [];
+    for (let j = 0; j <= nr; j++) {
+      const t = j / nr, ring = [];
+      for (let i = 0; i < seg; i++) {
+        const a = (i / seg) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        const rr = t * (1 + lump * 0.7 * (N(ca * 1.3 + 3, 7.5, sa * 1.3 + 3) - 0.5));
+        const hgt = Math.pow(Math.cos(t * Math.PI / 2), 2 * pw) * (1 + lump * 1.2 * (N(ca * rr * 2.1 + 9, 1.5, sa * rr * 2.1 + 9) - 0.5));
+        ring.push([(ca * rr + skew * 0.5 * hgt) * sx, hgt * sy - 0.04, sa * rr * sz]);
+      }
+      rings.push(ring);
+    }
+    add(key, ringMesh(rings, o.uv || defaultUv * 2), x, y, z, [0, o.ry || 0, 0]);
+  }
+  /** Pipe through a polyline with swept elbows and weld collars at every corner. pts: [[x,y,z], ...] */
+  function run(key, pts, r, seg = 12, bend = r * 2.6) {
+    const V = pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])); let s = V[0];
+    for (let i = 1; i < V.length; i++) {
+      const B = V[i];
+      if (i === V.length - 1) { pipe(key, s.x, s.y, s.z, B.x, B.y, B.z, r, seg); break; }
+      const din = B.clone().sub(V[i - 1]), dout = V[i + 1].clone().sub(B), li = din.length(), lo = dout.length(); din.divideScalar(li); dout.divideScalar(lo);
+      const k = Math.min(bend, li * 0.45, lo * 0.45), a = B.clone().addScaledVector(din, -k), c = B.clone().addScaledVector(dout, k);
+      pipe(key, s.x, s.y, s.z, a.x, a.y, a.z, r, seg);
+      const tg = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, B, c), 7, r, seg, false);
+      scaleUv(tg, (k * 1.6) / defaultUv, (2 * Math.PI * r) / defaultUv);
+      push(key, tg.toNonIndexed()); tg.dispose();
+      for (const [q, dq] of [[a, din], [c, dout]]) pipe(key, q.x - dq.x * 0.05, q.y - dq.y * 0.05, q.z - dq.z * 0.05, q.x + dq.x * 0.05, q.y + dq.y * 0.05, q.z + dq.z * 0.05, r * 1.16, seg, { caps: true });
+      s = c;
+    }
+  }
+  /**
+   * Conifer: tapered trunk, drooping needle skirts with a ragged rim, snow lying on every tier.
+   * needles: [keyA, keyB] (double-sided materials). o: {lean, tiers, seg}
+   */
+  function conifer(bark, needles, snowKey, x, z, h, r, seed = 1, o = {}) {
+    const R = rng(seed * 977 + 5), tiers = o.tiers || 6, seg = o.seg || 12, lean = o.lean || 0, rot = [lean, 0, lean * 0.7];
+    cyl(bark, x, 0, z, 0.07 + h * 0.022, h * 0.9, { rt: 0.03, seg: 7, rx: lean || 1e-6, rz: lean * 0.7 });
+    for (let k = 0; k < tiers; k++) {
+      const f = k / (tiers - 1), y0 = h * (0.2 + 0.62 * f), rr = r * (1 - 0.8 * f), hh = h * (0.3 - 0.1 * f), tw = R() * 6.28, lift = hh * 0.04 + 0.03;
+      const rim = []; for (let i = 0; i < seg; i++) rim.push((i % 2 ? 0.7 : 1) * (0.86 + R() * 0.28));
+      const ring = (rad, yf, wob, up = 0) => rim.map((m, i) => { const a = tw + (i / seg) * Math.PI * 2, q = rr * rad * (1 + (m - 1) * wob); return [Math.cos(a) * q, y0 + hh * yf - (wob === 1 ? (m - 0.7) * hh * 0.25 : 0) + up, Math.sin(a) * q]; });
+      add(needles[k % needles.length], ringMesh([ring(0.04, 1, 0), ring(0.58, 0.36, 0.4), ring(1, 0.04, 1)]), x, 0, z, rot);
+      if (snowKey) add(snowKey, ringMesh([ring(0.03, 1, 0, lift), ring(0.56, 0.37, 0.4, lift), ring(0.8, 0.2, 0.8, lift * 0.6)]), x, 0, z, rot);
+    }
+    if (snowKey) cyl(snowKey, x, h * 0.9, z, r * 0.07, h * 0.1, { rt: 0.01, seg: 6 });
   }
   /** Torus (valve wheels, wire coils, rings). Axis along local Z unless rx given. */
   function torus(key, x, y, z, R, r, o = {}) {
@@ -206,7 +317,7 @@ export function createDecor(ctx, { uv: defaultUv = 2, kit = null } = {}) {
     return n;
   }
 
-  return { THREE, m, box, boxOn, cyl, pipe, beam, sphere, rock, torus, plate, disc, geom, flush };
+  return { THREE, m, box, boxOn, cyl, pipe, beam, sphere, rock, mound, run, conifer, torus, plate, disc, geom, flush };
 }
 
 /** Lattice mast (square or triangular) from y0 to y0+h, tapering. View-only via decor. */

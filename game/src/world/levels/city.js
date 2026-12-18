@@ -2,7 +2,7 @@
 // Route (south -> north, -Z): metro exit on Krasny Most square -> Prospekt Mira avenue
 // (abandoned traffic, police roadblock) -> Aldermark embassy forecourt -> embassy
 // courtyard garden -> multi-storey car park -> Kestrel Tower lobby -> extract on Ulitsa Lesnaya.
-import { rng, mk, deg, yawTo, spawnGroup, box, wall, Batch, mat4, libMat, facadeTextures, signAtlas, makePit, glowMat, instanced, puddles } from './_c_helpers.js';
+import { rng, mk, deg, yawTo, spawnGroup, box, wall, Batch, mat4, libMat, facadeTextures, signAtlas, makePit, glowMat, instanced, puddles, roundColliders, carColliders, addCar, spillTexture, spillMat, paintTexture } from './_c_helpers.js';
 
 const R = rng(9091);
 const j = (a) => (R() - 0.5) * 2 * a; // seeded jitter
@@ -126,7 +126,8 @@ for (const [x, z, yaw] of [[-8, -16, 0.2], [5.5, -24, 3.0], [9, -42, 1.75], [-4,
 for (const [x, z, yaw] of [[-10, -100, 0], [-3.5, -100.6, 0.08], [10.5, -99.5, -0.1], [21, -84, 1.57], [21, -96, 1.57]]) P('barrier', x, z, yaw);
 P('generator', -14.2, -96, 0.1);
 // streetlights alternate sides, set back on the kerb
-for (let i = 0; i < 9; i++) { const z = 8 - i * 23; const west = i % 2 === 0; P('streetlight', west ? -13.2 : 13.2, z + j(1.5), west ? -Math.PI / 2 : Math.PI / 2); }
+const LAMPS = [];
+for (let i = 0; i < 9; i++) { const z = 8 - i * 23 + j(1.5); const west = i % 2 === 0; LAMPS.push([west ? -13.2 : 13.2, z]); P('streetlight', west ? -13.2 : 13.2, z, west ? -Math.PI / 2 : Math.PI / 2); }
 // shop deliveries, alley rubbish
 P('pallet', -17.6, -41, 0.2); P('crate', -17.4, -41.2, 0.25, 0.15); P('crate', -16.6, -43, 0.9);
 P('barrel', -31.5, -32.2, 0); P('barrel', -32.5, -33.4, 0.5); P('crate', -32, -99, 0.4);
@@ -155,6 +156,19 @@ function obbColliders(cx, cz, yaw, len, wid, h, segs, surface) {
   }
   return out;
 }
+// street life (colliders here, art in decorate): kerb-side parked cars, embassy pool cars, median planters,
+// triple-globe lamps on the square, poster column, bus shelters, forecourt bollard lights, span lamps
+const PARKED = [
+  ...[-28, -36.5, -45.5, -83, -90.5, -127, -137, -150.5].map((z, i) => ({ x: -10.6 + j(0.12), z, yaw: Math.PI + j(0.04), kind: ['sedan', 'suv', 'sedan', 'van'][i % 4], tint: i % 3 })),
+  ...[-12, -19.5, -56, -66, -73, -88.5, -131, -146, -153.5, -165].map((z, i) => ({ x: 10.6 + j(0.12), z, yaw: j(0.04), kind: ['sedan', 'sedan', 'van', 'suv'][i % 4], tint: (i + 1) % 3 })),
+  { x: 35, z: -74.5, yaw: 1.57, kind: 'suv', tint: 3 }, { x: 37, z: -90, yaw: 0.3, kind: 'suv', tint: 3 },
+];
+const PLANTERS = [-12, -22, -36, -50, -72, -84, -122, -146, -160];
+const GLOBES = [[-5.2, 2.6], [5.2, 2.6], [-9.5, 12.5], [9.5, 12.5], [-15, -7], [15, -9]];
+const COLUMN = [9, -2];
+const SHELTERS = [{ x: -16.8, z: -53, f: 1 }, { x: 16.8, z: -90, f: -1 }];
+const BOLLARDS = [[28, -86.5], [34, -86.5], [28, -93.5], [34, -93.5]];
+const SPANS = [-22, -46];
 const colliders = [
   { min: { x: -2.3, y: 0, z: 6 }, max: { x: 2.3, y: 1.1, z: 14.3 }, surface: 'metal' }, // stairwell rail
   ...BUSES.flatMap((b) => obbColliders(b.x, b.z, b.yaw, 12, 2.55, 3.2, 4, 'metal')),
@@ -169,6 +183,31 @@ const colliders = [
   { min: { x: 57.6, y: 0, z: -105 }, max: { x: 58.4, y: 4, z: -104.2 }, surface: 'wood' }, // courtyard trees
   ...[[34, -112], [44, -116], [72, -112], [30, -126], [78, -104]].map(([x, z]) => ({ min: { x: x - 0.3, y: 0, z: z - 0.3 }, max: { x: x + 0.3, y: 4, z: z + 0.3 }, surface: 'wood' })),
   ...[[16, -78], [16, -102], [33, -88]].map(([x, z]) => ({ min: { x: x - 0.15, y: 0, z: z - 0.15 }, max: { x: x + 0.15, y: 10, z: z + 0.15 }, surface: 'metal' })), // flagpoles
+  ...PARKED.flatMap(carColliders),
+  ...PLANTERS.flatMap((z) => roundColliders(0, z, 0.85, 1.5, 'concrete')),
+  ...GLOBES.map(([x, z]) => ({ min: { x: x - 0.14, y: 0, z: z - 0.14 }, max: { x: x + 0.14, y: 4.2, z: z + 0.14 }, surface: 'metal' })),
+  ...BOLLARDS.map(([x, z]) => ({ min: { x: x - 0.12, y: 0, z: z - 0.12 }, max: { x: x + 0.12, y: 1.0, z: z + 0.12 }, surface: 'metal' })),
+  ...roundColliders(COLUMN[0], COLUMN[1], 0.76, 3.5, 'concrete'),
+  ...SHELTERS.flatMap((s) => [
+    { min: { x: s.x - 0.06, y: 0, z: s.z - 2 }, max: { x: s.x + 0.06, y: 2.4, z: s.z + 2 }, surface: 'glass' },
+    { min: { x: Math.min(s.x, s.x + s.f * 1.3), y: 0, z: s.z - 2.12 }, max: { x: Math.max(s.x, s.x + s.f * 1.3), y: 2.4, z: s.z - 1.98 }, surface: 'glass' },
+    { min: { x: Math.min(s.x + s.f * 0.2, s.x + s.f * 0.7), y: 0, z: s.z - 1.4 }, max: { x: Math.max(s.x + s.f * 0.2, s.x + s.f * 0.7), y: 0.64, z: s.z + 1.4 }, surface: 'wood' },
+  ]),
+];
+// fake ground light pools under every fixture (real lights are budgeted per quality level)
+const pool = (x, z, color, r, k = 0.5, groundY = 0) => ({ pos: { x, y: 5, z }, color, size: 0.02, pool: r, poolStrength: k, groundY });
+const glows = [
+  ...LAMPS.map(([x, z]) => pool(x - Math.sign(x) * 2.2, z, 0xffa95a, 10, 0.5)),
+  ...GLOBES.map(([x, z]) => pool(x, z, 0xffe2b8, 6, 0.5, z > 0 ? 0.13 : 0.16)),
+  ...SPANS.map((z) => pool(0, z, 0xffc88a, 10, 0.5)),
+  pool(COLUMN[0], COLUMN[1], 0xfff0dc, 3.5, 0.4),
+  pool(29, -90, 0xe2ebff, 9, 0.4), ...BOLLARDS.map(([x, z]) => pool(x, z, 0xffd29a, 2.6, 0.5)),
+  pool(58, -84, 0xffe1b8, 8, 0.4), pool(71, -73, 0x6fd0ff, 4, 0.35),
+  ...[[33, -106], [50, -110], [70, -118], [40, -124]].map(([x, z]) => pool(x, z, 0xffcf96, 6, 0.5)), pool(60, -113, 0x9fdcff, 5.5, 0.3),
+  ...[32, 48, 64].flatMap((x) => [-142, -154, -166].map((z) => pool(x, z, 0xdcf4e6, 8, 0.32))),
+  pool(-12, -186, 0xdfeaff, 8, 0.38), pool(12, -185, 0xdfeaff, 8, 0.38), pool(0, -191, 0xfff0dc, 7, 0.45), pool(-24, -190, 0xffc88a, 5, 0.4),
+  ...[[-9, -200], [9, -200], [-9, -212], [9, -212], [0, -206]].map(([x, z]) => pool(x, z, 0xfff0dc, 7, 0.4)),
+  pool(-26, -179, 0xffc88a, 5, 0.45), pool(-26, -193, 0xffc88a, 5, 0.45),
 ];
 const TREES = [[34, -112], [44, -116], [72, -112], [30, -126], [78, -104], [58, -104.6]];
 
@@ -179,6 +218,7 @@ export default {
   timeOfDay: 'night',
   bounds: { min: { x: -34, y: -6, z: -222 }, max: { x: 86, y: 60, z: 16 } },
   ground: { material: 'asphalt' },
+  glows,
   markers,
   blocks,
   props,
@@ -201,17 +241,21 @@ export default {
     { kind: 'ammo', marker: 'tower_lobby', offset: { x: 6, y: 0, z: -2 } },
   ],
   lights: [
-    { pos: { x: 0, y: 1.2, z: 9 }, color: 0xcfe6ff, intensity: 22, distance: 14 }, // metro stairwell tubes
-    { pos: { x: -17, y: 4.6, z: -12 }, color: 0xff2a3c, intensity: 30, distance: 22 }, // neon, Kafe Zarya
-    { pos: { x: -17, y: 4.6, z: -64 }, color: 0x2fd8ff, intensity: 30, distance: 22 }, // neon, Orbita
-    { pos: { x: 17, y: 4.4, z: -30 }, color: 0xff3a2a, intensity: 26, distance: 20 }, // Hotel Severny sign
-    { pos: { x: 13.2, y: 6.6, z: -15 }, color: 0xffa95a, intensity: 40, distance: 26, castShadow: true }, // sodium lamp
-    { pos: { x: -2, y: 2.0, z: -103 }, color: 0xff2a2a, intensity: 18, distance: 16 }, // police light bars
-    { pos: { x: 25, y: 5.5, z: -90 }, color: 0xe2ebff, intensity: 50, distance: 30, castShadow: true }, // embassy gate floodlight
-    { pos: { x: 58, y: 5.8, z: -84 }, color: 0xffe1b8, intensity: 28, distance: 22 }, // embassy hall chandelier
-    { pos: { x: 62, y: 3.6, z: -114 }, color: 0xffcf96, intensity: 26, distance: 22 }, // courtyard lanterns
-    { pos: { x: 44, y: 2.7, z: -154 }, color: 0xdcf4e6, intensity: 30, distance: 24 }, // car park tubes
-    { pos: { x: 0, y: 6.2, z: -205 }, color: 0xfff0dc, intensity: 45, distance: 26 }, // lobby light coffers
+    { pos: { x: 0, y: 6.2, z: -3 }, color: 0xffe2b8, intensity: 70, distance: 34, priority: 10 }, // Krasny Most square lamps
+    { pos: { x: 0, y: 6.2, z: -205 }, color: 0xfff0dc, intensity: 45, distance: 26, priority: 9 }, // lobby light coffers
+    { pos: { x: 0, y: 7.2, z: SPANS[1] }, color: 0xffb46a, intensity: 80, distance: 42, castShadow: true, priority: 9 }, // span lamp over the avenue
+    { pos: { x: LAMPS[4][0] + 2, y: 6.8, z: LAMPS[4][1] }, color: 0xffa95a, intensity: 80, distance: 42, priority: 9 }, // sodium lamp by the embassy
+    { pos: { x: 62, y: 3.6, z: -114 }, color: 0xffcf96, intensity: 34, distance: 26, priority: 8 }, // courtyard lanterns
+    { pos: { x: 44, y: 2.7, z: -154 }, color: 0xdcf4e6, intensity: 36, distance: 28, priority: 8 }, // car park tubes
+    { pos: { x: 25, y: 5.5, z: -90 }, color: 0xe2ebff, intensity: 50, distance: 30, castShadow: true, priority: 8 }, // embassy gate floodlight
+    { pos: { x: 0, y: 7.5, z: -184 }, color: 0xdfeaff, intensity: 60, distance: 34, priority: 7 }, // tower plaza
+    { pos: { x: LAMPS[6][0] + 2, y: 6.8, z: LAMPS[6][1] }, color: 0xffa95a, intensity: 70, distance: 40, priority: 7 }, // sodium lamp, north avenue
+    { pos: { x: 58, y: 5.8, z: -84 }, color: 0xffe1b8, intensity: 28, distance: 22, priority: 6 }, // embassy hall chandelier
+    { pos: { x: -17, y: 4.6, z: -12 }, color: 0xff2a3c, intensity: 30, distance: 22, priority: 4 }, // neon, Kafe Zarya
+    { pos: { x: -17, y: 4.6, z: -64 }, color: 0x2fd8ff, intensity: 30, distance: 22, priority: 4 }, // neon, Orbita
+    { pos: { x: 17, y: 4.4, z: -30 }, color: 0xff3a2a, intensity: 26, distance: 20, priority: 3 }, // Hotel Severny sign
+    { pos: { x: 0, y: 1.2, z: 9 }, color: 0xcfe6ff, intensity: 22, distance: 14, priority: 3 }, // metro stairwell tubes
+    { pos: { x: -2, y: 2.0, z: -103 }, color: 0xff2a2a, intensity: 18, distance: 16, priority: 2 }, // police light bars
   ],
   decorate,
 };
@@ -299,21 +343,45 @@ function decorate(ctx, group) {
     { text: '14  VOKZAL', color: '#ffb02e', bg: '#0b0b0b' },
     { text: 'SOKOL MARKET', color: '#36e2ff', glow: true },
     { text: 'PARKING  P', color: '#f2efe6', bg: '#1d4f8a' },
+    { text: 'KINO AVRORA', color: '#ffb02e', glow: true, core: '#fff0c8' },
+    { text: 'TABAK', color: '#3cffb0', glow: true, core: '#e0fff2' },
+    { text: 'LOMBARD 24', color: '#ffd23c', glow: true },
+    { text: 'CVETY', color: '#ff5fae', glow: true, core: '#ffe0f0' },
   ]);
-  const shop$ = new Batch(), shopDark$ = new Batch(), sign$ = new Batch(), frame$ = new Batch();
+  const shop$ = [new Batch(), new Batch(), new Batch()], shopDark$ = new Batch(), sign$ = new Batch(), frame$ = new Batch(), awn$ = [new Batch(), new Batch()];
+  const SPILL = [0xffb774, 0xbfe0ff, 0xff5fae, 0xff2f3a, 0x36e2ff, 0x3cffb0], spill$ = SPILL.map(() => new Batch());
+  // light thrown from a facade across the pavement (y 0.17) and the wet road (y 0.03): face +1 = west side of the avenue
+  const spill = (ci, zc, w, face, reach = 12) => {
+    const rot = face > 0 ? Math.PI / 2 : -Math.PI / 2;
+    spill$[ci].flat(-15.5 * face, zc, w, 7, rot, 0.17, [0, 0.45, 1, 1]);
+    spill$[ci].flat((-12 + reach / 2) * face, zc, w * 1.15, reach, rot, 0.03, [0, 0, 1, 0.45]);
+  };
   const shopRow = (x, zFrom, zTo, face) => {
     // face: +1 => facade faces +X (west side of avenue), -1 => faces -X
     let z = zFrom;
     while (z - 7 > zTo) {
-      const w = 6 + Math.floor(r() * 4), lit = r() > 0.35, cz = z - w / 2;
-      (lit ? shop$ : shopDark$).box(x + face * 0.06, 1.85, cz, 0.1, 2.9, w - 1.2, { su: 0.5, sv: 0.5 });
+      const w = 6 + Math.floor(r() * 4), lit = r() > 0.3, cz = z - w / 2, ci = Math.floor(r() * 3);
+      (lit ? shop$[ci] : shopDark$).box(x + face * 0.06, 1.85, cz, 0.1, 2.9, w - 1.2, { su: 0.5, sv: 0.5 });
+      if (lit) spill(ci, cz, w - 1.6, face, 9);
+      if (lit && r() < 0.6) awn$[ci % 2].geo(new THREE.BoxGeometry(1.7, 0.06, w - 1), mat4(THREE, x + face * 0.95, 3.02, cz, 0, 0, -0.27 * face));
       frame$.box(x + face * 0.12, 3.55, cz, 0.24, 0.5, w - 0.4, { su: 0.5, sv: 0.5 }); // fascia
       frame$.box(x + face * 0.1, 1.85, cz - w / 2 + 0.35, 0.2, 3.3, 0.5); // pier
       z -= w + (r() < 0.2 ? 2 : 0);
     }
   };
   shopRow(-19, 15, -29, 1); shopRow(-19, -37, -95, 1); shopRow(-19, -103, -149, 1); shopRow(-19, -151, -175, 1); shopRow(19, 15, -60, -1);
-  add(shop$.mesh(THREE, mShop, { cast: false, name: 'shops_lit' }));
+  const shopTex = paintTexture(THREE, 128, 128, (g, W, H) => { // one 2 m bay: lit interior, shelves and stock in silhouette
+    const q = rng(61), grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.5, '#c4c4c4'); grad.addColorStop(1, '#707070');
+    g.fillStyle = grad; g.fillRect(0, 0, W, H);
+    for (let k = 0; k < 3; k++) {
+      const y = H * (0.5 + k * 0.16); g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, y, W, 3);
+      for (let x = 4; x < W - 8; x += 7 + q() * 9) { const hh = 6 + q() * 11; g.fillStyle = `rgba(0,0,0,${0.3 + q() * 0.5})`; g.fillRect(x, y - hh, 4 + q() * 5, hh); }
+    }
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, 5); g.fillRect(0, 0, 3, H); g.fillRect(W - 3, 0, 3, H);
+  });
+  [[0xffc98a, 1.7], [0xcfe6ff, 1.5], [0xff8ac0, 1.35]].forEach(([col, k], i) => add(shop$[i].mesh(THREE, std({ color: 0x0c0f12, emissive: col, emissiveIntensity: k, emissiveMap: shopTex, roughness: 0.08, metalness: 0.6 }), { cast: false, name: 'shops_lit' })));
+  add(awn$[0].mesh(THREE, std({ color: 0x6e1f22, roughness: 0.9, side: THREE.DoubleSide }), { name: 'awnings' })); add(awn$[1].mesh(THREE, std({ color: 0x1f4a44, roughness: 0.9, side: THREE.DoubleSide }), { name: 'awnings' }));
   add(shopDark$.mesh(THREE, mShopDark, { cast: false, name: 'shops_dark' }));
   add(frame$.mesh(THREE, mDark, { name: 'shop_fascia' }));
   if (signs) {
@@ -329,6 +397,10 @@ function decorate(ctx, group) {
     S(7, 0, 8.4, -193.2, 12, 1.1, 0);
     S(8, 43.6, 6.2, -91, 10, 0.55, Wd);
     S(11, 23.6, 3.6, -150, 4, 0.55, Wd);
+    S(12, -18.7, 4.3, -138, 6.5, 0.75, E); S(13, -18.7, 4.2, -24, 4, 0.6, E); S(14, 18.7, 4.3, -10, 5.5, 0.65, Wd); S(15, 18.7, 4.2, -50, 5, 0.6, Wd);
+    // every neon sign throws its colour onto the wet street
+    spill(3, -12, 7, 1, 16); spill(4, -64, 6, 1, 16); spill(5, -120, 5.5, 1, 16); spill(2, -160, 5, 1, 16); spill(4, -44, 6.5, 1, 14); spill(3, -30, 9, -1, 16);
+    spill(0, -138, 6.5, 1, 16); spill(5, -24, 4, 1, 14); spill(0, -10, 5.5, -1, 14); spill(2, -50, 5, -1, 14);
     for (const b of BUSES) {
       const dx = -Math.sin(b.yaw), dz = -Math.cos(b.yaw);
       S(9, b.x + dx * 6.03, 2.85, b.z + dz * 6.03, 1.8, 0.28, b.yaw + Math.PI);
@@ -379,27 +451,27 @@ function decorate(ctx, group) {
   // ---------------- buses and police cars
   const bus$ = new Batch(), busGlassLit$ = new Batch(), busGlass$ = new Batch(), wheels$ = new Batch();
   const pol$ = new Batch(), polBlue$ = new Batch(), red$ = new Batch(), blue$ = new Batch();
-  const wheel = new THREE.CylinderGeometry(0.5, 0.5, 0.32, 14);
+  const wheel = new THREE.CylinderGeometry(0.5, 0.5, 0.32, 22);
   const local = (x, z, yaw, lx, lz) => [x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw)];
   for (const b of BUSES) {
-    bus$.box(b.x, 0.95, b.z, 2.55, 1.3, 12, { rotY: b.yaw });
-    bus$.box(b.x, 3.0, b.z, 2.5, 0.35, 11.8, { rotY: b.yaw });
-    (b.lit ? busGlassLit$ : busGlass$).box(b.x, 2.2, b.z, 2.58, 1.3, 11.9, { rotY: b.yaw });
+    bus$.rbox(THREE, b.x, 1.72, b.z, 2.55, 2.86, 12, { r: 0.42, rotY: b.yaw });
+    (b.lit ? busGlassLit$ : busGlass$).rbox(THREE, b.x, 2.25, b.z, 2.6, 1.5, 12.03, { r: 0.3, rotY: b.yaw });
     for (const [lx, lz] of [[-1.15, -4], [1.15, -4], [-1.15, 3.8], [1.15, 3.8]]) {
       const [wx, wz] = local(b.x, b.z, b.yaw, lx, lz);
       wheels$.geo(wheel, mat4(THREE, wx, 0.5, wz, 0, b.yaw, Math.PI / 2));
     }
   }
   for (const c of POLICE) {
-    pol$.box(c.x, 0.72, c.z, 1.85, 0.7, 4.7, { rotY: c.yaw });
-    polBlue$.box(c.x, 0.62, c.z, 1.87, 0.22, 4.72, { rotY: c.yaw });
+    pol$.rbox(THREE, c.x, 0.72, c.z, 1.85, 0.7, 4.7, { r: 0.22, rotY: c.yaw });
+    polBlue$.rbox(THREE, c.x, 0.62, c.z, 1.88, 0.22, 4.73, { r: 0.11, rotY: c.yaw });
     const [cx, cz] = local(c.x, c.z, c.yaw, 0, 0.3);
-    pol$.box(cx, 1.36, cz, 1.6, 0.58, 2.4, { rotY: c.yaw });
+    busGlass$.rbox(THREE, cx, 1.33, cz, 1.6, 0.6, 2.4, { r: 0.22, rotY: c.yaw });
+    pol$.rbox(THREE, cx, 1.6, cz, 1.46, 0.1, 1.8, { r: 0.05, rotY: c.yaw });
     const [lx1, lz1] = local(c.x, c.z, c.yaw, -0.4, 0.1), [lx2, lz2] = local(c.x, c.z, c.yaw, 0.4, 0.1);
     red$.box(lx1, 1.72, lz1, 0.7, 0.12, 0.25, { rotY: c.yaw }); blue$.box(lx2, 1.72, lz2, 0.7, 0.12, 0.25, { rotY: c.yaw });
     for (const [lx, lz] of [[-0.85, -1.5], [0.85, -1.5], [-0.85, 1.5], [0.85, 1.5]]) {
       const [wx, wz] = local(c.x, c.z, c.yaw, lx, lz);
-      wheels$.geo(new THREE.CylinderGeometry(0.33, 0.33, 0.24, 12), mat4(THREE, wx, 0.33, wz, 0, c.yaw, Math.PI / 2));
+      wheels$.geo(new THREE.CylinderGeometry(0.33, 0.33, 0.24, 18), mat4(THREE, wx, 0.33, wz, 0, c.yaw, Math.PI / 2));
     }
   }
   add(bus$.mesh(THREE, mBus, { name: 'buses' }));
@@ -527,5 +599,59 @@ function decorate(ctx, group) {
   furn$.box(-19, 2.7, 3.2, 10.4, 0.1, 1.8); furn$.box(16.25, 2.75, 7.75, 5.4, 0.12, 4.6);
   furn$.box(-18.6, 0.6, -58, 0.6, 1.0, 0.6); furn$.box(18.6, 0.6, -40, 0.6, 1.0, 0.6);
   add(furn$.mesh(THREE, mPainted, { name: 'street_furniture' }));
-  void mFabric;
+  // ---------------- street life: parked cars, planters, globe lamps, poster column, shelters, span lamps, light spill
+  const car$ = [0, 1, 2, 3].map(() => new Batch()), cb = { glass: new Batch(), wheel: new Batch(), trim: new Batch(), tail: new Batch() };
+  cb.head = cb.trim;
+  for (const c of PARKED) addCar(THREE, { ...cb, body: car$[c.tint] }, c);
+  [0x1b2a3c, 0x8d9296, 0x5a1616, 0x0c0d0f].forEach((col, i) => add(car$[i].mesh(THREE, std({ color: col, roughness: 0.28, metalness: 0.65 }), { name: 'parked_cars' })));
+  add(cb.glass.mesh(THREE, std({ color: 0x06090c, roughness: 0.06, metalness: 0.85 }), { name: 'car_glass' }));
+  add(cb.wheel.mesh(THREE, mRubber)); add(cb.trim.mesh(THREE, std({ color: 0xb9bcc0, roughness: 0.3, metalness: 0.9 })));
+  add(cb.tail.mesh(THREE, glowMat(THREE, 0xff1408, 0.6), { cast: false }));
+  const planter$ = new Batch(), shrub$ = new Batch();
+  for (const z of PLANTERS) {
+    planter$.geo(new THREE.CylinderGeometry(0.85, 0.74, 0.62, 28), mat4(THREE, 0, 0.49, z)); planter$.geo(new THREE.TorusGeometry(0.82, 0.06, 8, 28), mat4(THREE, 0, 0.8, z, Math.PI / 2, 0, 0));
+    shrub$.geo(new THREE.IcosahedronGeometry(0.78, 2), mat4(THREE, 0, 1.0, z, 0, r() * 6, 0, 1, 0.68, 1));
+  }
+  add(planter$.mesh(THREE, mConcrete, { name: 'planters' })); add(shrub$.mesh(THREE, mHedge));
+  const posterTex = paintTexture(THREE, 256, 64, (g, W, H) => {
+    const q = rng(17); g.fillStyle = '#0c0c0c'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 8; i++) {
+      const x = i * W / 8 + 2, w = W / 8 - 4; g.fillStyle = `hsl(${Math.floor(q() * 360)},70%,${45 + q() * 20}%)`; g.fillRect(x, 3, w, H - 6);
+      g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(x + 3, 8, w - 6, 9); g.fillStyle = 'rgba(0,0,0,0.55)'; for (let y = 26; y < H - 10; y += 7) g.fillRect(x + 3, y, (w - 6) * (0.5 + q() * 0.5), 3);
+    }
+  });
+  const mPoster = std({ color: 0x111111, emissive: 0xffffff, emissiveIntensity: 0.9, emissiveMap: posterTex, roughness: 0.5 });
+  const post$ = new Batch(), globe$ = new Batch(), col$ = new Batch(), shGlass$ = new Batch(), ad$ = new Batch(), bench$ = new Batch(), flush$ = new Batch();
+  for (const [x, z] of GLOBES) {
+    post$.geo(new THREE.CylinderGeometry(0.055, 0.09, 3.7, 12), mat4(THREE, x, 1.85, z)); post$.geo(new THREE.CylinderGeometry(0.17, 0.21, 0.5, 14), mat4(THREE, x, 0.25, z));
+    post$.geo(new THREE.TorusGeometry(0.5, 0.03, 6, 18, Math.PI), mat4(THREE, x, 3.25, z, Math.PI, 0, 0));
+    for (const [dx, y] of [[0, 3.95], [-0.5, 3.5], [0.5, 3.5]]) globe$.geo(new THREE.SphereGeometry(0.25, 18, 12), mat4(THREE, x + dx, y, z));
+  }
+  col$.geo(new THREE.CylinderGeometry(0.75, 0.75, 3.1, 32), mat4(THREE, COLUMN[0], 1.55, COLUMN[1]));
+  col$.geo(new THREE.SphereGeometry(0.8, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat4(THREE, COLUMN[0], 3.1, COLUMN[1], 0, 0, 0, 1, 0.45, 1));
+  col$.geo(new THREE.CylinderGeometry(0.86, 0.86, 0.25, 32), mat4(THREE, COLUMN[0], 0.125, COLUMN[1]));
+  const poster = new THREE.Mesh(new THREE.CylinderGeometry(0.765, 0.765, 1.9, 32, 1, true), mPoster); poster.position.set(COLUMN[0], 1.7, COLUMN[1]); add(poster);
+  for (const s of SHELTERS) {
+    shGlass$.box(s.x, 1.35, s.z, 0.05, 2.0, 3.9);
+    post$.rbox(THREE, s.x + s.f * 0.8, 2.5, s.z, 2.0, 0.1, 4.4, { r: 0.05 });
+    for (const dz of [-2, 2]) post$.box(s.x, 1.25, s.z + dz, 0.08, 2.5, 0.08);
+    post$.box(s.x + s.f * 1.3, 1.25, s.z - 2.05, 0.08, 2.5, 0.12);
+    ad$.box(s.x + s.f * 0.65, 1.35, s.z - 2.05, 1.14, 1.8, 0.1);
+    bench$.rbox(THREE, s.x + s.f * 0.45, 0.6, s.z, 0.5, 0.07, 2.8, { r: 0.03 });
+    for (const dz of [-1.1, 1.1]) post$.box(s.x + s.f * 0.45, 0.37, s.z + dz, 0.06, 0.45, 0.4);
+  }
+  for (const z of SPANS) { // lamps slung on wires between the facades
+    post$.box(0, 8.4, z, 38, 0.025, 0.025); post$.geo(new THREE.CylinderGeometry(0.02, 0.02, 0.7, 6), mat4(THREE, 0, 8.05, z));
+    post$.geo(new THREE.ConeGeometry(0.5, 0.3, 24), mat4(THREE, 0, 7.6, z)); globe$.geo(new THREE.SphereGeometry(0.24, 18, 12), mat4(THREE, 0, 7.4, z));
+  }
+  for (const [x, z] of BOLLARDS) { post$.geo(new THREE.CylinderGeometry(0.09, 0.09, 0.85, 14), mat4(THREE, x, 0.425, z)); globe$.geo(new THREE.CylinderGeometry(0.1, 0.1, 0.14, 14), mat4(THREE, x, 0.9, z)); }
+  globe$.box(-26, 4.2, -176.1, 0.6, 0.16, 0.14, { skipBottom: false }); globe$.box(-26, 4.2, -195.9, 0.6, 0.16, 0.14, { skipBottom: false });
+  for (let x = -16; x <= 16; x += 4) if (Math.abs(x) > 2) flush$.geo(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 16), mat4(THREE, x, 0.02, -192.4));
+  for (const [dx, dz] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) flush$.geo(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 16), mat4(THREE, -24 + dx, 0.02, -190 + dz));
+  add(post$.mesh(THREE, mPainted, { name: 'lamp_posts' })); add(globe$.mesh(THREE, mWarm, { cast: false, name: 'globes' }));
+  add(col$.mesh(THREE, mConcrete, { name: 'poster_column' })); add(shGlass$.mesh(THREE, mGlass, { cast: false, name: 'shelter_glass' }));
+  add(ad$.mesh(THREE, mPoster, { cast: false, name: 'shelter_ads' })); add(bench$.mesh(THREE, mWood)); add(flush$.mesh(THREE, mTube, { cast: false, name: 'uplights' }));
+  const spillTex = spillTexture(THREE);
+  SPILL.forEach((col, i) => { const m = add(spill$[i].mesh(THREE, spillMat(THREE, spillTex, col, i < 3 ? 0.4 : 0.75), { cast: false, receive: false, name: 'light_spill' })); if (m) m.renderOrder = 1; });
+  void mFabric; void mShop;
 }

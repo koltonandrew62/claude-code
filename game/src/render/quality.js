@@ -16,8 +16,12 @@ export const QUALITY_PRESETS = Object.freeze({
     bloomScale: 0.5,          // bloom mip chain resolution relative to the frame
     gtao: false,
     gtaoSamples: 0,
-    msaa: 0,                  // multisample count of the HDR scene target (0 = SMAA/FXAA only)
-    shadowRadius: 1.5,        // PCF Vogel-disk filter radius in shadow texels
+    gtaoScale: 0.5,           // AO buffer resolution relative to the frame
+    gtaoIntensity: 0,
+    aa: 'fxaa',               // post AA used when settings.antialias is not an explicit choice
+    msaa: 0,                  // multisample count of the HDR scene target (0 = post AA only)
+    shadowRadius: 1.25,       // PCF Vogel-disk filter radius in shadow texels
+    dofTaps: 16,              // cutscene depth of field: gather taps (half resolution)
     aberration: 0,            // always-on lens fringing (damage CA is separate)
     maxAnisotropy: 2,
   }),
@@ -30,8 +34,12 @@ export const QUALITY_PRESETS = Object.freeze({
     bloomScale: 0.5,
     gtao: false,
     gtaoSamples: 0,
+    gtaoScale: 0.5,
+    gtaoIntensity: 0,
+    aa: 'fxaa',
     msaa: 2,
-    shadowRadius: 2.5,
+    shadowRadius: 1.75,
+    dofTaps: 24,
     aberration: 0,
     maxAnisotropy: 4,
   }),
@@ -44,9 +52,13 @@ export const QUALITY_PRESETS = Object.freeze({
     bloomScale: 1,
     gtao: true,
     gtaoSamples: 8,
+    gtaoScale: 0.5,           // half resolution: the denoise + bilinear upsample hide it
+    gtaoIntensity: 0.7,
+    aa: 'smaa',
     msaa: 4,
-    shadowRadius: 3,
-    aberration: 0.0006,
+    shadowRadius: 2,
+    dofTaps: 32,
+    aberration: 0.0002,
     maxAnisotropy: 8,
   }),
   ultra: Object.freeze({
@@ -58,9 +70,13 @@ export const QUALITY_PRESETS = Object.freeze({
     bloomScale: 1,
     gtao: true,
     gtaoSamples: 16,
+    gtaoScale: 1,
+    gtaoIntensity: 0.8,
+    aa: 'smaa',
     msaa: 4,
-    shadowRadius: 3.5,
-    aberration: 0.0008,
+    shadowRadius: 3,          // 4096 map: texels are half the size, so this is as soft as 'high'
+    dofTaps: 48,
+    aberration: 0.00025,
     maxAnisotropy: 16,
   }),
 });
@@ -89,9 +105,13 @@ export function resolveRenderConfig(settings = {}, quality, dpr = 1) {
   const renderScale = clamp(Number(settings.renderScale) || 1, 0.5, 1);
   const shadowsSetting = settings.shadows === 'off' || settings.shadows === false ? 'off'
     : settings.shadows === 'low' ? 'low' : 'high';
+  // Anti-aliasing is on unless the player explicitly turns it off; without an explicit choice
+  // each preset picks its own (FXAA on low/medium, SMAA on high/ultra).
   const aa = ['off', 'fxaa', 'smaa'].includes(settings.antialias) ? settings.antialias
-    : settings.antialias === false ? 'off' : 'smaa';
+    : settings.antialias === false ? 'off' : p.aa;
   const pixelRatio = Math.max(0.35, Math.min(Number(dpr) || 1, p.pixelRatioCap) * renderScale);
+  // 4x MSAA on a supersampled HDR target is mostly wasted memory: the extra pixels already do the work.
+  const msaa = aa === 'off' ? 0 : (pixelRatio >= 1.75 ? Math.min(2, p.msaa) : p.msaa);
   const shadowsEnabled = shadowsSetting !== 'off';
   const shadowDiv = shadowsSetting === 'low' ? 2 : 1;
   return {
@@ -108,7 +128,10 @@ export function resolveRenderConfig(settings = {}, quality, dpr = 1) {
     bloomScale: p.bloomScale,
     gtao: p.gtao,
     gtaoSamples: p.gtaoSamples,
-    msaa: aa === 'off' ? 0 : p.msaa,
+    gtaoScale: p.gtaoScale,
+    gtaoIntensity: p.gtaoIntensity,
+    dofTaps: p.dofTaps,
+    msaa,
     shadowRadius: shadowsSetting === 'low' ? Math.max(1, p.shadowRadius * 0.6) : p.shadowRadius,
     antialias: aa,
     aberration: p.aberration,

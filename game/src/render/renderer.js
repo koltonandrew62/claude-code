@@ -1,12 +1,15 @@
 // Renderer + post-processing pipeline for BLACK MERIDIAN. Owned by G1.
 //
-// Pipeline (EffectComposer, HalfFloat linear HDR until the cinematic pass):
+// Pipeline (EffectComposer, HalfFloat linear HDR until the cinematic pass; the two composer
+// buffers are multisampled (MSAA 2x/4x by preset) so world and viewmodel edges resolve cleanly):
 //   SceneRenderPass (world, one shadow update per frame)
-//   -> GTAOPass                                   ('ultra' only)
+//   -> GTAOPass                                   ('high' at half resolution, 'ultra' at full)
+//   -> DofPass                                    (cutscenes only: gfx.setDof, off by default)
 //   -> ViewmodelPass (depth clear, gun drawn on top, so it is lit, bloomed and graded too)
 //   -> UnrealBloomPass (high threshold: lamps, muzzle flash, fire)
 //   -> CinematicPass (exposure, ACES filmic, grade, damage, flash, scope, colour-vision, grain)
-//   -> SMAA | FXAA                                (settings.antialias, on display-referred data)
+//   -> SMAA | FXAA                                (always on unless settings.antialias is 'off';
+//                                                  catches the HDR-contrast edges MSAA misses)
 // The cinematic pass performs the ACES tone map + sRGB encode itself (the job OutputPass would
 // do), so AA runs on perceptual values as SMAA/FXAA expect and nothing is encoded twice.
 // renderer.toneMapping stays ACES / outputColorSpace sRGB for anything drawn straight to screen;
@@ -14,22 +17,26 @@
 //
 // Contract: createRenderer(canvas, settings, ctx) -> { renderer, render(scene, camera, vmScene,
 // vmCamera), resize(w, h), setQuality(q), setDamage(v), setFlash(v), setGrade(grade),
-// setScope(info) } plus extras documented on the returned object.
+// setScope(info), setDof(opts) } plus extras documented on the returned object.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
-import { CinematicPass, ViewmodelPass, SceneRenderPass } from './postfx.js';
-import { defaultGrade, normalizeGrade } from './postfxGrades.js';
+import { CinematicPass, ViewmodelPass, SceneRenderPass, DofPass, hideNonOccluders } from './postfx.js';
+import { defaultGrade, normalizeGrade, lookForTimeOfDay } from './postfxGrades.js';
 import { resolveRenderConfig, colorblindMatrix, QUALITY_LEVELS } from './quality.js';
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const approach = (v, target, rate, dt) => (v < target ? Math.min(target, v + rate * dt) : Math.max(target, v - rate * dt));
 const smooth = (e0, e1, x) => { const t = clamp01((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
 const SCOPED = { scope4x: 0, scope8x: 1 };
-const BLOOM_BASE_STRENGTH = 0.55;
+const BLOOM_BASE_STRENGTH = 0.4;     // gentle: lamps and muzzle flashes glow, surfaces do not
+const GRAIN_BASE = 0.011;            // peak grain amplitude in display units (about 3/255): barely visible
+const VIGNETTE_SCALE = 0.55;         // grade.vignette 0.3..0.4 -> roughly 10% darker corners
+const DOF_DEFAULTS = Object.freeze({ focus: 8, aperture: 0.02, maxBlur: 0.012 });
+const num = (v, lo, hi, d) => { const n = Number(v); return v !== null && v !== undefined && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 
 /**
  * @param {HTMLCanvasElement} canvas
@@ -58,6 +65,16 @@ export function createRenderer(canvas, settings, ctx) {
 
   canvas?.addEventListener?.('webglcontextlost', (e) => e.preventDefault(), false);
 
+  // Software rasterisers (SwiftShader / llvmpipe: headless screenshots, blocklisted GPUs) pay for
+  // every MSAA sample in CPU time and memory, so there the post AA pass does the work alone.
+  let softwareGL = false;
+  try {
+    const gl = renderer.getContext();
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String((info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '');
+    softwareGL = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  } catch { /* unknown: assume a real GPU */ }
+
   let quality = QUALITY_LEVELS.includes(liveSettings().quality) ? liveSettings().quality : 'high';
   let cfg = resolveRenderConfig(liveSettings(), quality, dpr());
   let width = Math.max(1, canvas?.clientWidth || 1280);
@@ -68,7 +85,7 @@ export function createRenderer(canvas, settings, ctx) {
 
   // ---- passes ----------------------------------------------------------------------------
   let composer = null;
-  let scenePass = null, vmPass = null, gtaoPass = null, bloomPass = null, cinePass = null, smaaPass = null, fxaaPass = null;
+  let scenePass = null, vmPass = null, gtaoPass = null, dofPass = null, bloomPass = null, cinePass = null, smaaPass = null, fxaaPass = null;
   try {
     composer = new EffectComposer(renderer);
     composer.setPixelRatio(cfg.pixelRatio);
@@ -96,11 +113,51 @@ export function createRenderer(canvas, settings, ctx) {
 
   function ensureGtao() {
     if (gtaoPass || !composer || !ctx?.scene || !ctx?.camera) return;
+    // Short world-space radius + modest thickness: soft contact shadows under props and in
+    // corners, no dark halos around silhouettes. The Poisson denoise removes the sample noise.
     gtaoPass = new GTAOPass(ctx.scene, ctx.camera, width, height, undefined,
-      { radius: 0.55, distanceExponent: 1.4, thickness: 1.2, scale: 1.05, samples: 12, distanceFallOff: 1 },
-      { lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
-    gtaoPass.blendIntensity = 0.85;
+      { radius: 0.5, distanceExponent: 1.5, thickness: 1, scale: 1, samples: cfg.gtaoSamples || 8, distanceFallOff: 1 },
+      { lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
+    gtaoPass.blendIntensity = cfg.gtaoIntensity || 0.7;
+    gtaoApplied = { samples: cfg.gtaoSamples || 8, scale: 0 };
+    const baseSetSize = GTAOPass.prototype.setSize;
+    // the AO buffers run at a fraction of the frame on 'high'
+    gtaoPass.setSize = (w, h) => baseSetSize.call(gtaoPass, Math.max(2, Math.round(w * cfg.gtaoScale)), Math.max(2, Math.round(h * cfg.gtaoScale)));
+    // glass, light shafts, smoke cards and sprites must not occlude (dark halos around them)
+    if (Array.isArray(gtaoPass._visibilityCache)) gtaoPass._overrideVisibility = () => hideNonOccluders(gtaoPass.scene, gtaoPass._visibilityCache);
     composer.insertPass(gtaoPass, composer.passes.indexOf(scenePass) + 1);
+  }
+  let gtaoApplied = null;
+  let msaaSamples = 0;
+
+  function tuneGtao() {
+    if (!gtaoPass || !cfg.gtao) return;
+    gtaoPass.blendIntensity = cfg.gtaoIntensity;
+    if (gtaoApplied.samples !== cfg.gtaoSamples) {
+      gtaoApplied.samples = cfg.gtaoSamples;
+      gtaoPass.updateGtaoMaterial({ samples: cfg.gtaoSamples });
+    }
+    if (gtaoApplied.scale !== cfg.gtaoScale) {
+      gtaoApplied.scale = cfg.gtaoScale;
+      gtaoPass.updatePdMaterial({ radius: cfg.gtaoScale < 1 ? 4 : 7 });   // denoise radius in AO pixels
+    }
+  }
+
+  function ensureDof() {
+    if (dofPass || !composer) return;
+    dofPass = new DofPass(null, null);
+    dofPass.setTaps(cfg.dofTaps);
+    composer.insertPass(dofPass, composer.passes.indexOf(vmPass));   // the gun is never blurred
+  }
+
+  /** MSAA on the HDR buffers: both the world and the viewmodel are rasterised into them. */
+  function applyMsaa() {
+    if (!composer) return;
+    const n = gfx.forceMsaa ?? (softwareGL ? 0 : Math.max(0, Math.min(cfg.msaa, renderer.capabilities.maxSamples || 0)));
+    msaaSamples = n;
+    for (const rt of [composer.renderTarget1, composer.renderTarget2]) {
+      if (rt.samples !== n) { rt.samples = n; rt.dispose(); }   // re-created on next use
+    }
   }
 
   function ensureAA() {
@@ -119,6 +176,9 @@ export function createRenderer(canvas, settings, ctx) {
   let baseGrade = defaultGrade({ timeOfDay: ctx?.state?.timeOfDay || 'night' });
   let grade = baseGrade;
   let gradeDirty = true;
+  // Master look per time of day, applied on top of whatever grade is active (default or
+  // setGrade): exposure lift + filmic toe lift so night play spaces stay readable.
+  let look = lookForTimeOfDay(ctx?.state?.timeOfDay || 'night');
 
   function refreshGrade() {
     const s = ctx?.state || {};
@@ -136,10 +196,12 @@ export function createRenderer(canvas, settings, ctx) {
       });
     }
     gradeDirty = false;
+    look = lookForTimeOfDay(s.timeOfDay || ctx?.level?.timeOfDay || 'day');
     const explicit = explicitGrade && explicitGrade.missionId === (s.missionId ?? null) ? explicitGrade : null;
     grade = explicit ? normalizeGrade(explicit.partial, baseGrade) : baseGrade;
     if (!U) return;
-    U.uContrast.value = grade.contrast;
+    U.uContrast.value = 1 + (grade.contrast - 1) * look.contrast;
+    U.uToe.value = look.toe;
     U.uSaturation.value = grade.saturation;
     U.uLift.value.fromArray(grade.lift);
     U.uInvGamma.value.set(1 / grade.gamma[0], 1 / grade.gamma[1], 1 / grade.gamma[2]);
@@ -161,10 +223,13 @@ export function createRenderer(canvas, settings, ctx) {
       materialsDirty = true;
     }
     if (composer) {
+      applyMsaa();
       if (cfg.bloom) ensureBloom();
       if (bloomPass) bloomPass.enabled = cfg.bloom;
       if (cfg.gtao) ensureGtao();
       if (gtaoPass) gtaoPass.enabled = cfg.gtao;
+      tuneGtao();
+      dofPass?.setTaps(cfg.dofTaps);
       ensureAA();
       if (smaaPass) smaaPass.enabled = cfg.antialias === 'smaa';
       if (fxaaPass) fxaaPass.enabled = cfg.antialias === 'fxaa';
@@ -172,26 +237,55 @@ export function createRenderer(canvas, settings, ctx) {
     }
     if (U) {
       U.uAberration.value = cfg.aberration;
-      U.uGrain.value = 0.045 * cfg.grain;
+      U.uGrain.value = GRAIN_BASE * cfg.grain;
       U.uBrightness.value = 1 / Math.pow(cfg.brightness, 0.6);
       U.uColorFix.value = cfg.colorblind === 'off' && !cvdPreview ? 0 : 1;
       const m = colorblindMatrix(cvdPreview || cfg.colorblind, cvdPreview ? 'simulate' : 'correct');
       U.uColorMatrix.value.set(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]);
     }
     if (!prev || prev.shadowMapSize !== cfg.shadowMapSize || prev.localShadowSize !== cfg.localShadowSize
-      || prev.pointShadows !== cfg.pointShadows || prev.shadowsEnabled !== cfg.shadowsEnabled) lightsDirtyFrames = [1];
+      || prev.pointShadows !== cfg.pointShadows || prev.shadowsEnabled !== cfg.shadowsEnabled
+      || prev.shadowRadius !== cfg.shadowRadius) lightsDirtyFrames = [1];
     gfx.preset = cfg.preset;
     gfx.config = cfg;
     gfx.maxAnisotropy = Math.min(cfg.maxAnisotropy, renderer.capabilities.getMaxAnisotropy?.() || 1);
   }
 
+  let shadowLights = [];             // shadow casters found by the last applyLightQuality()
+
+  /**
+   * Soft, stable shadow filtering. Runs every frame on the few cached shadow lights so the
+   * values hold even when another system re-configures a light.
+   * - radius: PCF Vogel-disk radius in texels (userData.shadowRadiusLocked opts out).
+   * - sun/moon bias (userData.shadowBiasLocked opts out): a normal offset of (radius + 0.75)
+   *   texels covers the whole filter kernel at any slope (the margin grows as 1/cos), so the
+   *   constant depth bias can shrink to one texel: no acne, and no lit sliver / detached shadow
+   *   where objects meet the ground (peter-panning).
+   */
+  function tuneShadows() {
+    for (let i = 0; i < shadowLights.length; i++) {
+      const o = shadowLights[i], sh = o.shadow, ud = o.userData;
+      if (!ud.shadowRadiusLocked) sh.radius = o.isDirectionalLight ? cfg.shadowRadius : Math.min(1.5, cfg.shadowRadius);
+      if (o.isDirectionalLight && !ud.shadowBiasLocked) {
+        const cam = sh.camera;
+        const texel = (cam.right - cam.left) / Math.max(1, sh.mapSize.x);   // metres per shadow texel
+        if (texel > 0 && Number.isFinite(texel)) {
+          sh.normalBias = texel * (sh.radius + 0.75);
+          sh.bias = -texel / Math.max(1, cam.far - cam.near);
+        }
+      }
+    }
+  }
+
   function applyLightQuality(scene) {
     if (!scene) return;
+    shadowLights = [];
     scene.traverse((o) => {
       if (!o.isLight || !o.shadow) return;
       const ud = o.userData;
       if (ud.__bmCast === undefined) ud.__bmCast = !!o.castShadow;
       if (o.isPointLight) o.castShadow = ud.__bmCast && cfg.pointShadows;
+      if (o.castShadow || ud.__bmCast) shadowLights.push(o);
       if (!o.castShadow || ud.shadowMapSizeLocked) return;
       const size = o.isDirectionalLight ? cfg.shadowMapSize : cfg.localShadowSize;
       if (o.shadow.mapSize.x !== size || o.shadow.mapSize.y !== size) {
@@ -223,6 +317,8 @@ export function createRenderer(canvas, settings, ctx) {
   };
   let scopeOverride = null;
   let cvdPreview = null;
+  const dof = { enabled: false, target: null, ...DOF_DEFAULTS };
+  const _camPos = new THREE.Vector3(), _camDir = new THREE.Vector3();
 
   function triggerFlash(v) {
     v = clamp01(Number(v) || 0);
@@ -313,8 +409,8 @@ export function createRenderer(canvas, settings, ctx) {
     if (!U) return;
     U.uTime.value = fx.time % 1000;
     const brightnessExposure = Math.pow(cfg.brightness, 0.35);
-    U.uExposure.value = grade.exposure * renderer.toneMappingExposure * brightnessExposure * (1 + fx.expPulse);
-    U.uVignette.value = grade.vignette * cfg.vignette + fx.lowHealth * 0.12;
+    U.uExposure.value = grade.exposure * look.exposure * renderer.toneMappingExposure * brightnessExposure * (1 + fx.expPulse);
+    U.uVignette.value = grade.vignette * VIGNETTE_SCALE * cfg.vignette + fx.lowHealth * 0.12;
     U.uDamage.value = Math.max(fx.damage, fx.lowHealth * 0.25);
     U.uRedEdge.value = Math.max(fx.damage * 0.9, fx.lowHealth * heartEdge) * (1 - fx.dead * 0.5);
     U.uHitDir.value.set(fx.hitX, fx.hitY, fx.hitAmt);
@@ -365,9 +461,12 @@ export function createRenderer(canvas, settings, ctx) {
       fx.expPulse = Math.max(fx.expPulse, 0.55 * clamp01(1 - d / (radius * 4)));
     }));
     offs.push(ev.on('cinematic:start', () => { fx.cinematic = true; }));
-    offs.push(ev.on('cinematic:end', () => { fx.cinematic = false; }));
+    // depth of field belongs to the cutscene that asked for it: never leak blur into gameplay
+    offs.push(ev.on('cinematic:end', () => { fx.cinematic = false; dof.enabled = false; }));
     offs.push(ev.on('mission:loaded', () => {
       resetTransients();
+      dof.enabled = false; dof.target = null;
+      dofPass?.releaseTargets();
       gradeDirty = true;
       lightsDirtyFrames = [1, 45];             // env lights may be built lazily after load
       materialsDirty = false;
@@ -385,6 +484,8 @@ export function createRenderer(canvas, settings, ctx) {
     preset: cfg.preset,
     config: cfg,
     maxAnisotropy: 1,
+    /** QA: force an MSAA sample count (0/2/4) regardless of preset; null = automatic. Call setQuality() after. */
+    forceMsaa: null,
 
     render(scene, camera, vmScene, vmCamera) {
       const now = (globalThis.performance?.now?.() ?? Date.now()) / 1000;
@@ -404,6 +505,7 @@ export function createRenderer(canvas, settings, ctx) {
         }
       }
       if (materialsDirty) { materialsDirty = false; markMaterials(scene); markMaterials(vmScene); }
+      tuneShadows();
 
       if (!composer) {
         renderer.setRenderTarget(null);
@@ -418,7 +520,22 @@ export function createRenderer(canvas, settings, ctx) {
       vmPass.scene = vmScene || null; vmPass.camera = vmCamera || null;
       // looking through a magnified optic: the gun model would only fill the lens, hide it
       vmPass.enabled = !!(vmScene && vmCamera) && fx.scope < 0.9;
-      if (gtaoPass) { gtaoPass.scene = scene; gtaoPass.camera = camera; }
+      if (gtaoPass) { gtaoPass.scene = scene; gtaoPass.camera = camera; gtaoPass.enabled = cfg.gtao && !!scene && !!camera; }
+      if (dofPass) {
+        const on = dof.enabled && !!scene && !!camera?.isPerspectiveCamera && fx.scope < 0.5 && dof.maxBlur > 0 && dof.aperture > 0;
+        dofPass.enabled = on;
+        if (on) {
+          dofPass.scene = scene; dofPass.camera = camera;
+          let focus = dof.focus;
+          if (dof.target) {                       // follow a world position (read live every frame)
+            camera.updateWorldMatrix(true, false);
+            camera.getWorldPosition(_camPos); camera.getWorldDirection(_camDir);
+            const d = (dof.target.x - _camPos.x) * _camDir.x + (dof.target.y - _camPos.y) * _camDir.y + (dof.target.z - _camPos.z) * _camDir.z;
+            if (Number.isFinite(d)) focus = Math.max(0.1, d);
+          }
+          dofPass.focus = focus; dofPass.aperture = dof.aperture; dofPass.maxBlur = dof.maxBlur;
+        }
+      }
       composer.render(dt);
     },
 
@@ -463,6 +580,33 @@ export function createRenderer(canvas, settings, ctx) {
      */
     setScope(info) { scopeOverride = info ? { ...info } : null; },
 
+    /**
+     * Cinematic depth of field (cutscenes). Off by default and free while off.
+     *   setDof({ enabled, focus, aperture, maxBlur, target })
+     *   enabled   boolean; omitted = true when an options object is passed
+     *   focus     metres from the camera to the plane in perfect focus            (default 8)
+     *   aperture  blur radius of the far background, fraction of frame height     (default 0.02)
+     *   maxBlur   largest blur radius, near or far, fraction of frame height      (default 0.012, max 0.03)
+     *   target    optional {x,y,z} world position to keep in focus instead of `focus`; it is read
+     *             every frame, so a live Vector3 is tracked. Pass target:null to go back to `focus`.
+     * Fields left out keep their value, so setDof({ focus: d }) every frame is a focus pull.
+     * setDof(null | false) or setDof({ enabled:false }) turns it off. It also switches off by
+     * itself on 'cinematic:end' and 'mission:loaded'. The viewmodel is never blurred.
+     */
+    setDof(opts) {
+      if (!opts) { dof.enabled = false; return; }
+      if (typeof opts === 'object') {
+        dof.focus = num(opts.focus, 0.05, 100000, dof.focus);
+        dof.aperture = num(opts.aperture, 0, 0.2, dof.aperture);
+        dof.maxBlur = num(opts.maxBlur ?? opts.maxblur, 0, 0.03, dof.maxBlur);
+        if ('target' in opts) dof.target = opts.target && Number.isFinite(opts.target.x) ? opts.target : null;
+        dof.enabled = opts.enabled === undefined ? true : !!opts.enabled;
+      } else dof.enabled = true;
+      if (dof.enabled) ensureDof();
+    },
+    /** Current depth of field state (copy). */
+    getDof() { return { ...dof }; },
+
     // ---- extras -------------------------------------------------------------------------
     /** Effective grade currently on screen (copy). */
     getGrade() { return normalizeGrade(grade, grade); },
@@ -483,11 +627,11 @@ export function createRenderer(canvas, settings, ctx) {
       const i = renderer.info;
       return { calls: i.render.calls, triangles: i.render.triangles, lines: i.render.lines, points: i.render.points,
         geometries: i.memory.geometries, textures: i.memory.textures, programs: i.programs?.length || 0,
-        pixelRatio: cfg.pixelRatio, quality: cfg.quality, width: Math.round(width * cfg.pixelRatio), height: Math.round(height * cfg.pixelRatio) };
+        pixelRatio: cfg.pixelRatio, quality: cfg.quality, antialias: cfg.antialias, msaa: msaaSamples, softwareGL, gtao: cfg.gtao, dof: dof.enabled, width: Math.round(width * cfg.pixelRatio), height: Math.round(height * cfg.pixelRatio) };
     },
     dispose() {
       for (const off of offs) off?.();
-      for (const pass of [scenePass, gtaoPass, vmPass, bloomPass, cinePass, smaaPass, fxaaPass]) pass?.dispose?.();
+      for (const pass of [scenePass, gtaoPass, dofPass, vmPass, bloomPass, cinePass, smaaPass, fxaaPass]) pass?.dispose?.();
       composer?.dispose?.();
       renderer.dispose();
     },

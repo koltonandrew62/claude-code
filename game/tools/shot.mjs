@@ -26,7 +26,7 @@ async function lock() {
   fs.mkdirSync(path.dirname(lockDir), { recursive: true });
   for (let i = 0; ; i++) {
     try { fs.mkdirSync(lockDir); return; } catch {
-      try { if (Date.now() - fs.statSync(lockDir).mtimeMs > 180000) fs.rmSync(lockDir, { recursive: true, force: true }); } catch {}
+      try { if (Date.now() - fs.statSync(lockDir).mtimeMs > 90000) fs.rmSync(lockDir, { recursive: true, force: true }); } catch {}
       if (i % 20 === 0) console.error('[shot] waiting for browser lock…');
       await new Promise((r) => setTimeout(r, 1000));
     }
@@ -37,6 +37,9 @@ const unlock = () => { try { fs.rmSync(lockDir, { recursive: true, force: true }
 export async function withBrowser(fn, { width = 1280, height = 720 } = {}) {
   await lock();
   process.on('exit', unlock);
+  // heartbeat: a long run keeps its lock; only a crashed run's lock goes stale
+  const beat = setInterval(() => { try { const t = new Date(); fs.utimesSync(lockDir, t, t); } catch {} }, 15000);
+  beat.unref?.();
   const server = await startServer(0);
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   try {
@@ -48,6 +51,7 @@ export async function withBrowser(fn, { width = 1280, height = 720 } = {}) {
     await page.waitForFunction(() => window.__GAME__ || document.getElementById('boot-status')?.textContent.startsWith('Failed'), null, { timeout: 60000 });
     return await fn(page, errors);
   } finally {
+    clearInterval(beat);
     await browser.close();
     server.close();
     unlock();
@@ -71,11 +75,17 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     }, args);
     // the mission intro cinematic plays in real time; skip it unless --keep-intro
     if (!args.menu && !args['keep-intro']) {
-      for (let i = 0; i < 3; i++) {
-        await page.waitForTimeout(700);
-        await page.evaluate(() => window.__GAME__?.ctx.services.cameraFx?.skipCinematic?.());
+      // software GL runs at a few fps, so keep asking until the game is back in 'playing'
+      for (let i = 0; i < 40; i++) {
+        await page.waitForTimeout(500);
+        const mode = await page.evaluate(() => {
+          const g = window.__GAME__;
+          if (g?.state.mode !== 'playing') g?.ctx.services.cameraFx?.skipCinematic?.();
+          return g?.state.mode;
+        });
+        if (mode === 'playing' && i >= 2) break;
       }
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(400);
     }
     const summary = await page.evaluate(async (a) => {
       const game = window.__GAME__;

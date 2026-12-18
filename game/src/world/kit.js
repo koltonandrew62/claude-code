@@ -59,14 +59,19 @@ export function createLevelKit(seed = 7) {
  * Wall along X (axis 'x') or Z (axis 'z') from a0..a1, at fixed c (other axis) with thickness t.
  * openings: [{at (centre along axis), w, bottom, top}] heights relative to y0.
  */
-export function wall({ axis = 'x', a0, a1, c, t = 0.3, y0 = 0, h = STOREY, mat = 'plaster', openings = [], extra }) {
+export function wall({ axis = 'x', a0, a1, c, t = 0.3, y0 = 0, h = STOREY, mat = 'plaster', openings = [], extra, seamless = false, ends = '' }) {
   const out = empty();
+  // seamless: tag each piece with the faces that butt against a neighbour (the next piece along the
+  // wall, the storey below/above, and with ends 'a'/'b' the walls it runs into) so the builder's
+  // rounded edges only show on real corners, sills and reveals instead of cutting grooves.
+  const lo = axis === 'x' ? 'x' : 'z', hi = lo.toUpperCase();
+  const flushOf = (s, e, ys, ye) => (s > a0 + 1e-6 || ends.includes('a') ? lo : '') + (e < a1 - 1e-6 || ends.includes('b') ? hi : '') + (ys <= y0 + 1e-6 ? 'y' : '') + (ye >= y0 + h - 1e-6 ? 'Y' : '');
   const ops = openings.map((o) => ({ s: o.at - o.w / 2, e: o.at + o.w / 2, bottom: o.bottom ?? 0, top: o.top ?? 2.1, glass: o.glass, lit: o.lit }))
     .filter((o) => o.e > a0 && o.s < a1).sort((p, q) => p.s - q.s);
   const push = (s, e, ys, ye) => {
     if (e - s < 0.01 || ye - ys < 0.01) return;
-    const b = axis === 'x' ? B(s, ys, c - t / 2, e, ye, c + t / 2, mat, extra) : B(c - t / 2, ys, s, c + t / 2, ye, e, mat, extra);
-    out.blocks.push(b);
+    const ex = seamless ? { ...extra, flush: flushOf(s, e, ys, ye) } : extra;
+    out.blocks.push(axis === 'x' ? B(s, ys, c - t / 2, e, ye, c + t / 2, mat, ex) : B(c - t / 2, ys, s, c + t / 2, ye, e, mat, ex));
   };
   let cur = a0;
   for (const o of ops) {
@@ -90,15 +95,27 @@ export function wall({ axis = 'x', a0, a1, c, t = 0.3, y0 = 0, h = STOREY, mat =
  * (separate wall blocks), floor slabs, roof slab, parapet, grime bands, optional trim band.
  * doors: [{side:'n'|'s'|'e'|'w', at, w=1, h=2.1, floor=0}] (at = world coordinate along wall)
  * windows: {spacing=3.2, w=1.1, h=1.3, sill=1.0, sides='nsew', skipGround=false, lit:[0..1 prob], litMat}
+ * Facade dressing (view-only decor, detail=false turns it off): projecting sills and heads, recessed
+ * window frames with glazing bars, shutters on solidWindows houses, door surrounds and thresholds,
+ * roller-door housings, a base course (plinth metres, plinthMat), a cornice or roof overhang, and
+ * coping on all four parapets. frameMat / sillMat override the trim materials.
  */
 export function building(o) {
   const { x0, z0, x1, z1, floors = 1, storey = STOREY, t = 0.3, mat = 'plaster', roofMat = 'concrete_dark', doors = [], windows = null,
-    parapet = 0.9, parapetMat = null, slabs = true, roof = true, seed = 3, trim = null, grime = true, interiorMat = null } = o;
+    parapet = 0.9, parapetMat = null, slabs = true, roof = true, seed = 3, trim = null, grime = true, interiorMat = null,
+    detail = true, frameMat = null, sillMat = 'concrete', plinth = 0.45, plinthMat = null } = o;
   const rng = prng(seed + Math.round(x0 * 7 + z0 * 13));
+  const drng = prng(seed * 31 + Math.round(x0 * 5 + z1 * 3) + 11); // dressing only: never shifts the lit-window pattern
   const out = empty();
   const H = floors * storey;
+  const fm = frameMat || (/corrugated|concrete|metal|brick/.test(mat) ? 'metal_painted' : 'wood');
+  const pm0 = plinthMat || (mat.startsWith('_') || mat === 'plaster' ? mat : 'concrete');
   const sides = { n: { axis: 'x', a0: x0, a1: x1, c: z0 + t / 2 }, s: { axis: 'x', a0: x0, a1: x1, c: z1 - t / 2 }, w: { axis: 'z', a0: z0 + t, a1: z1 - t, c: x0 + t / 2 }, e: { axis: 'z', a0: z0 + t, a1: z1 - t, c: x1 - t / 2 } };
   for (const [sk, sd] of Object.entries(sides)) {
+    const face = sk === 'n' ? z0 : sk === 's' ? z1 : sk === 'w' ? x0 : x1, sgn = sk === 'n' || sk === 'w' ? -1 : 1;
+    // view-only box on this facade: a..b along the wall, ya..yb, depth da..db measured outward from the wall face
+    const F = (a, b, ya, yb, da, db, m) => { const p = face + sgn * da, q = face + sgn * db; out.decor.push(sd.axis === 'x' ? { shape: 'box', min: [a, ya, Math.min(p, q)], max: [b, yb, Math.max(p, q)], mat: m } : { shape: 'box', min: [Math.min(p, q), ya, a], max: [Math.max(p, q), yb, b], mat: m }); };
+    const seam = { seamless: true, ends: sd.axis === 'z' ? 'ab' : '' };
     for (let f = 0; f < floors; f++) {
       const openings = [];
       for (const d of doors) if (d.side === sk && (d.floor || 0) === f) openings.push({ at: d.at, w: d.w || 1.0, bottom: 0, top: d.h || 2.1 });
@@ -116,14 +133,42 @@ export function building(o) {
       }
       if (o.solidWindows) {
         // visuals keep the window cutouts; one collider per wall run (doors only) keeps physics cheap
-        const frag = wall({ ...sd, t, y0: f * storey, h: storey, mat, openings, extra: { noCollide: true } });
+        const frag = wall({ ...sd, ...seam, t, y0: f * storey, h: storey, mat, openings, extra: { noCollide: true } });
         out.blocks.push(...frag.blocks);
         const solid = wall({ ...sd, t, y0: f * storey, h: storey, mat, openings: openings.filter((q) => q.bottom === 0) });
         for (const b of solid.blocks) out.colliders.push(cl(b.min[0], b.min[1], b.min[2], b.max[0], b.max[1], b.max[2], 'concrete'));
       } else {
-        const frag = wall({ ...sd, t, y0: f * storey, h: storey, mat, openings });
+        const frag = wall({ ...sd, ...seam, t, y0: f * storey, h: storey, mat, openings });
         out.blocks.push(...frag.blocks);
       }
+      if (detail) for (const q of openings) {
+        const y0 = f * storey, yb = y0 + q.bottom, yt = y0 + q.top, s = q.at - q.w / 2, e = q.at + q.w / 2;
+        if (q.bottom > 0) {
+          // window: projecting sill, head band, then a frame with glazing bars set back in the reveal
+          F(s - 0.1, e + 0.1, yb - 0.08, yb, -0.06, 0.1, sillMat);
+          F(s - 0.06, e + 0.06, yt, yt + 0.12, 0, 0.035, trim || pm0);
+          const g0 = -t / 2 - 0.045, g1 = -t / 2 + 0.045;
+          if (q.glass || q.lit) {
+            F(s, s + 0.05, yb, yt, g0, g1, fm); F(e - 0.05, e, yb, yt, g0, g1, fm); F(s, e, yb, yb + 0.05, g0, g1, fm); F(s, e, yt - 0.05, yt, g0, g1, fm);
+            if (q.w >= 1.0) F(q.at - 0.02, q.at + 0.02, yb, yt, g0, g1, fm);
+            if (q.top - q.bottom >= 1.25) { const ym = yb + (yt - yb) * 0.62; F(s, e, ym - 0.02, ym + 0.02, g0, g1, fm); }
+          } else if (o.solidWindows && drng() < 0.7) {
+            F(s, q.at - 0.012, yb, yt, -0.09, -0.05, 'wood'); F(q.at + 0.012, e, yb, yt, -0.09, -0.05, 'wood'); // closed shutters
+          }
+        } else {
+          // door: surround; roller doors get a housing above, ordinary doors a threshold slab
+          const big = q.w >= 3, jw = big ? 0.14 : 0.09, dm = big ? 'metal' : fm;
+          F(s - jw, s, y0, yt + jw, 0, 0.04, dm); F(e, e + jw, y0, yt + jw, 0, 0.04, dm); F(s, e, yt, yt + jw, 0, 0.04, dm);
+          if (big) F(s - 0.2, e + 0.2, yt + jw, yt + jw + 0.35, 0, 0.18, 'metal_painted');
+          else if (f === 0) F(s - 0.05, e + 0.05, 0, 0.03, -t, 0.22, 'concrete');
+        }
+      }
+    }
+    if (detail && plinth > 0) {
+      // base course, broken at ground-floor doors
+      const cuts = doors.filter((d) => d.side === sk && !d.floor).map((d) => [d.at - (d.w || 1) / 2 - 0.16, d.at + (d.w || 1) / 2 + 0.16]).sort((p, q) => p[0] - q[0]);
+      const end = (sd.axis === 'x' ? x1 : z1) + 0.04; let cur = (sd.axis === 'x' ? x0 : z0) - 0.04;
+      for (const [cs, ce] of [...cuts, [end, end]]) { if (Math.min(cs, end) - cur > 0.05) F(cur, Math.min(cs, end), 0, plinth, 0, 0.04, pm0); cur = Math.max(cur, ce); }
     }
     if (grime) {
       const outward = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[sk];
@@ -139,7 +184,11 @@ export function building(o) {
     out.blocks.push(B(x0, H + 0.25, z0, x1, ph, z0 + pt, pm), B(x0, H + 0.25, z1 - pt, x1, ph, z1, pm), B(x0, H + 0.25, z0 + pt, x0 + pt, ph, z1 - pt, pm), B(x1 - pt, H + 0.25, z0 + pt, x1, ph, z1 - pt, pm));
     // coping stones
     out.blocks.push(...[B(x0 - 0.05, ph, z0 - 0.05, x1 + 0.05, ph + 0.08, z0 + pt + 0.05, 'concrete', { noCollide: true }), B(x0 - 0.05, ph, z1 - pt - 0.05, x1 + 0.05, ph + 0.08, z1 + 0.05, 'concrete', { noCollide: true })]);
+    if (detail) out.blocks.push(B(x0 - 0.05, ph, z0 + pt + 0.05, x0 + pt + 0.05, ph + 0.08, z1 - pt - 0.05, 'concrete', { noCollide: true }), B(x1 - pt - 0.05, ph, z0 + pt + 0.05, x1 + 0.05, ph + 0.08, z1 - pt - 0.05, 'concrete', { noCollide: true }));
   }
+  // roof edge: a cornice band under a parapet, or the roof sheet oversailing the walls on a shed
+  if (roof && detail) out.decor.push(parapet > 0 ? { shape: 'box', min: [x0 - 0.09, H + 0.05, z0 - 0.09], max: [x1 + 0.09, H + 0.21, z1 + 0.09], mat: 'concrete' }
+    : { shape: 'box', min: [x0 - 0.28, H + 0.17, z0 - 0.28], max: [x1 + 0.28, H + 0.28, z1 + 0.28], mat: roofMat });
   if (trim) for (let f = 1; f <= floors; f++) {
     const y = f * storey - 0.15;
     out.blocks.push(B(x0 - 0.06, y, z0 - 0.06, x1 + 0.06, y + 0.18, z1 + 0.06, trim, { noCollide: true }));

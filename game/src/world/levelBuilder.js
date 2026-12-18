@@ -80,7 +80,6 @@ export function createLevelViewSystem() {
       let M = {}, BGU = null, Props = null, kit = null;
       try { M = await import('../render/materials.js'); } catch {}
       try { BGU = await import('three/addons/utils/BufferGeometryUtils.js'); } catch {}
-      try { RBox = (await import('three/addons/geometries/RoundedBoxGeometry.js')).RoundedBoxGeometry; } catch { RBox = null; }
       try { Props = await import('../objects/props.js'); } catch {}
       try { kit = await import('./kit.js'); } catch {}
       if (token !== loadToken) return; // another mission loaded meanwhile
@@ -101,9 +100,8 @@ export function createLevelViewSystem() {
       for (const b of level.blocks || []) {
         const sx = b.max[0] - b.min[0], sy = b.max[1] - b.min[1], sz = b.max[2] - b.min[2];
         if (sx <= 0 || sy <= 0 || sz <= 0) continue;
-        const g = bevelBox(THREE, sx, sy, sz, b.bevel); g.translate(b.min[0] + sx / 2, b.min[1] + sy / 2, b.min[2] + sz / 2);
-        worldUV(g, b.uv || uvScale(b.mat || 'concrete'));
-        put(b.mat || 'concrete', g, !b.noShadow);
+        const mat = b.mat || 'concrete';
+        put(mat, bevelBox(THREE, b.min, b.max, mat, b.bevel, b.uv || uvScale(mat), b.flush), !b.noShadow);
       }
       // ---- decor
       const grime = [];
@@ -186,15 +184,88 @@ export function createLevelViewSystem() {
 
 // ---------------------------------------------------------------------------------------
 // Geometry helpers
-let RBox = null;
-/** Box with a small rounded chamfer on every edge (smooth normals), radius scaled to block size.
- *  Tiny/thin pieces stay plain boxes to keep vertex counts down. bevel: false | metres. */
-function bevelBox(THREE, sx, sy, sz, bevel) {
+const TANGENTS = [[1, 2], [2, 0], [0, 1]]; // per face axis: tangent axes (u, v) with u x v = +axis
+/** Edge radius for a box: 2-6 cm on walls, crates and containers, more on low concrete / sandbag
+ *  barriers. 0 = leave it a plain box (tiny or thin pieces, bevel:false). bevel: false | metres. */
+function bevelRadius(sx, sy, sz, mat, bevel) {
   const min = Math.min(sx, sy, sz);
-  if (!RBox || bevel === false || min < 0.07) return new THREE.BoxGeometry(sx, sy, sz);
-  const radius = Math.min(typeof bevel === 'number' ? bevel : Math.min(0.12, 0.025 + min * 0.06), min * 0.45);
-  const segs = min > 0.8 && Math.max(sx, sy, sz) > 3 ? 2 : 1;
-  return new RBox(sx, sy, sz, segs, radius);
+  if (bevel === false || min < 0.07) return 0;
+  if (typeof bevel === 'number') return Math.min(bevel, min * 0.45);
+  let r = Math.min(0.06, 0.02 + min * 0.03);
+  if (/^(concrete|rock|sandbag)/.test(mat) && sy <= 1.6 && min >= 0.35) r = Math.min(0.14, min * 0.22);
+  return Math.min(r, min * 0.45);
+}
+
+/**
+ * Box min..max ([x,y,z] arrays) with rounded edges: indexed, smooth normals, 96 vertices (216 for
+ * the larger radii). UVs are projected per face from position (uvS metres per repeat, the same
+ * mapping as worldUV), so textures keep their scale and run unbroken into the rounding.
+ * flush: faces that butt against a neighbouring block ('x','y','z' = min side, 'X','Y','Z' = max
+ * side). Those sides are pushed out by the radius so the rounding hides inside the neighbour and
+ * the joint shows no groove. View only: colliders are built from min/max elsewhere.
+ */
+function bevelBox(THREE, min, max, mat, bevel, uvS = 2, flush = '') {
+  const sx = max[0] - min[0], sy = max[1] - min[1], sz = max[2] - min[2];
+  const r = bevelRadius(sx, sy, sz, mat, bevel);
+  if (!r) { const g = new THREE.BoxGeometry(sx, sy, sz); g.translate(min[0] + sx / 2, min[1] + sy / 2, min[2] + sz / 2); return worldUV(g, uvS); }
+  const lo = [min[0], min[1], min[2]], hi = [max[0], max[1], max[2]];
+  if (flush) for (let a = 0; a < 3; a++) { if (flush.includes('xyz'[a])) lo[a] -= r; if (flush.includes('XYZ'[a])) hi[a] += r; }
+  const s = r > 0.08 ? 2 : 1, n = 2 * s + 2; // arc steps per edge, vertices per face edge
+  const c = [0, 0, 0], h = [0, 0, 0];
+  for (let a = 0; a < 3; a++) { c[a] = (lo[a] + hi[a]) / 2; h[a] = (hi[a] - lo[a]) / 2 - r; }
+  const pos = new Float32Array(6 * n * n * 3), nor = new Float32Array(6 * n * n * 3), uv = new Float32Array(6 * n * n * 2), idx = [];
+  const d = [0, 0, 0], sg = [0, 0, 0], p = [0, 0, 0];
+  let vi = 0;
+  for (let a = 0; a < 3; a++) for (const side of [1, -1]) {
+    const u = TANGENTS[a][side > 0 ? 0 : 1], v = TANGENTS[a][side > 0 ? 1 : 0], base = vi;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      d[a] = side * s; sg[a] = side;
+      d[u] = i <= s ? i - s : i - s - 1; sg[u] = i <= s ? -1 : 1;
+      d[v] = j <= s ? j - s : j - s - 1; sg[v] = j <= s ? -1 : 1;
+      const L = Math.hypot(d[0], d[1], d[2]);
+      for (let k = 0; k < 3; k++) { nor[vi * 3 + k] = d[k] / L; pos[vi * 3 + k] = p[k] = c[k] + sg[k] * h[k] + (d[k] / L) * r; }
+      let tu, tv;
+      if (a === 1) { tu = p[0]; tv = -p[2]; } else if (a === 0) { tu = side > 0 ? -p[2] : p[2]; tv = p[1]; } else { tu = side > 0 ? p[0] : -p[0]; tv = p[1]; }
+      uv[vi * 2] = tu / uvS; uv[vi * 2 + 1] = tv / uvS; vi++;
+    }
+    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const q = base + j * n + i; idx.push(q, q + 1, q + n + 1, q, q + n + 1, q + n); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+
+/** Upright cylinder / cone frustum on the ground plane at pos: at least 24 sides (12 for thin
+ *  poles), and a small rounded rim top and bottom on drums, bollards, tanks and basins. */
+function cylGeometry(THREE, d, uvS) {
+  const r = d.r, rt = d.rTop ?? r, h = d.h, R = Math.max(r, rt), rmin = Math.min(r, rt);
+  const seg = Math.min(64, Math.max(d.seg || 0, R >= 0.1 ? 24 : 12, Math.round(R * 28)));
+  const circ = 2 * Math.PI * R;
+  const b = d.bevel === false || rmin < 0.15 || h < 0.12 || Math.abs(r - rt) > h * 0.35 ? 0 : Math.min(typeof d.bevel === 'number' ? d.bevel : Math.min(0.06, 0.015 + R * 0.04), h * 0.3, rmin * 0.3);
+  if (!b) {
+    const g = new THREE.CylinderGeometry(rt, r, h, seg, 1, false);
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * circ / uvS, uv.getY(i) * h / uvS);
+    g.translate(d.pos[0], d.pos[1] + h / 2, d.pos[2]); return g;
+  }
+  const sl = Math.hypot(h - 2 * b, r - rt), snr = (h - 2 * b) / sl, sny = (r - rt) / sl; // side normal
+  const rings = [[r - b, 0, 0, -1, 0], [r, b, snr, sny, b * 1.3], [rt, h - b, snr, sny, b * 1.3 + sl], [rt - b, h, 0, 1, b * 2.6 + sl]]; // radius, y, nr, ny, v
+  const pos = [], nor = [], uv = [], idx = [];
+  for (let i = 0; i <= seg; i++) {
+    const a = (i / seg) * Math.PI * 2, sn = Math.sin(a), cs = Math.cos(a);
+    for (const [rr, y, nr, ny, v] of rings) { pos.push(rr * sn, y, rr * cs); nor.push(nr * sn, ny, nr * cs); uv.push((i / seg) * circ / uvS, v / uvS); }
+  }
+  for (let i = 0; i < seg; i++) for (let j = 0; j < 3; j++) { const q = i * 4 + j; idx.push(q, q + 4, q + 1, q + 4, q + 5, q + 1); }
+  for (const [rr, y, ny] of [[r - b, 0, -1], [rt - b, h, 1]]) {
+    const c0 = pos.length / 3; pos.push(0, y, 0); nor.push(0, ny, 0); uv.push(0, 0);
+    for (let i = 0; i <= seg; i++) { const a = (i / seg) * Math.PI * 2, x = rr * Math.sin(a), z = rr * Math.cos(a); pos.push(x, y, z); nor.push(0, ny, 0); uv.push(x / uvS, -z / uvS); }
+    for (let i = 1; i <= seg; i++) ny > 0 ? idx.push(c0, c0 + i, c0 + i + 1) : idx.push(c0, c0 + i + 1, c0 + i);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.translate(d.pos[0], d.pos[1], d.pos[2]);
+  return g;
 }
 
 function normalizeAttrs(g) {
@@ -226,30 +297,17 @@ function decorGeometry(THREE, d, uvScale) {
     case 'box': {
       const sx = d.max[0] - d.min[0], sy = d.max[1] - d.min[1], sz = d.max[2] - d.min[2];
       if (sx <= 0 || sy <= 0 || sz <= 0) return null;
-      const g = bevelBox(THREE, sx, sy, sz, d.bevel); g.translate(d.min[0] + sx / 2, d.min[1] + sy / 2, d.min[2] + sz / 2); return worldUV(g, s);
+      return bevelBox(THREE, d.min, d.max, d.mat || 'concrete', d.bevel, d.uv || s, d.flush);
     }
-    case 'cyl': {
-      const r = d.r, rt = d.rTop ?? r, h = d.h, seg = Math.min(64, Math.max(d.seg || 16, Math.round(Math.max(r, rt) * 28), 12));
-      const g = new THREE.CylinderGeometry(rt, r, h, seg, 1, false);
-      const uv = g.attributes.uv; const circ = 2 * Math.PI * Math.max(r, rt);
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * circ / s, uv.getY(i) * h / s);
-      g.translate(d.pos[0], d.pos[1] + h / 2, d.pos[2]); return g;
-    }
+    case 'cyl': return cylGeometry(THREE, d, s);
     case 'sphere': {
-      const g = new THREE.SphereGeometry(d.r, 18, 12); if (d.squash) g.scale(1, d.squash, 1); g.translate(...d.pos); return g;
+      const g = new THREE.SphereGeometry(d.r, 28, 18); if (d.squash) g.scale(1, d.squash, 1); g.translate(...d.pos); return g;
     }
     case 'beam': {
       const a = new THREE.Vector3(...d.a), b = new THREE.Vector3(...d.b);
       const len = a.distanceTo(b); if (len < 1e-3) return null;
       const w = d.w ?? 0.1, dd = d.d ?? w;
-      const g = bevelBox(THREE, w, len, dd, d.bevel);
-      // local UVs by dimension
-      const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
-      for (let i = 0; i < p.count; i++) {
-        const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i));
-        const u = ay > 0.5 ? p.getX(i) : ax > 0.5 ? p.getZ(i) : p.getX(i), v = ay > 0.5 ? p.getZ(i) : p.getY(i);
-        uv.setXY(i, u / s, v / s);
-      }
+      const g = bevelBox(THREE, [-w / 2, -len / 2, -dd / 2], [w / 2, len / 2, dd / 2], d.mat || 'concrete', d.bevel, s); // UVs in beam-local space
       const dir = b.clone().sub(a).normalize();
       let side = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0));
       if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize();

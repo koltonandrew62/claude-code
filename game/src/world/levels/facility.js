@@ -1,12 +1,21 @@
 // Site Meridian — Meridian Group's launch facility at dawn (M11 Dawn Fence, M12 Black Meridian).
 // Route (south -> north, -Z): treeline -> double perimeter fence (cut) -> motor pool ->
 // hangar 2 -> server core -> launch control bunker -> silo LC-1 -> helipad extract.
-import { rng, mk, deg, yawTo, spawnGroup, box, wall, Batch, mat4, libMat, signAtlas, makePit, glowMat, instanced } from './_c_helpers.js';
+import { rng, mk, deg, yawTo, spawnGroup, box, wall, Batch, mat4, libMat, signAtlas, makePit, glowMat, instanced, roundColliders, carColliders, addCar, puddles } from './_c_helpers.js';
 
 const R = rng(5150);
 const j = (a) => (R() - 0.5) * 2 * a;
 const SILO = { x: 0, z: -186, r: 7.2 };
 const CUT = [-12, -9]; // fence section cut by perimeter_cut (x range, both fences)
+// compound furniture (colliders here, art in decorate)
+const HUTS = [{ x: 48, z: -40, len: 28, r: 5 }, { x: 48, z: -58, len: 28, r: 5 }]; // Quonset barracks, axis along X
+const IGLOOS = [{ x: -84, z: -34, len: 14, r: 4.2 }, { x: -84, z: -52, len: 14, r: 4.2 }]; // earth-covered magazines
+const TANKS = [[80, -42, 4.6, 9], [80, -56, 4.6, 9], [91, -49, 3.6, 11]]; // fuel farm: x, z, radius, height
+const SPHERES = [[42, -186, 3.4], [42, -198, 3.4]]; // LOX spheres on legs
+const JEEPS = [{ x: 38, z: -78, yaw: 0 }, { x: 42.5, z: -78, yaw: 0.03 }, { x: 47, z: -78.3, yaw: -0.04 }, { x: 56, z: -88, yaw: 1.6 }, { x: -4, z: -30, yaw: 0.4 }, { x: 8, z: -64.5, yaw: 1.2 }].map((c) => ({ ...c, kind: 'jeep' }));
+const BOULDERS = [[-17, 5, 1.3], [-5, 7.2, 1.0], [-29, 1, 1.6], [2, 1.5, 1.2], [-16.5, -1.5, 0.9], [10, 6, 1.4], [-44, 4, 1.5], [36, 3, 1.3]];
+const TRESTLES = [-66, -78, -90, -102, -114, -126]; // pipe rack posts along x = 28.5
+const PAD_MASTS = [[-29, -167], [29, -167], [29, -211], [-29, -211]];
 
 // ------------------------------------------------------------------ markers
 const markers = {
@@ -73,10 +82,16 @@ B(30, -142, 33.5, -143.2, 0, 1.1, 'concrete'); B(30, -150.8, 33.5, -152, 0, 1.1,
 for (const [x0, z0, x1, z1] of [[-22, -168, -16, -169.2], [10, -168.5, 18, -169.7], [-28, -184, -26.8, -192], [26.8, -196, 28, -202], [-16, -210, -8, -211.2], [6, -209, 14, -210.2], [-20, -196, -18.8, -201]]) B(x0, z0, x1, z1, 0, 1.15, 'concrete');
 // helipad: low pad slab
 B(-70, -186, -50, -206, 0, 0.2, 'concrete');
+// east compound: security control block, fuel farm bund; west: magazine headwalls
+B(36, -98, 58, -112, 0, 5, 'concrete');
+B(35.4, -97.4, 58.6, -112.6, 5, 5.5, 'concrete_dark');
+W('z', 72, -64, -34, 0.4, 0.9, 'concrete', [[-51, -47]]); W('z', 97.6, -64, -34, 0.4, 0.9, 'concrete');
+W('x', -34, 72, 97.6, 0.4, 0.9, 'concrete'); W('x', -64, 72, 97.6, 0.4, 0.9, 'concrete');
+for (const g of IGLOOS) B(g.x + g.len / 2, g.z - g.r - 0.6, g.x + g.len / 2 + 0.7, g.z + g.r + 0.6, 0, g.r + 0.5, 'concrete');
 
 // ------------------------------------------------------------------ colliders for decorate-built art
 const C = (x0, z0, x1, z1, h, surface = 'metal', y0 = 0) => ({ min: { x: Math.min(x0, x1), y: y0, z: Math.min(z0, z1) }, max: { x: Math.max(x0, x1), y: h, z: Math.max(z0, z1) }, surface });
-const TRUCKS = [{ x: -50, z: -36, yaw: 0.04 }, { x: -42, z: -37, yaw: -0.03 }, { x: -34, z: -36.5, yaw: 0.02 }, { x: -26, z: -35.5, yaw: 0.06 }, { x: -50, z: -52, yaw: Math.PI + 0.03 }, { x: -30, z: -51, yaw: Math.PI - 0.05 }];
+const TRUCKS = [{ x: 62, z: -80, yaw: 0.02 }, { x: -50, z: -36, yaw: 0.04 }, { x: -42, z: -37, yaw: -0.03 }, { x: -34, z: -36.5, yaw: 0.02 }, { x: -26, z: -35.5, yaw: 0.06 }, { x: -50, z: -52, yaw: Math.PI + 0.03 }, { x: -30, z: -51, yaw: Math.PI - 0.05 }];
 const BOWSER = { x: -12, z: -49, yaw: 1.5 };
 function obb(cx, cz, yaw, len, wid, h, segs, surface) {
   const out = [], dx = -Math.sin(yaw), dz = -Math.cos(yaw);
@@ -88,6 +103,10 @@ function obb(cx, cz, yaw, len, wid, h, segs, surface) {
   return out;
 }
 const TOWERS = [[-48, -18.5], [34, -18.5], [86, -18.5], [-92, -18.5]];
+// half-cylinder shells (huts, igloos) as three stacked tiers; spheres as three nested boxes
+const arch = (h, surface) => [[1, 0, 0.5], [0.87, 0.5, 0.8], [0.6, 0.8, 1]].map(([w, a, b]) => C(h.x - h.len / 2, h.z - h.r * w, h.x + h.len / 2, h.z + h.r * w, h.r * b, surface, h.r * a));
+const ball = (x, z, r, cy) => [[0.35, 1], [0.66, 0.75], [0.92, 0.4]].map(([w, k]) => C(x - r * w, z - r * w, x + r * w, z + r * w, cy + r * k, 'metal', cy - r * k));
+const post = (x, z, h, t = 0.16) => C(x - t, z - t, x + t, z + t, h);
 const MASTS = [[-96, -44, 34], [94, -108, 42]];
 const colliders = [
   // double fence (3 m) with the cut section left open in collision (panels drop when cut)
@@ -109,6 +128,16 @@ const colliders = [
   }).filter(Boolean),
   C(-1.05, -193.8, -0.85, -186.3, 1.1), C(0.85, -193.8, 1.05, -186.3, 1.1), C(-1.05, -186.5, 1.05, -186.3, 1.1),
   ...[[-2.6, -195.6], [2.6, -195.6], [-2.6, -200.6], [2.6, -200.6]].map(([x, z]) => C(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 18)),
+  // barracks, magazines, fuel farm, LOX spheres, light vehicles, boulders, pipe rack, masts
+  ...HUTS.flatMap((h) => arch(h, 'metal')), ...IGLOOS.flatMap((h) => arch(h, 'grass')),
+  ...TANKS.flatMap(([x, z, r, h]) => roundColliders(x, z, r, h + 0.6, 'metal')),
+  ...SPHERES.flatMap(([x, z, r]) => [...ball(x, z, r, 2.2 + r), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => post(x + a * 1.7, z + b * 1.7, 3.4))]),
+  ...JEEPS.flatMap(carColliders),
+  ...BOULDERS.map(([x, z, r]) => C(x - r * 0.72, z - r * 0.66, x + r * 0.72, z + r * 0.66, r * 0.95, 'concrete')),
+  ...TRESTLES.map((z) => post(28.5, z, 3.6)), C(27.9, -65.2, 29.1, -64.8, 3.8), C(27.9, -127.2, 29.1, -126.8, 3.8),
+  ...PAD_MASTS.map(([x, z]) => post(x, z, 10, 0.2)), post(-16, -207.6, 11, 0.2), post(-36, -46, 8, 0.18),
+  ...[[-2.5, -2.5], [2.5, -2.5], [2.5, 2.5], [-2.5, 2.5]].map(([a, b]) => post(78 + a, -210 + b, 18, 0.25)), // water tower legs
+  C(33.5, -131.5, 74.5, -129.3, 3.8, 'grass'), C(33.5, -164.7, 74.5, -162.5, 3.8, 'grass'), C(74.5, -163.5, 76.7, -130.5, 3.8, 'grass'), // bunker berm
 ];
 
 // ------------------------------------------------------------------ props
@@ -138,6 +167,25 @@ P('sandbags', -10, -176, 0); P('sandbags', 10, -199, 0); P('generator', 18, -212
 P('pallet', -24, -196, 0.3); P('crate', -24.2, -196.2, 0.2);
 // helipad edge
 P('barrier', -48, -192, 1.57); P('crate', -48, -202, 0.4);
+// main road chicanes, east yard (containers, stores), magazines, security block
+P('barrier', 16.6, -50, 0); P('barrier', 21.4, -56, 0); P('barrier', 16.6, -102, 0); P('barrier', 21.4, -108, 0);
+P('container', 80, -76, 0); P('container', 80, -80.6, 0.03); P('container', 92, -84, 1.57); P('container', 84, -92, 0.1);
+P('crate', 66, -70, 0.3); P('crate', 66.9, -71.2, 0.8); P('pallet', 70, -88, 0.2); P('barrel', 62, -94, 0); P('barrel', 62.8, -94.6, 0.5);
+P('sandbags', 30.5, -70, 1.57); P('sandbags', 31, -94, 1.57); P('crate', 34, -120, 0.2); P('generator', 60, -118, 0);
+P('crate', -74, -30, 0.2); P('crate', -74, -48, 0.5); P('pallet', -73, -56, 0.1); P('barrel_explosive', -74.5, -39.5, 0); P('sandbags', -70, -43, 1.57);
+
+// ------------------------------------------------------------------ light fixtures: fake ground pools under every lamp
+const pool = (x, z, color, r, k = 0.35, y = 6) => ({ pos: { x, y, z }, color, size: 0.02, pool: r, poolStrength: k });
+const glows = [
+  ...[[14.5, -30], [23.5, -62], [14.5, -96], [23.5, -128]].map(([x, z]) => pool(x, z, 0xffa95a, 9)),
+  ...TOWERS.map(([x, z]) => pool(x, z - 5, 0xe6eeff, 10, 0.28)), pool(-36, -46, 0xffb066, 12, 0.38),
+  ...[-82, -73.5, -65, -56.5, -48].flatMap((x) => [-88, -101, -114].map((z) => pool(x, z, 0xfff1de, 6.5, 0.26))), // hangar high bays
+  ...[-104.5, -111, -117.5].flatMap((z) => [-20, -8, 3].map((x) => pool(x, z, 0xbfe0ff, 5, 0.3))), // server core
+  ...[-138, -147, -156].flatMap((z) => [41, 52, 63].map((x) => pool(x, z, 0xffe9cf, 6, 0.28))), // launch control
+  ...PAD_MASTS.map(([x, z]) => pool(x * 0.86, z + (z > -189 ? -3 : 3), 0xe8efff, 12, 0.3)),
+  ...HUTS.flatMap((h) => [pool(h.x - h.len / 2 - 2, h.z, 0xffd9a8, 3.5, 0.45), pool(h.x + h.len / 2 + 2, h.z, 0xffd9a8, 3.5, 0.45)]),
+  pool(47, -95.5, 0xffd9a8, 4.5, 0.45), ...IGLOOS.map((g) => pool(g.x + g.len / 2 + 3, g.z, 0xffb066, 4, 0.4)), pool(50, -82, 0xffa95a, 11, 0.3),
+];
 
 // ------------------------------------------------------------------ level def
 export default {
@@ -145,7 +193,8 @@ export default {
   name: 'Site Meridian',
   timeOfDay: 'dawn',
   bounds: { min: { x: -104, y: -6, z: -222 }, max: { x: 100, y: 60, z: 14 } },
-  ground: { material: 'dirt' },
+  ground: { material: 'grass', outer: 'grass' },
+  glows,
   markers,
   blocks,
   props,
@@ -169,16 +218,18 @@ export default {
     { kind: 'ammo', marker: 'silo', offset: { x: -2, y: 0, z: -38 } },
   ],
   lights: [
-    { pos: { x: -48, y: 8.4, z: -17 }, color: 0xe6eeff, intensity: 70, distance: 34, castShadow: true }, // tower floodlight
-    { pos: { x: 34, y: 8.4, z: -17 }, color: 0xe6eeff, intensity: 60, distance: 32 },
-    { pos: { x: 26, y: 3.2, z: -14.5 }, color: 0xffd9a8, intensity: 14, distance: 12 }, // gatehouse
-    { pos: { x: -36, y: 7.5, z: -46 }, color: 0xffb066, intensity: 50, distance: 32 }, // motor pool sodium
-    { pos: { x: -65, y: 11, z: -100 }, color: 0xfff1de, intensity: 90, distance: 44, castShadow: true }, // hangar high bays
-    { pos: { x: -10, y: 4.2, z: -111 }, color: 0x6fb6ff, intensity: 30, distance: 22 }, // server core
-    { pos: { x: 54, y: 3.4, z: -147 }, color: 0xff3a2e, intensity: 30, distance: 26 }, // launch control alarm
-    { pos: { x: 70, y: 2.6, z: -152 }, color: 0x86d4ff, intensity: 10, distance: 10 }, // screen wall spill
-    { pos: { x: 0, y: 1.2, z: -186 }, color: 0xff7a2a, intensity: 40, distance: 18 }, // silo warning beacons
-    { pos: { x: -16, y: 11, z: -206 }, color: 0xe8efff, intensity: 70, distance: 40, castShadow: true }, // silo pad floodlight
+    { pos: { x: -65, y: 11, z: -100 }, color: 0xfff1de, intensity: 90, distance: 46, castShadow: true, priority: 9 }, // hangar high bays
+    { pos: { x: -10, y: 4.2, z: -111 }, color: 0xbfe0ff, intensity: 55, distance: 30, priority: 9 }, // server core
+    { pos: { x: 50, y: 3.4, z: -147 }, color: 0xffe9cf, intensity: 50, distance: 32, priority: 9 }, // launch control ceiling
+    { pos: { x: 0, y: 1.2, z: -186 }, color: 0xff7a2a, intensity: 40, distance: 18, priority: 8 }, // silo warning beacons
+    { pos: { x: -16, y: 11, z: -206 }, color: 0xe8efff, intensity: 70, distance: 40, castShadow: true, priority: 7 }, // silo pad floodlight
+    { pos: { x: -36, y: 7.5, z: -46 }, color: 0xffb066, intensity: 50, distance: 32, priority: 7 }, // motor pool sodium
+    { pos: { x: 66, y: 3.2, z: -150 }, color: 0xff3a2e, intensity: 26, distance: 20, priority: 6 }, // launch alarm by the abort console
+    { pos: { x: -48, y: 8.4, z: -17 }, color: 0xe6eeff, intensity: 70, distance: 34, castShadow: true, priority: 5 }, // tower floodlight
+    { pos: { x: 48, y: 6, z: -49 }, color: 0xffd9a8, intensity: 40, distance: 28, priority: 5 }, // barracks yard
+    { pos: { x: 34, y: 8.4, z: -17 }, color: 0xe6eeff, intensity: 60, distance: 32, priority: 4 },
+    { pos: { x: 26, y: 3.2, z: -14.5 }, color: 0xffd9a8, intensity: 14, distance: 12, priority: 2 }, // gatehouse
+    { pos: { x: 70, y: 2.6, z: -152 }, color: 0x86d4ff, intensity: 10, distance: 10, priority: 1 }, // screen wall spill
   ],
   decorate,
 };
@@ -294,21 +345,23 @@ function decorate(ctx, group) {
     mast$.box(x, h, z, 3, 0.25, 3);
   }
   add(mast$.mesh(THREE, mPainted, { name: 'radar_masts' }));
-  const dishGeo = new THREE.SphereGeometry(3.2, 20, 8, 0, Math.PI * 2, 0, Math.PI * 0.28); dishGeo.rotateX(Math.PI / 2); dishGeo.translate(0, 0, 2.6);
-  const dishes = MASTS.map(([x, z, h], i) => { const d = new THREE.Group(); const m = new THREE.Mesh(dishGeo, mMetal); m.castShadow = true; d.add(m); const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 2.6), mPainted); arm.position.z = 1.2; d.add(arm); d.position.set(x, h + 1.2, z); d.rotation.y = i * 2; add(d); return d; });
+  const mDish = mMetal.clone(); mDish.side = THREE.DoubleSide;
+  const dishGeo = new THREE.SphereGeometry(3.2, 28, 10, 0, Math.PI * 2, 0, Math.PI * 0.28); dishGeo.rotateX(Math.PI / 2); dishGeo.translate(0, 0, 2.6);
+  const dishes = MASTS.map(([x, z, h], i) => { const d = new THREE.Group(); const m = new THREE.Mesh(dishGeo, mDish); m.castShadow = true; d.add(m); const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 2.6), mPainted); arm.position.z = 1.2; d.add(arm); d.position.set(x, h + 1.2, z); d.rotation.y = i * 2; add(d); return d; });
   const beacon$ = new Batch(); for (const [x, z, h] of MASTS) beacon$.box(x, h + 0.5, z, 0.4, 0.4, 0.4);
   const bc = add(beacon$.mesh(THREE, mRedGlow, { cast: false }));
   if (bc) bc.onBeforeRender = () => { const t = performance.now() / 1000; dishes.forEach((d, i) => { d.rotation.y = t * (0.6 + i * 0.15) + i * 2; }); mRedGlow.emissiveIntensity = (t % 1.4) < 0.2 ? 4 : 0.4; };
 
   // ---------------- motor pool: trucks, fuel bowser, shed
   const body$ = new Batch(), tarp$ = new Batch(), wheel$ = new Batch(), glass$ = new Batch(), tank$ = new Batch();
-  const wheel = new THREE.CylinderGeometry(0.55, 0.55, 0.4, 14);
+  const wheel = new THREE.CylinderGeometry(0.55, 0.55, 0.4, 22);
   const L = (t, lx, lz) => [t.x + lx * Math.cos(t.yaw) + lz * Math.sin(t.yaw), t.z - lx * Math.sin(t.yaw) + lz * Math.cos(t.yaw)];
   const truck = (t, bowser) => {
     const [cx, cz] = L(t, 0, -2.9); // cab at the front (-Z local)
-    body$.box(cx, 1.75, cz, 2.45, 1.7, 2.2, { rotY: t.yaw });
+    body$.rbox(THREE, cx, 1.75, cz, 2.45, 1.7, 2.2, { r: 0.32, rotY: t.yaw });
     glass$.box(...(() => { const [gx, gz] = L(t, 0, -4.0); return [gx, 2.05, gz]; })(), 2.2, 0.7, 0.06, { rotY: t.yaw });
-    const [bx, bz] = L(t, 0, -4.15); body$.box(bx, 1.0, bz, 2.4, 0.5, 0.3, { rotY: t.yaw }); // bumper and grille
+    const [bx, bz] = L(t, 0, -4.15); body$.rbox(THREE, bx, 1.0, bz, 2.4, 0.5, 0.3, { r: 0.12, rotY: t.yaw }); // bumper and grille
+    for (const lx of [-0.85, 0.85]) { const [hx, hz] = L(t, lx, -4.02); glass$.geo(new THREE.SphereGeometry(0.16, 12, 8), mat4(THREE, hx, 1.45, hz)); } // round headlamps
     const [fx, fz] = L(t, 0, 0.9); body$.box(fx, 1.05, fz, 2.45, 0.3, 5.9, { rotY: t.yaw }); // chassis bed
     if (bowser) {
       const [tx, tz] = L(t, 0, 1.0);
@@ -348,7 +401,7 @@ function decorate(ctx, group) {
   for (const [x, z] of [[-86.5, -75.2], [-86.5, -74.2], [-43.5, -75.2], [-43.5, -74.2]]) hang$.box(x, 6, z, 7.2, 12, 0.25); // slid-open door leaves
   for (let x = -88; x <= -42; x += 6) hang$.box(x, 13.2, -101, 0.3, 0.4, 50); // roof purlins seen from inside
   add(hang$.mesh(THREE, mCorr, { name: 'hangar_doors' }));
-  const hl$ = new Batch(); for (let x = -82; x <= -48; x += 8.5) for (const z of [-88, -101, -114]) hl$.box(x, 12.6, z, 1.2, 0.2, 1.2); add(hl$.mesh(THREE, mLamp, { cast: false, name: 'high_bays' }));
+  const hl$ = new Batch(); for (let x = -82; x <= -48; x += 8.5) for (const z of [-88, -101, -114]) hl$.box(x, 12.6, z, 1.2, 0.2, 1.2, { skipBottom: false }); add(hl$.mesh(THREE, mLamp, { cast: false, name: 'high_bays' }));
   // transport aircraft (high wing, T-tail), nose toward the doors
   const ac$ = new Batch(), acDark$ = new Batch();
   ac$.geo(new THREE.CylinderGeometry(2.4, 2.4, 24, 24), mat4(THREE, -65, 3.4, -100, Math.PI / 2, 0, 0));
@@ -357,7 +410,7 @@ function decorate(ctx, group) {
   ac$.box(-65, 5.95, -99, 38, 0.35, 5.2); // wing
   ac$.box(-65, 9.0, -119.5, 0.35, 7, 4.2, { rotY: 0 }); // fin
   ac$.box(-65, 12.4, -120.4, 12, 0.3, 3.0); // tailplane
-  for (const x of [-79, -72, -58, -51]) acDark$.geo(new THREE.CylinderGeometry(0.75, 0.85, 3.6, 14), mat4(THREE, x, 5.1, -97.6, Math.PI / 2, 0, 0));
+  for (const x of [-79, -72, -58, -51]) acDark$.geo(new THREE.CylinderGeometry(0.75, 0.85, 3.6, 20), mat4(THREE, x, 5.1, -97.6, Math.PI / 2, 0, 0));
   for (const [x, z] of [[-73, -98], [-57, -98], [-65, -86.5]]) { acDark$.box(x, 1.3, z, 0.3, 2.6, 0.3); acDark$.geo(new THREE.CylinderGeometry(0.6, 0.6, 0.5, 14), mat4(THREE, x, 0.6, z, 0, 0, Math.PI / 2)); }
   add(ac$.mesh(THREE, std({ color: 0x5c6152, roughness: 0.6, metalness: 0.35 }), { name: 'aircraft' }));
   add(acDark$.mesh(THREE, mBlack, { name: 'aircraft_engines' }));
@@ -382,6 +435,10 @@ function decorate(ctx, group) {
     { text: 'SITE MERIDIAN', color: '#e8e2d0', bg: '#1d2024' },
     { text: 'CORE 01', color: '#e8e2d0', bg: '#2a2c2e' },
     { text: 'T-MINUS  HOLD', color: '#ff5a46', bg: '#080808' },
+    { text: 'BARRACKS', color: '#e8e2d0', bg: '#2a2c2e' },
+    { text: 'SECURITY CONTROL', color: '#e8e2d0', bg: '#1d2024' },
+    { text: 'FUEL  -  NO NAKED LIGHTS', color: '#1b1b1b', bg: '#c9a12a' },
+    { text: 'MAGAZINE', color: '#e8e2d0', bg: '#8e2a1f' },
   ]);
   if (signs) {
     const s$ = new Batch();
@@ -391,6 +448,10 @@ function decorate(ctx, group) {
     s$.panel(19, 4.3, -5.8, 8, 0.8, 0, signs.rect(3));
     s$.panel(-26.4, 3.4, -106, 2.8, 0.5, -Math.PI / 2, signs.rect(4));
     s$.panel(73.4, 3.0, -147, 5, 0.5, -Math.PI / 2, signs.rect(5));
+    for (const h of HUTS) s$.panel(h.x - h.len / 2 - 0.1, 3.6, h.z, 3.4, 0.5, -Math.PI / 2, signs.rect(6));
+    s$.panel(47, 4.3, -97.92, 7, 0.6, 0, signs.rect(7));
+    s$.panel(71.74, 0.5, -41, 5.2, 0.5, -Math.PI / 2, signs.rect(8)); s$.panel(71.74, 0.5, -57, 5.2, 0.5, -Math.PI / 2, signs.rect(8));
+    for (const g of IGLOOS) s$.panel(g.x + g.len / 2 + 0.76, g.r - 0.1, g.z, 3.2, 0.5, Math.PI / 2, signs.rect(9));
     const sm = new THREE.MeshStandardMaterial({ map: signs.texture, transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     add(s$.mesh(THREE, sm, { cast: false, name: 'stencils' }));
   }
@@ -400,7 +461,7 @@ function decorate(ctx, group) {
   const berm = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 4, 1, true), libMat(ctx, 'grass'));
   berm.geometry = new THREE.BoxGeometry(1, 1, 1);
   const bermB = new Batch();
-  for (const [cx, cz, sx, sz] of [[54, -130.4, 41, 2.2], [54, -163.6, 41, 2.2], [75.6, -147, 2.2, 33]]) bermB.box(cx, 1.9, cz, sx, 3.8, sz, { su: 0.25, sv: 0.25 });
+  for (const [cx, cz, sx, sz] of [[54, -130.4, 41, 2.2], [54, -163.6, 41, 2.2], [75.6, -147, 2.2, 33]]) bermB.rbox(THREE, cx, 1.4, cz, sx, 4.8, sz, { r: 1.0, seg: 3 });
   bermB.box(54, 5.2, -147, 41.5, 0.6, 32); // turf roof
   add(bermB.mesh(THREE, libMat(ctx, 'grass'), { name: 'berm' }));
   const scr$ = new Batch(), scrR$ = new Batch();
@@ -453,10 +514,116 @@ function decorate(ctx, group) {
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; padL.box(-60 + Math.sin(a) * 9.4, 0.3, -196 + Math.cos(a) * 9.4, 0.2, 0.15, 0.2); }
   add(padL.mesh(THREE, mLamp, { cast: false }));
 
+
+  // ---------------- lived-in compound: worn ground, kerbs, yards, barracks, magazines, fuel farm, LOX, pipe rack
+  const mGrass = libMat(ctx, 'grass'), mRock = libMat(ctx, 'rock');
+  const mTankW = std({ color: 0xbab7ad, roughness: 0.5, metalness: 0.35 });
+  const wUV = (g, k = 0.35) => { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * k, p.getZ(i) * k); return g; };
+  // worn dirt in organic blobs: the approach track, patrol verge, pad edges, scuffed ground outside the wire
+  const worn = [];
+  for (let z = 13.5; z > -5; z -= 1.5) worn.push([-10.5 + Math.sin(z * 0.5) * 0.8, z, 1.5 + r() * 0.9]);
+  for (let x = -100; x < 96; x += 5 + r() * 4) if (x < 12 || x > 26) worn.push([x, -26.5 + r() * 2, 1.6 + r() * 1.6]);
+  for (let i = 0; i < 26; i++) worn.push([-62 + r() * 64, r() < 0.5 ? -25.5 : -68.5, 1.5 + r() * 2.2]);
+  for (const g of IGLOOS) for (let i = 0; i < 5; i++) worn.push([g.x + g.len / 2 + 2 + r() * 8, g.z - 3 + r() * 6, 1.5 + r() * 1.5]);
+  for (let i = 0; i < 20; i++) worn.push([-31 + r() * 62, r() < 0.5 ? -164.5 : -213.5, 1.5 + r() * 2]);
+  for (let i = 0; i < 34; i++) worn.push([-100 + r() * 196, r() * 13, 0.8 + r() * 1.8]);
+  const wornMesh = puddles(THREE, worn, 99).mesh(THREE, offset(libMat(ctx, 'dirt'), -0.5), { cast: false, name: 'worn_ground' });
+  if (wornMesh) { wUV(wornMesh.geometry); add(wornMesh); }
+  // extra hardstanding: vehicle park, service road to the helipad, barracks path, yards
+  const asph2$ = new Batch(), apron2$ = new Batch(), grav2$ = new Batch(), wht2$ = new Batch(), yel2$ = new Batch(), kerb$ = new Batch();
+  asph2$.flat(50, -82, 34, 24, 0, 0.03, U(34, 24)); asph2$.flat(28.5, -82, 9, 7, 0, 0.03, U(9, 7));
+  asph2$.flat(-36, -132, 6, 108, 0, 0.03, U(6, 108)); asph2$.flat(-42.5, -189, 15, 6, 0, 0.03, U(15, 6)); asph2$.flat(-32, -176, 4, 8, 0, 0.03, U(4, 8));
+  apron2$.flat(48, -49, 30, 8, 0, 0.02, U(30, 8)); apron2$.flat(29, -49, 10, 3, 0, 0.02, U(10, 3)); apron2$.flat(84.8, -49, 25.6, 30, 0, 0.02, U(25.6, 30));
+  apron2$.flat(47, -96, 22, 4, 0, 0.02, U(22, 4)); apron2$.flat(28, -147, 8, 6, 0, 0.02, U(8, 6));
+  for (const g of IGLOOS) apron2$.flat(g.x + g.len / 2 + 4, g.z, 7, 6, 0, 0.02, U(7, 6));
+  grav2$.flat(84, -84, 28, 26, 0, 0.015, U(28, 26)); grav2$.flat(-72, -44, 10, 44, 0, 0.015, U(10, 44));
+  for (let x = 35.75; x < 56; x += 4.5) wht2$.flat(x, -78, 0.14, 6);
+  wht2$.flat(19, -26, 9, 0.4); wht2$.flat(16.6, -69.2, 4.6, 0.4); wht2$.flat(21.4, -78.8, 4.6, 0.4);
+  for (let x = 14.6; x < 24; x += 1.2) wht2$.flat(x, -130.5, 0.6, 3); // crossing to the bunker
+  for (const [cx, cz, sx, sz] of [[0, -165.3, 62, 0.3], [0, -212.7, 62, 0.3], [-30.7, -189, 0.3, 48], [30.7, -189, 0.3, 48]]) yel2$.flat(cx, cz, sx, sz);
+  for (let z = -80; z > -184; z -= 8) yel2$.flat(-36, z, 0.16, 4);
+  for (const [a, b] of [[-25, -47], [-51, -69.5], [-86, -127], [-134, -143.5], [-150.5, -171]]) kerb$.rbox(THREE, 24.2, 0.05, (a + b) / 2, 0.32, 0.16, Math.abs(b - a), { r: 0.07 });
+  for (const [a, b] of [[-25, -69.5], [-78.5, -171]]) kerb$.rbox(THREE, 13.8, 0.05, (a + b) / 2, 0.32, 0.16, Math.abs(b - a), { r: 0.07 });
+  add(asph2$.mesh(THREE, mAsphalt, { cast: false, name: 'roads_2' })); add(apron2$.mesh(THREE, mApron, { cast: false, name: 'aprons_2' }));
+  add(grav2$.mesh(THREE, mGravel, { cast: false, name: 'gravel_yards' })); add(wht2$.mesh(THREE, mWhite, { cast: false })); add(yel2$.mesh(THREE, mYellow, { cast: false }));
+  add(kerb$.mesh(THREE, mConcrete, { cast: false, name: 'kerbs' }));
+
+  // Quonset barracks (corrugated half-cylinders, ribs, dormer windows) and earth-covered magazines
+  const hut$ = new Batch(), turf$ = new Batch(), rib$ = new Batch(), lit$ = new Batch(), doorS$ = new Batch(), tankW$ = new Batch(), pipe$ = new Batch();
+  const half = (b, h) => b.geo(new THREE.CylinderGeometry(h.r, h.r, h.len, 32, 1, false, 0, Math.PI), mat4(THREE, h.x, 0, h.z, 0, 0, Math.PI / 2));
+  const hoop = (x, z, rad, tube = 0.07) => rib$.geo(new THREE.TorusGeometry(rad, tube, 6, 28, Math.PI), mat4(THREE, x, 0, z, 0, Math.PI / 2, 0));
+  for (const h of HUTS) {
+    half(hut$, h);
+    for (let x = h.x - h.len / 2; x <= h.x + h.len / 2 + 0.01; x += 4) hoop(x, h.z, h.r + 0.02);
+    for (let x = h.x - h.len / 2 + 4; x < h.x + h.len / 2 - 2; x += 5) for (const k of [-1, 1]) { hut$.rbox(THREE, x, 1.75, h.z + k * 4.35, 1.6, 1.3, 1.1, { r: 0.12 }); lit$.box(x, 1.8, h.z + k * 4.92, 1.1, 0.7, 0.04); }
+    for (const k of [-1, 1]) {
+      const ex = h.x + k * (h.len / 2 + 0.04);
+      doorS$.box(ex, 1.05, h.z, 0.08, 2.1, 1.1); lit$.box(ex, 1.9, h.z - 2.4, 0.06, 0.8, 1.1); lit$.box(ex, 1.9, h.z + 2.4, 0.06, 0.8, 1.1);
+      lit$.geo(new THREE.SphereGeometry(0.16, 12, 8), mat4(THREE, ex + k * 0.12, 2.6, h.z)); // bulkhead lamp over the door
+    }
+  }
+  for (const g of IGLOOS) {
+    half(turf$, g);
+    const ex = g.x + g.len / 2 + 0.72;
+    doorS$.box(ex, 1.5, g.z, 0.1, 3.0, 3.2); rib$.box(ex + 0.04, 1.5, g.z, 0.06, 3.0, 0.1);
+    lit$.geo(new THREE.SphereGeometry(0.16, 12, 8), mat4(THREE, ex + 0.1, 3.5, g.z));
+    rib$.geo(new THREE.CylinderGeometry(0.2, 0.2, 1.2, 14), mat4(THREE, g.x, g.r + 0.4, g.z)); rib$.geo(new THREE.SphereGeometry(0.34, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat4(THREE, g.x, g.r + 1.0, g.z));
+  }
+  // security control block: lit window bands, door, roof plant, dish and whips
+  for (let z = -100.2; z > -111; z -= 2.4) lit$.box(35.96, 2.7, z, 0.05, 1.1, 1.7);
+  for (let x = 38.5; x < 57; x += 3.1) if (Math.abs(x - 47) > 1.4) lit$.box(x, 2.7, -97.96, 2.0, 1.1, 0.05);
+  doorS$.box(47, 1.1, -97.95, 1.3, 2.2, 0.08);
+  hut$.rbox(THREE, 41, 6.0, -108, 2.2, 1.0, 1.6, { r: 0.15 }); hut$.rbox(THREE, 44.5, 6.0, -108, 2.2, 1.0, 1.6, { r: 0.15 });
+  rib$.geo(new THREE.CylinderGeometry(0.12, 0.16, 1.6, 10), mat4(THREE, 53, 6.3, -105));
+  const dish2 = new THREE.Mesh(new THREE.SphereGeometry(2.0, 28, 10, 0, Math.PI * 2, 0, Math.PI * 0.3), mDish); dish2.position.set(53, 8.9, -105.6); dish2.rotation.set(Math.PI - 0.75, 0, 0); dish2.castShadow = true; add(dish2);
+  for (const [x, z, hh] of [[56.5, -110.5, 6], [57, -99.5, 4.5], [37.5, -110.8, 5]]) rib$.geo(new THREE.CylinderGeometry(0.02, 0.04, hh, 6), mat4(THREE, x, 5.5 + hh / 2, z));
+  // fuel farm: white tanks with domed roofs, hoops and risers; LOX spheres on legs
+  for (const [x, z, rad, h] of TANKS) {
+    tankW$.geo(new THREE.CylinderGeometry(rad, rad, h, 40), mat4(THREE, x, h / 2, z));
+    tankW$.geo(new THREE.SphereGeometry(rad, 40, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat4(THREE, x, h, z, 0, 0, 0, 1, 0.14, 1));
+    for (const y of [h * 0.33, h * 0.66, h - 0.05]) rib$.geo(new THREE.TorusGeometry(rad + 0.02, 0.06, 6, 40), mat4(THREE, x, y, z, Math.PI / 2, 0, 0));
+    rib$.geo(new THREE.CylinderGeometry(0.12, 0.12, h, 10), mat4(THREE, x - rad - 0.14, h / 2, z));
+  }
+  for (const [x, z, rad] of SPHERES) {
+    const cy = 2.2 + rad;
+    tankW$.geo(new THREE.SphereGeometry(rad, 32, 20), mat4(THREE, x, cy, z));
+    rib$.geo(new THREE.TorusGeometry(rad + 0.03, 0.07, 6, 36), mat4(THREE, x, cy, z, Math.PI / 2, 0, 0));
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rib$.geo(new THREE.CylinderGeometry(0.13, 0.13, 3.4, 10), mat4(THREE, x + a * 1.7, 1.7, z + b * 1.7));
+    rib$.geo(new THREE.CylinderGeometry(0.16, 0.16, 1.4, 12), mat4(THREE, x, cy + rad + 0.5, z));
+  }
+  // overhead pipe rack along the main road with drops at both ends
+  for (const z of TRESTLES) { rib$.box(28.5, 1.7, z, 0.22, 3.4, 0.22); rib$.box(28.5, 3.42, z, 1.5, 0.14, 0.2); }
+  for (const dx of [-0.4, 0.4]) {
+    pipe$.geo(new THREE.CylinderGeometry(0.17, 0.17, 62, 14), mat4(THREE, 28.5 + dx, 3.66, -96, Math.PI / 2, 0, 0));
+    for (const z of [-65, -127]) { pipe$.geo(new THREE.SphereGeometry(0.2, 14, 10), mat4(THREE, 28.5 + dx, 3.66, z)); pipe$.geo(new THREE.CylinderGeometry(0.17, 0.17, 3.66, 14), mat4(THREE, 28.5 + dx, 1.83, z)); }
+  }
+  // silo pad light masts (round poles, globe heads) and ceiling light strips in the core and the bunker
+  for (const [x, z] of PAD_MASTS) { rib$.geo(new THREE.CylinderGeometry(0.1, 0.17, 10, 12), mat4(THREE, x, 5, z)); lit$.geo(new THREE.SphereGeometry(0.34, 16, 10), mat4(THREE, x, 10.15, z)); }
+  for (const z of [-104.5, -111, -117.5]) for (let x = -22; x <= 4; x += 6.5) lit$.box(x, 4.96, z, 2.4, 0.06, 0.3, { skipBottom: false });
+  for (const z of [-138, -147, -156]) for (let x = 40; x <= 70; x += 7.5) lit$.box(x, 3.96, z, 2.6, 0.06, 0.35, { skipBottom: false });
+  add(hut$.mesh(THREE, mCorr, { name: 'barracks' })); add(turf$.mesh(THREE, mGrass, { name: 'magazines' }));
+  add(rib$.mesh(THREE, mPainted, { name: 'steelwork' })); add(doorS$.mesh(THREE, mDark, { name: 'doors' }));
+  add(lit$.mesh(THREE, glowMat(THREE, 0xffe6c0, 2.2), { cast: false, name: 'lit_windows' }));
+  add(tankW$.mesh(THREE, mTankW, { name: 'tanks' })); add(pipe$.mesh(THREE, mPainted, { name: 'pipe_rack' }));
+  // light vehicles, boulders, scrub
+  const jb = { body: new Batch(), glass: new Batch(), wheel: new Batch(), trim: new Batch() };
+  for (const c of JEEPS) addCar(THREE, jb, c);
+  add(jb.body.mesh(THREE, mOlive, { name: 'jeeps' })); add(jb.glass.mesh(THREE, std({ color: 0x1a2228, roughness: 0.1, metalness: 0.8 }), { cast: false }));
+  add(jb.wheel.mesh(THREE, mRubber)); add(jb.trim.mesh(THREE, mMetal));
+  const rock$ = new Batch();
+  for (const [x, z, rad] of BOULDERS) rock$.geo(new THREE.IcosahedronGeometry(rad, 2), mat4(THREE, x, rad * 0.33, z, 0, r() * 6, 0, 1, 0.7, 0.92));
+  add(rock$.mesh(THREE, mRock, { name: 'boulders' }));
+  const bush = new THREE.IcosahedronGeometry(1, 1); bush.translate(0, 0.45, 0);
+  const bushes = [], clear = (x, z) => Math.abs(x + 10.5) > 2.6 && !(x > 12 && x < 26) && BOULDERS.every(([bx, bz, br]) => Math.hypot(x - bx, z - bz) > br + 0.8) && Math.hypot(x + 24, z - 10) > 3.6;
+  for (let i = 0; i < 90; i++) { const x = -100 + r() * 198, z = 0.5 + r() * 13; if (clear(x, z)) bushes.push({ x, z, ry: r() * 6, s: 0.35 + r() * 0.45, sy: 0.25 + r() * 0.3 }); }
+  for (let i = 0; i < 46; i++) { const x = -100 + r() * 62, z = -130 - r() * 52; if (x < -40 && Math.hypot(x + 60, z + 196) > 14) bushes.push({ x, z, ry: r() * 6, s: 0.4 + r() * 0.5, sy: 0.3 + r() * 0.3 }); }
+  for (let i = 0; i < 30; i++) { const x = -99 + r() * 30, z = -26 - r() * 40; if (IGLOOS.every((g) => Math.abs(z - g.z) > g.r + 1.2 || x > g.x + g.len / 2 + 1) && Math.hypot(x + 96, z + 44) > 3) bushes.push({ x, z, ry: r() * 6, s: 0.35 + r() * 0.4, sy: 0.25 + r() * 0.3 }); }
+  add(instanced(THREE, bush, std({ color: 0x2f3d24, roughness: 0.95 }), bushes, { cast: false }));
+
   // ---------------- landmarks beyond the wire: water tower, treeline
   const wt$ = new Batch();
   for (const [dx, dz] of [[-2.5, -2.5], [2.5, -2.5], [2.5, 2.5], [-2.5, 2.5]]) wt$.box(78 + dx, 9, -210 + dz, 0.4, 18, 0.4);
-  wt$.geo(new THREE.CylinderGeometry(4.2, 4.2, 6, 20), mat4(THREE, 78, 21, -210)); wt$.geo(new THREE.ConeGeometry(4.4, 1.6, 20), mat4(THREE, 78, 24.8, -210));
+  wt$.geo(new THREE.CylinderGeometry(4.2, 4.2, 6, 32), mat4(THREE, 78, 21, -210)); wt$.geo(new THREE.ConeGeometry(4.4, 1.6, 32), mat4(THREE, 78, 24.8, -210)); wt$.geo(new THREE.SphereGeometry(4.2, 32, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat4(THREE, 78, 18, -210, 0, 0, 0, 1, 0.45, 1));
   add(wt$.mesh(THREE, mRust, { name: 'water_tower' }));
   const trunk = new THREE.CylinderGeometry(0.18, 0.3, 6, 6); trunk.translate(0, 3, 0);
   const crown = new THREE.ConeGeometry(2.4, 9, 8); crown.translate(0, 8.5, 0);
@@ -466,5 +633,5 @@ function decorate(ctx, group) {
   for (let x = -110; x < 110; x += 5 + r() * 5) trees.push({ x, z: -232 - r() * 20, ry: r() * 6, s: 0.9 + r() * 0.7 });
   add(instanced(THREE, trunk, libMat(ctx, 'wood'), trees));
   add(instanced(THREE, crown, std({ color: 0x1f2a1d, roughness: 0.95 }), trees.map((t) => ({ ...t, sy: t.s * (0.85 + r() * 0.3) }))));
-  void mCamo; void berm;
+  void mCamo; void berm; void mGrass;
 }

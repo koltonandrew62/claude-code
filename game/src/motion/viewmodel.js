@@ -40,18 +40,23 @@ export class Spring {
 }
 
 // --------------------------------------------------------------------- tuning tables
-// hip: [px, py, pz, rx, ry, rz]; grip/support = gripped radius (m); relief = ADS eye relief.
+// hip: [px, py, pz, rx, ry, rz] of the grip origin in camera space: low and right, level (no roll),
+// muzzle yawed slightly in toward the crosshair, far enough out that the stock never reaches the
+// near plane. grip/support = gripped radius (m); rise = height of the forend axis above the gun's
+// leftHand anchor (which marks the underside of the forend); relief = ADS eye relief.
 const PROFILES = {
-  rifle: { hip: [0.118, -0.128, -0.285, 0.0, 0.03, 0.0], grip: 0.017, support: 0.022, relief: 0.11, kick: 1.0, reload: 'mag', sprint: 'rifle' },
-  smg: { hip: [0.112, -0.124, -0.27, 0.0, 0.03, 0.0], grip: 0.016, support: 0.02, relief: 0.12, kick: 0.62, reload: 'mag', sprint: 'rifle' },
-  shotgun: { hip: [0.122, -0.132, -0.285, 0.0, 0.03, 0.0], grip: 0.017, support: 0.026, relief: 0.13, kick: 2.0, reload: 'shell', action: 'pump', sprint: 'rifle' },
-  sniper: { hip: [0.122, -0.136, -0.29, 0.0, 0.03, 0.0], grip: 0.017, support: 0.023, relief: 0.075, kick: 2.2, reload: 'mag', action: 'bolt', sprint: 'rifle' },
-  lmg: { hip: [0.13, -0.148, -0.28, 0.0, 0.035, 0.0], grip: 0.018, support: 0.025, relief: 0.12, kick: 0.85, reload: 'lmg', sprint: 'rifle' },
-  pistol: { hip: [0.085, -0.118, -0.33, 0.02, 0.04, 0.0], grip: 0.016, support: 0.016, relief: 0.2, kick: 0.9, reload: 'mag', pistol: true, sprint: 'pistol' },
+  rifle: { hip: [0.14, -0.195, -0.5, 0.03, 0.07, 0.0], grip: 0.017, support: 0.024, rise: 0.032, relief: 0.11, kick: 1.0, reload: 'mag', sprint: 'rifle' },
+  smg: { hip: [0.13, -0.19, -0.46, 0.03, 0.06, 0.0], grip: 0.016, support: 0.022, rise: 0.04, relief: 0.12, kick: 0.62, reload: 'mag', sprint: 'rifle' },
+  shotgun: { hip: [0.135, -0.155, -0.48, 0.03, 0.06, 0.0], grip: 0.017, support: 0.0245, rise: 0.026, relief: 0.13, kick: 2.0, reload: 'shell', action: 'pump', sprint: 'rifle' },
+  sniper: { hip: [0.135, -0.195, -0.5, 0.03, 0.06, 0.0], grip: 0.017, support: 0.024, rise: 0.028, relief: 0.075, kick: 2.2, reload: 'mag', action: 'bolt', sprint: 'rifle' },
+  lmg: { hip: [0.14, -0.19, -0.5, 0.03, 0.06, 0.0], grip: 0.018, support: 0.026, rise: 0.027, relief: 0.12, kick: 0.85, reload: 'lmg', sprint: 'rifle' },
+  pistol: { hip: [0.1, -0.115, -0.47, 0.03, 0.07, 0.0], grip: 0.016, support: 0.016, relief: 0.2, kick: 0.9, reload: 'mag', pistol: true, sprint: 'pistol' },
 };
 const DEFAULT_PROFILE = PROFILES.rifle;
 const RELIEF_BY_SCOPE = { iron: 0.11, reddot: 0.16, holo: 0.15, scope4x: 0.085, scope8x: 0.075 };
 
+/** Largest recoil offset applied to the gun per axis [x, y, z (m), pitch, yaw, roll (rad)]. */
+const RECOIL_MAX = [0.03, 0.03, 0.075, 0.26, 0.12, 0.14];
 const P0 = [0, 0, 0, 0, 0, 0];
 const POSE = {
   sprintRifle: [-0.03, -0.055, 0.035, -0.34, 0.62, 0.45],
@@ -202,9 +207,12 @@ export function createViewmodelSystem() {
     const v = (x, y, z) => new THREE.Vector3(x, y, z);
     const a = v(0, 0.96, -0.28).normalize();
     const rGrip = q(v(1, 0, 0), a, v(1, 0, 0).cross(a));
-    // mirrored left hand: local X -> gun +Y, Y (index) -> gun -Z, Z (wrist) -> gun -X; rolled to bottom-left
-    const lSupport = q(v(0, 1, 0), v(0, 0, -1), v(-1, 0, 0)).premultiply(new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), -0.62))
-      .multiply(new THREE.Quaternion().setFromAxisAngle(v(0, 1, 0), 0.12));
+    // mirrored left hand cupping the handguard from below: local X -> gun +Y, Y (index) -> gun -Z,
+    // Z (wrist) -> gun -X; then swung so the wrist trails back toward the shooter and drops below
+    // the bore, which lets the forearm come up from the bottom of the screen under the gun.
+    const lSupport = q(v(0, 1, 0), v(0, 0, -1), v(-1, 0, 0))
+      .premultiply(new THREE.Quaternion().setFromAxisAngle(v(0, 1, 0), 0.62))
+      .premultiply(new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), 0.3));
     const lPistol = q(v(1, 0, 0), a, v(1, 0, 0).cross(a));
     // vertical grab (magazine / shell): palm on the left, wrist behind
     const lGrab = q(v(1, 0, 0), v(0, 1, 0), v(0, 0, 1)).multiply(new THREE.Quaternion().setFromAxisAngle(v(0, 1, 0), 0.35));
@@ -215,7 +223,7 @@ export function createViewmodelSystem() {
     const chargeP = rec.bolt.obj ? rec.bolt.pos.clone().add(v(-0.03, 0.02, 0.0)) : rec.sight.pos.clone().add(v(-0.03, -0.0, 0.14));
     const leftGrip = P.pistol
       ? { pos: rec.right.pos.clone().add(v(-0.006, -0.012, 0.006)), quat: lPistol, radius: P.grip + 0.019, open: 0, thumb: 'along' }
-      : { pos: rec.left.pos.clone(), quat: lSupport, radius: P.support, open: 0, thumb: 'along' };
+      : { pos: rec.left.pos.clone().add(v(0, P.rise || 0, 0)), quat: lSupport, radius: P.support, open: 0, thumb: 'support' };
     const f = {
       rightGrip: { pos: rec.right.pos.clone(), quat: rGrip, radius: P.grip, open: 0, thumb: 'wrap', trigger: 1 },
       rightBolt: { pos: rec.bolt.obj ? rec.bolt.pos.clone().add(v(0.03, 0.0, 0.01)) : rec.right.pos.clone().add(v(0.045, 0.07, 0.02)), quat: rGrip.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), 0.5)), radius: 0.01, open: 0.35, thumb: 'up' },
@@ -530,6 +538,7 @@ export function createViewmodelSystem() {
       if (!THREE || !ctx.vm) return;
       V = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), e: new THREE.Euler(), m: new THREE.Matrix4(), m2: new THREE.Matrix4(), eye: new THREE.Vector3(), up: new THREE.Vector3(),
         sR: new THREE.Vector3(), sL: new THREE.Vector3(), pR: new THREE.Vector3(), pL: new THREE.Vector3(), w: new THREE.Vector3() };
+      V.rec = new Float64Array(6);
       V.Lh = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), radius: 0.02, open: 0, trigger: 0, thumb: 'along' };
       V.Rh = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), radius: 0.017, open: 0, trigger: 1, thumb: 'wrap' };
       V.Tq = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1)));
@@ -574,7 +583,7 @@ export function createViewmodelSystem() {
       time += dt;
       const st = ctx.state, p = st.player, s = st.settings || {};
       let hidden = (st.mode !== 'playing' && st.mode !== 'cutscene') || !p.alive;
-      try { if (ctx.services.cameraFx?.isCinematic?.()) hidden = true; } catch { /* optional */ }
+      try { if (ctx.services.cameraFx?.isCinematicActive?.()) hidden = true; } catch { /* optional */ }
       const wantId = p.slots?.[p.currentSlot]?.defId || null;
       if (!wantId) hidden = true;
       rig.visible = !hidden;
@@ -663,11 +672,14 @@ export function createViewmodelSystem() {
       const e = ads * ads * (3 - 2 * ads);
       const adsPx = -cur.sight.pos.x, adsPy = -cur.sight.pos.y, adsPz = -relief - cur.sight.pos.z;
       const adsK = 1 - 0.75 * e;   // additive layers fade while aiming
-      const R = recoil.x, J = jolt.x, S = sway.x, Pz = pose.x, Pr = proc.x;
+      const J = jolt.x, S = sway.x, Pz = pose.x, Pr = proc.x;
+      // recoil is bounded so sustained fire can push the gun back but never into the lens
+      const R = V.rec; for (let i = 0; i < 6; i++) R[i] = clamp(recoil.x[i], -RECOIL_MAX[i], RECOIL_MAX[i]);
       const recPitch = clamp((ws.recoil?.pitch || 0) * 0.25, -0.08, 0.08);
       const px = hip[0] + (adsPx - hip[0]) * e + Pz[0] + Pr[0] + S[0] + (bx * 0.011 * sprintMul) * amp + br2 * 0.0012 * breathK + R[0] + J[0];
       const py = hip[1] + (adsPy - hip[1]) * e + Pz[1] + Pr[1] + S[1] + (by * 0.0065 * sprintMul) * amp + br1 * 0.0022 * breathK + R[1] * adsK + J[1];
-      const pz = hip[2] + (adsPz - hip[2]) * e + Pz[2] + Pr[2] + S[2] + R[2] * (1 - 0.35 * e) + J[2];
+      // never closer than a hand's width inside the aimed position, whatever the layers add up to
+      const pz = Math.min(hip[2] + (adsPz - hip[2]) * e + Pz[2] + Pr[2] + S[2] + R[2] * (1 - 0.35 * e) + J[2], Math.max(hip[2], adsPz) + 0.085);
       const rx = hip[3] * (1 - e) + Pz[3] + Pr[3] + S[3] + by * 0.008 * amp + Math.sin(time * 1.25 + 0.6) * 0.006 * breathK + R[3] * (1 - 0.4 * e) + J[3] * adsK + recPitch * adsK;
       const ry = hip[4] * (1 - e) + Pz[4] + Pr[4] + S[4] + bx * 0.012 * sprintMul * amp + Math.sin(time * 0.5) * 0.004 * breathK + R[4] * adsK + J[4];
       const rz = hip[5] * (1 - e) + Pz[5] + Pr[5] + S[5] + bx * 0.02 * sprintMul * amp * reduce + R[5] * adsK + J[5];
@@ -699,8 +711,8 @@ export function createViewmodelSystem() {
         }
         arms.setHandMatrix(arms.left, V.m2);
         // shoulders ride with the body: crouch/sprint/landing move them a little
-        V.sR.set(0.19 + Pz[0] * 0.3, -0.27 + J[1] * 0.5 + Pz[1] * 0.3, 0.06);
-        V.sL.set(-0.2 + Pz[0] * 0.3, -0.26 + J[1] * 0.5 + Pz[1] * 0.3, 0.02 - 0.06 * e);
+        V.sR.set(0.21 + Pz[0] * 0.3, -0.31 + J[1] * 0.5 + Pz[1] * 0.3, 0.05);
+        V.sL.set(-0.12 + Pz[0] * 0.3, -0.42 + J[1] * 0.5 + Pz[1] * 0.3, -0.1 - 0.04 * e);
         V.pR.set(0.75, -1, 0.15);
         V.pL.set(-0.55 + 0.35 * e, -1, 0.05);
         arms.solve(V.sR, V.pR, V.sL, V.pL);

@@ -43,6 +43,7 @@ export function createHudSystem() {
     E.obj = h('div', { class: 'hud-obj' },
       h('div', { class: 'hud-obj-head' }, E.objLabel = h('span', { class: 'hud-label', text: 'Objective' }), E.objTimer = h('span', { class: 'hud-obj-timer' })),
       E.objText = h('div', { class: 'hud-obj-text' }),
+      E.objOpt = h('div', { class: 'hud-obj-opt' }),
       E.objList = h('div', { class: 'hud-obj-list' }),
       E.objFlash = h('div', { class: 'hud-obj-flash' }));
     root.appendChild(h('div', { class: 'hud-corner hud-tl' }, E.obj));
@@ -162,12 +163,24 @@ export function createHudSystem() {
   function toast(text, opts = {}) {
     if (typeof opts === 'string') opts = { label: opts };
     if (!toastHost) return;
-    const el = h('div', { class: 'hud-toast' }, opts.label ? h('span', { class: 'k', text: opts.label }) : null, h('span', { text: String(text) }));
+    const el = opts.kind === 'achievement'
+      ? h('div', { class: 'hud-toast is-ach', role: 'status' }, h('i', { class: 'medal' }),
+        h('div', {}, h('div', { class: 'k', text: opts.label || 'Achievement unlocked' }), h('div', { class: 'n', text: String(text) }), opts.detail ? h('div', { class: 'd', text: opts.detail }) : null))
+      : h('div', { class: 'hud-toast' }, opts.label ? h('span', { class: 'k', text: opts.label }) : null, h('span', { text: String(text) }));
     toastHost.appendChild(el);
-    const life = opts.duration ?? 3200;
+    const life = opts.duration ?? (opts.kind === 'achievement' ? 5200 : 3200);
     const item = { el, t: now(), life };
     toasts.push(item);
     while (toasts.length > 3) toasts.shift().el.remove();
+  }
+
+  function achievementToast(e = {}) {
+    let a = null;
+    try { a = ctx.services.achievements?.list?.()?.find?.((x) => x.id === e.id) || null; } catch { /* backend optional */ }
+    const title = e.title || a?.title || a?.name || String(e.id || '').replace(/[_-]+/g, ' ');
+    if (!title) return;
+    toast(title, { kind: 'achievement', detail: e.description || a?.description || '' });
+    try { ctx.services.audio?.play?.('ui_confirm'); } catch { /* audio optional */ }
   }
 
   function addArc(dir, amount) {
@@ -206,26 +219,41 @@ export function createHudSystem() {
   }
 
   // ---------------------------------------------------------------- per-frame
+  const timerText = (o) => (typeof o.timeLeft === 'number' ? formatTime(Math.ceil(Math.max(0, o.timeLeft))) : '');
+
   function updateObjective(s) {
     const active = s.objectives.filter((o) => o.status === 'active');
-    const cur = active[0];
+    const cur = active.find((o) => !o.optional) || active[0];
     const text = cur ? cur.text : '';
     if (cur && (cur.id !== lastObjId || text !== lastObjText)) {
       E.obj.classList.remove('is-new'); void E.obj.offsetWidth; E.obj.classList.add('is-new');
       lastObjId = cur.id; lastObjText = text;
     }
+    setText(E.objLabel, cur?.optional ? 'Optional objective' : 'Objective');
     setText(E.objText, text);
     setStyle(E.obj, 'visibility', text || now() < flashUntil ? 'visible' : 'hidden');
+    // countdown: 'limit' runs out against the player, 'survive' is a hold-out clock
     const tl = cur && typeof cur.timeLeft === 'number' ? cur.timeLeft : null;
-    setText(E.objTimer, tl !== null ? formatTime(Math.ceil(tl)) : '');
-    E.objTimer.classList.toggle('is-urgent', tl !== null && tl <= 10);
+    const kind = tl === null ? '' : cur.timer === 'survive' ? 'survive' : 'limit';
+    setText(E.objTimer, tl !== null ? timerText(cur) : '');
+    if (E.objTimer._kind !== kind) { E.objTimer._kind = kind; E.objTimer.dataset.kind = kind; }
+    E.objTimer.classList.toggle('is-urgent', kind === 'limit' && tl <= 10);
+    // optional objectives that are open alongside the main one
+    const extras = active.filter((o) => o !== cur);
+    const optKey = extras.map((o) => `${o.id}:${o.text}:${timerText(o)}`).join('|');
+    if (E.objOpt._k !== optKey) {
+      E.objOpt._k = optKey;
+      E.objOpt.replaceChildren(...extras.map((o) => h('div', {}, h('b', { text: o.optional ? 'Optional' : 'Also' }), h('span', { text: o.text }), timerText(o) ? h('em', { text: timerText(o) }) : null)));
+    }
     const expanded = !!ctx.input?.isDown?.('objectives');
     E.obj.classList.toggle('is-expanded', expanded);
     if (expanded) {
       const key = s.objectives.map((o) => o.id + o.status + o.text).join('|');
       if (E.objList._k !== key) {
         E.objList._k = key;
-        E.objList.replaceChildren(...s.objectives.filter((o) => o !== cur).map((o) => h('div', { class: 'is-' + o.status, text: o.text })));
+        const past = s.objectives.filter((o) => o.status !== 'active');
+        E.objList.replaceChildren(...(past.length ? past : []).map((o) => h('div', { class: 'is-' + o.status },
+          h('span', { text: o.text }), o.status === 'skipped' ? h('em', { text: 'Skipped' }) : o.status === 'failed' ? h('em', { text: 'Failed' }) : o.optional ? h('em', { text: 'Optional' }) : null)));
       }
     }
     if (flashUntil && now() > flashUntil) { E.objFlash.classList.remove('is-on'); flashUntil = 0; }
@@ -340,7 +368,7 @@ export function createHudSystem() {
   function updatePrompt(s) {
     const p = s.player, ip = p.interactPrompt, id = ip?.id ?? p.nearbyInteractable;
     let it = id ? s.interactables.find((i) => i.id === id) : null;
-    if (!it && ip) it = { id, kind: ip.kind, prompt: ip.prompt, duration: ip.source === 'interactable' ? 1 : 0 };
+    if (!it && ip) it = { id, kind: ip.kind, prompt: ip.prompt, duration: ip.source === 'interactable' ? 1 : 0.5 };
     if (!it || it.done || it.enabled === false) { E.prompt.classList.remove('is-on'); return; }
     E.prompt.classList.add('is-on');
     const hold = (it.duration || 0) > 0.25;
@@ -441,15 +469,17 @@ export function createHudSystem() {
         const p = ctx.state.player.pos, dx = e.origin.x - p.x, dz = e.origin.z - p.z;
         if (dx * dx + dz * dz < 120 * 120) addPip(bearingOf(dx, dz));
       });
-      ev.on('objective:completed', () => flashObjective('Objective complete'));
-      ev.on('objective:failed', () => flashObjective('Objective failed', 'fail'));
+      ev.on('objective:completed', (e) => flashObjective(e?.optional ? 'Optional objective complete' : 'Objective complete'));
+      ev.on('objective:failed', (e) => flashObjective(e?.optional ? 'Optional objective failed' : 'Objective failed', 'fail'));
+      ev.on('objective:added', (e) => { if (e?.optional && ctx.state.mode === 'playing') flashObjective('Optional objective added'); });
       ev.on('checkpoint:saved', () => { if (ctx.state.mode === 'playing' && ctx.state.time.missionTime > 1) toast('Progress saved', { label: 'Checkpoint', duration: 2400 }); });
       ev.on('pickup', (e) => toast(pickupText(e), { label: 'Picked up', duration: 1900 }));
-      ev.on('achievement:unlocked', (e) => toast(e.title || e.id, { label: 'Achievement unlocked', duration: 4200 }));
+      ev.on('achievement:unlocked', achievementToast);
       ev.on('mission:loaded', () => {
         for (const f of feed) f.el.remove(); feed.length = 0;
         for (const a of arcs) a.t = -1e9; for (const p of pips) p.t = -1e9;
         lastObjId = null; lastObjText = ''; flashUntil = 0; E.objFlash.classList.remove('is-on');
+        for (const q of toasts) q.el.remove(); toasts.length = 0;
       });
     },
     frame(c) {
